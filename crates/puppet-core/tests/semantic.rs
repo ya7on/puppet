@@ -82,3 +82,20 @@ fn collects_multiple_errors_in_one_pass() {
     let codes: Vec<_> = errors.iter().map(|e| e.code).collect();
     assert_eq!(codes, ["P0409", "P0409", "P0404", "P0405"]);
 }
+
+#[test]
+fn distinguishes_missing_properties_from_invalid_values() {
+    for (body, codes) in [
+        ("position:[1,2,3]", &["P0405"][..]),
+        ("size:1 position:[1,2,3]", &["P0406"]),
+        ("size:[1,2,3] position:bad", &["P0406"]),
+        (
+            "position:bad position:[1,2,3]",
+            &["P0406", "P0403", "P0405"],
+        ),
+    ] {
+        let diagnostics = errors(&format!("box {{ {body} }}"));
+        let actual: Vec<_> = diagnostics.iter().map(|error| error.code).collect();
+        assert_eq!(actual, codes, "{body}");
+    }
+}

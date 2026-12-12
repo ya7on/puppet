@@ -5,8 +5,10 @@
 
 ## Box schema
 
-[Block definitions](../../crates/puppet-core/src/schema.rs) specify the parameters
-and allowed children for each type. A document requires at least one root box.
+The [box schema](../../crates/puppet-core/src/schema.rs) defines property names,
+value types and allowed children. Validation resolves the required size and
+default position into typed `BoxParameters` before node construction.
+A document requires at least one root box.
 Names are optional and must be unique. Boxes cannot contain child blocks.
 
 | Parameter | Required | Meaning |
