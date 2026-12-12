@@ -1,7 +1,18 @@
-use std::f64::consts::PI;
-
 use super::Mesh;
 use crate::geometry::{half_extent, ring_point};
+
+type Point = [f32; 3];
+
+/// Start with the edge on one rim. Subtracting two long diagonals can
+/// lose that edge entirely when the radii differ by many orders of magnitude.
+fn side_normal(a: Point, b: Point, c: Point) -> Point {
+    let edge = |p: Point| [0, 1, 2].map(|i| f64::from(p[i]) - f64::from(a[i]));
+    let [x, y, z] = edge(b);
+    let [u, v, w] = edge(c);
+    let normal = [y * w - z * v, z * u - x * w, x * v - y * u];
+    let length = normal[0].hypot(normal[1]).hypot(normal[2]);
+    normal.map(|component| (component / length) as f32)
+}
 
 impl Mesh {
     pub(crate) fn cylinder(
@@ -13,7 +24,14 @@ impl Mesh {
         let half = half_extent(height);
         let n = segments as usize;
         let cone = radius_top == 0. || radius_bottom == 0.;
-        let vertices = if cone { 4 * n + 1 } else { 6 * n + 2 };
+        let vertices = if cone {
+            4 * n + 1
+        } else if radius_top == radius_bottom {
+            6 * n + 2
+        } else {
+            // Tapered sides may need two independent triangles.
+            8 * n + 2
+        };
         let mut mesh = Self {
             positions: Vec::with_capacity(vertices),
             normals: Vec::with_capacity(vertices),
@@ -22,39 +40,43 @@ impl Mesh {
         let top = mesh.cap(radius_top, half, segments);
         let bottom = mesh.cap(radius_bottom, -half, segments);
 
-        // The side slopes between polygon edges, whose distance from the axis
-        // is the apothem. Use f64 so extreme Float dimensions stay finite.
-        let half_angle = PI / f64::from(segments);
-        let rise = 2. * f64::from(half);
-        let run = (f64::from(radius_bottom) - f64::from(radius_top)) * half_angle.cos();
-        let length = rise.hypot(run);
         for i in 0..segments {
             let next = (i + 1) % segments;
-            let (sin, cos) = (f64::from(2 * i + 1) * half_angle).sin_cos();
-            let normal = [rise * cos, run, rise * sin].map(|v| (v / length) as f32);
-            let base = mesh.positions.len() as u32;
-            // Duplicate rim positions at hard edges. A tip needs only one
-            // vertex per side, so neither orientation emits a collapsed quad.
-            let mut side = |ring: Option<u32>, y, first, second| {
-                if let Some(start) = ring {
-                    for index in [first, second] {
-                        mesh.positions
-                            .push(mesh.positions[(start + index) as usize]);
-                        mesh.normals.push(normal);
-                    }
-                } else {
-                    mesh.positions.push([0., y, 0.]);
-                    mesh.normals.push(normal);
-                }
+            let point = |ring: Option<u32>, index, y| {
+                ring.map_or([0., y, 0.], |start| {
+                    mesh.positions[(start + index) as usize]
+                })
             };
-            side(bottom, -half, next, i);
-            side(top, half, i, next);
-            mesh.indices.extend([base, base + 1, base + 2]);
-            if !cone {
-                mesh.indices.extend([base, base + 2, base + 3]);
+            let a = point(bottom, next, -half);
+            let b = point(bottom, i, -half);
+            let c = point(top, i, half);
+            let d = point(top, next, half);
+
+            // Each nonzero rim contributes a triangle. Rounding to f32 can
+            // make the two triangles noncoplanar even on a regular frustum.
+            let base = mesh.positions.len() as u32;
+            if bottom.is_some() {
+                mesh.side_triangle([a, b, c], side_normal(a, b, c));
+            }
+            if top.is_some() {
+                let normal = side_normal(c, d, a);
+                if bottom.is_some() && mesh.normals[base as usize] == normal {
+                    mesh.positions.push(d);
+                    mesh.normals.push(normal);
+                    mesh.indices.extend([base + 2, base + 3, base]);
+                } else {
+                    mesh.side_triangle([c, d, a], normal);
+                }
             }
         }
         mesh
+    }
+
+    fn side_triangle(&mut self, points: [Point; 3], normal: Point) {
+        let base = self.positions.len() as u32;
+        self.positions.extend(points);
+        self.normals.extend([normal; 3]);
+        self.indices.extend([base, base + 1, base + 2]);
     }
 
     /// Return the first rim index, or None for a point.

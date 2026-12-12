@@ -206,8 +206,8 @@ half-length rounds to zero. Increase the dimension or rescale the model.
 
 For a [cylinder](cylinder.md#shape), use two nonnegative radii. If both
 are zero, give one a positive value. Write `segments` as an integer from
-3 to 256. If the radius is too small to form distinct sectors, increase
-it or reduce the segment count.
+3 to 256. Puppet reports each end whose radius is too small to form distinct
+sectors. Increase the affected radii or reduce the segment count.
 
 <a id="check-files-and-paths"></a>
 <a id="P006"></a>

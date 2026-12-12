@@ -26,6 +26,8 @@
    Before insertion into the tree, the plan checks relationships between
    available arguments. A cylinder needs at least one positive radius and
    each positive radius must preserve the requested number of sectors.
+   Each ring is checked independently when its radius and segment count
+   are valid, even if the other radius is missing or invalid.
    Only a valid object tree proceeds to lowering. Each root becomes a scene node.
    Lowering reads `x`, `y` and `z` independently, using zero for each omitted
    coordinate, and assembles the translation in axis order.

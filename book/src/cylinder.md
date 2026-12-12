@@ -38,7 +38,7 @@ corner points along positive X.
 
 Write `segments` as a whole number such as `8`. A decimal like `8.0`
 produces [P005](errors.md#p005). Increasing the count makes the outline
-rounder. Each side stays flat and every nonzero end is closed.
+rounder. The mesh uses flat shading and every nonzero end is closed.
 
 ## Example
 

@@ -19,7 +19,7 @@ pub(crate) fn validate<'doc>(
     document: &'doc Document,
     registry: &'doc ClassRegistry,
     check_argument: impl Fn(&ResolvedClass, usize, Value, Span) -> Option<Diagnostic>,
-    check_instance: impl Fn(&ResolvedClass, &[Slot]) -> Option<Diagnostic>,
+    check_instance: impl Fn(&ResolvedClass, &[Slot], &mut Vec<Diagnostic>),
 ) -> Result<ObjectTree<'doc>, Vec<Diagnostic>> {
     if document.blocks.is_empty() {
         return Err(vec![diagnostics::empty_document(document.source, registry)]);
@@ -112,7 +112,7 @@ struct Validator<'doc, F, G> {
 impl<'doc, F, G> Validator<'doc, F, G>
 where
     F: Fn(&ResolvedClass, usize, Value, Span) -> Option<Diagnostic>,
-    G: Fn(&ResolvedClass, &[Slot]) -> Option<Diagnostic>,
+    G: Fn(&ResolvedClass, &[Slot], &mut Vec<Diagnostic>),
 {
     fn block(&mut self, block: &'doc Block, parent: Option<&ResolvedClass>) -> Option<InstanceId> {
         let class = resolve_class(block, self.tree.registry(), parent, &mut self.errors)?;
@@ -129,9 +129,7 @@ where
             }
         }
         self.apply_defaults(class, start, block.kind.span);
-        if let Some(error) = (self.check_instance)(class, &self.slots[start..]) {
-            self.errors.push(error);
-        }
+        (self.check_instance)(class, &self.slots[start..], &mut self.errors);
         let slots = self.slots.drain(start..);
         (self.errors.len() == before).then(|| {
             self.tree.insert(

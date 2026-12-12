@@ -87,8 +87,10 @@ binds each concrete class explicitly to a conversion plan. A subclass must
 select a conversion even if its parent already has one. Both plans require
 three guaranteed Float coordinates and no permitted children. Box dimensions
 and cylinder height must be required positive Floats whose bounds allow a
-representable positive half-extent. The cylinder plan also checks the radius
-and segment declarations against their definitions. Binding records the
+representable positive half-extent. Each plan checks the geometry roles of
+its own slots. The cylinder plan tests the allowed intervals for radii and
+segment counts at their boundaries, so equivalent constraints bind regardless
+of declaration order. Binding records the
 property slots and rejects additional properties, including inherited and
 optional ones. An unsupported class or an incompatible layout
 produces a `BindingError` during initialization.
@@ -106,8 +108,10 @@ one `P005` on the literal. Coordinates and radii skip this check.
 After defaults are applied, the cylinder plan checks both radii together.
 Two zero radii produce one `P005` on the later literal. For subnormal
 positive radii the plan also checks whether rounding ring positions to
-`f32` collapses any sector at the given segment count. These checks skip
-missing or invalid inputs to avoid cascading diagnostics.
+`f32` collapses any sector at the given segment count. Each ring depends
+only on its own radius and the segment count. Both rings can produce
+diagnostics in source order. An invalid segment count skips the ring checks
+but still permits the check for two zero radii.
 
 **Compatibility at the Box size limit.** The smallest usable stored dimension
 is 2 × 2⁻¹⁴⁹. An input exactly at the midpoint 3 × 2⁻¹⁵⁰ rounds up to that
@@ -164,7 +168,9 @@ of 3, 4 and 5 multiples of 2⁻¹⁴⁹ all produce a mesh spanning 4 such units
 [Cylinder meshes](../../crates/puppet-core/src/mesh/cylinder.rs) have a
 vertical Y axis and ends at ±half the height. Each nonzero end has a closed
 triangle fan with its first rim vertex on +X. Separate side vertices carry
-flat outward normals computed from the slope between the polygon edges.
+flat outward normals computed in `f64` from the rounded mesh positions.
+Each side triangle uses its rim edge as the first vector of the cross
+product. Two triangles share vertices only when their stored normals agree.
 Two rings produce four triangles per segment, including both caps. A zero
 radius replaces one ring with a tip, leaving two triangles per segment.
 The [tower example](../../examples/cylinder.puppet) combines a box, a

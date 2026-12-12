@@ -43,7 +43,8 @@ impl Plan {
     pub fn validate_instance<'a>(
         &self,
         argument: impl Fn(usize) -> Option<Argument<'a>>,
-    ) -> Option<Diagnostic> {
+        errors: &mut Vec<Diagnostic>,
+    ) {
         let Self::Cylinder {
             radius_top,
             radius_bottom,
@@ -51,34 +52,35 @@ impl Plan {
             ..
         } = *self
         else {
-            return None;
+            return;
         };
-        // Missing and invalid arguments already have their own diagnostics.
-        let explicit = |slot| match argument(slot)? {
-            Argument::Explicit { value, span } => Some((value.float(), *span)),
-            Argument::Default(_) => unreachable!("radii are required"),
-        };
-        let (top, top_span) = explicit(radius_top)?;
-        let (bottom, bottom_span) = explicit(radius_bottom)?;
-        if top == 0. && bottom == 0. {
-            return Some(
+        let mut radii = [radius_top, radius_bottom].map(|slot| match argument(slot) {
+            Some(Argument::Explicit { value, span }) => Some((value.float(), *span)),
+            Some(Argument::Default(_)) => unreachable!("radii are required"),
+            None => None,
+        });
+        radii.sort_by_key(|radius| radius.map(|(_, span)| span.start));
+        if let [Some((0., _)), Some((0., span))] = radii {
+            errors.push(
                 Diagnostic::new(
                     DiagnosticCode::InvalidValue,
-                    if top_span.start > bottom_span.start {
-                        top_span
-                    } else {
-                        bottom_span
-                    },
+                    span,
                     "'radius_top' and 'radius_bottom' cannot both be zero",
                 )
                 .with_label("both radii are zero")
                 .with_help("Give at least one radius a positive value."),
             );
         }
-        let count = segment_count(argument(segments)?.value());
-        for (radius, span) in [(top, top_span), (bottom, bottom_span)] {
+
+        // A ring depends on its own radius and the count, even if the
+        // other radius is absent or invalid.
+        let Some(segments) = argument(segments) else {
+            return;
+        };
+        let count = segment_count(segments.value());
+        for (radius, span) in radii.into_iter().flatten() {
             if radius > 0. && radius < f32::MIN_POSITIVE && !ring_survives(radius, count) {
-                return Some(
+                errors.push(
                     Diagnostic::new(
                         DiagnosticCode::InvalidValue,
                         span,
@@ -89,7 +91,6 @@ impl Plan {
                 );
             }
         }
-        None
     }
 }
 

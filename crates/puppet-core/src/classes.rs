@@ -73,13 +73,15 @@ const fn radius(name: &'static str) -> Parameter {
 
 pub(crate) const RADIUS_TOP: Parameter = radius("radius_top");
 pub(crate) const RADIUS_BOTTOM: Parameter = radius("radius_bottom");
+pub(crate) const MIN_SEGMENTS: i64 = 3;
+pub(crate) const MAX_SEGMENTS: i64 = 256;
 pub(crate) const SEGMENTS: Parameter = Parameter {
     name: "segments",
     kind: Type::Int,
     requirement: Requirement::Default(Value::Int(32)),
     constraints: &[
-        Constraint::Gte(Value::Int(3)),
-        Constraint::Lte(Value::Int(256)),
+        Constraint::Gte(Value::Int(MIN_SEGMENTS)),
+        Constraint::Lte(Value::Int(MAX_SEGMENTS)),
     ],
 };
 
