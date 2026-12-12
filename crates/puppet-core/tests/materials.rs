@@ -373,3 +373,29 @@ fn nested_materials_only_count_as_used_by_explicit_reference() {
         "implicit default and explicit reference"
     );
 }
+
+#[test]
+fn a_material_declared_inside_a_shape_needs_an_explicit_reference() {
+    for (property, expected, warnings) in [
+        ("", Color::WHITE, 1),
+        ("material:red", Color([255, 0, 0]), 0),
+    ] {
+        let doc = parse(&format!(
+            "Box {{ width:1 height:1 depth:1 {property} Material red {{ albedo_color:#ff0000 }} }}"
+        ))
+        .unwrap();
+        let analysis = analyze(&doc).unwrap();
+        assert_eq!(
+            analysis.warnings().len(),
+            warnings,
+            "unused material with {property:?}"
+        );
+        let scene = analysis.into_scene();
+        let paint = scene.nodes()[0].material().unwrap();
+        assert_eq!(
+            scene.materials()[paint.index()].albedo_color,
+            expected,
+            "box color with {property:?}"
+        );
+    }
+}
