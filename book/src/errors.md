@@ -201,9 +201,9 @@ If one component is invalid, the diagnostic points to that component and
 counts from 1 for X through 3 for Z.
 
 An overflow means the magnitude is too large. An underflow means a nonzero
-value rounds to zero. A dimension that survives rounding can still be too
-small to halve. In these cases, rescale the model to keep its coordinates
-and half-lengths in range.
+value rounds to zero. If a dimension is zero or negative, give it a positive
+value. If Puppet says a positive dimension is too small to halve, its
+half-length rounds to zero. Increase the dimension or rescale the model.
 
 <a id="check-files-and-paths"></a>
 <a id="P006"></a>

@@ -45,7 +45,9 @@ values. `Positive` checks only that a Float or Int exceeds zero. `Minimum`
 and `Maximum` are inclusive and require finite bounds of the declared scalar
 type. All constraints must hold. The first violation explains the failure.
 The Float-only `BoxHalfExtent` rule checks that multiplying by 0.5 still
-gives a positive length before mesh construction.
+gives a positive length before mesh construction. In either order, these
+two checks report a positivity error for zero or negative dimensions.
+Only a positive dimension can produce a half-extent underflow diagnostic.
 
 **Compatibility at the Box size limit.** The smallest usable stored dimension
 is 2 × 2⁻¹⁴⁹. An input exactly at the midpoint 3 × 2⁻¹⁵⁰ rounds up to that

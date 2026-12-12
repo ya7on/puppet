@@ -136,3 +136,37 @@ fn ordinary_positive_floats_can_be_too_small_to_halve() {
         Float(f32::from_bits(1))
     );
 }
+
+#[test]
+fn box_dimension_diagnostics_are_independent_of_constraint_order() {
+    use crate::classes::{BOX, DEPTH, HEIGHT, WIDTH};
+    const REVERSED: Parameter = Parameter {
+        constraints: &[Constraint::BoxHalfExtent, Positive],
+        ..WIDTH
+    };
+    let registry = ClassRegistry::new(&[Class {
+        parent: None,
+        parameters: &[REVERSED, HEIGHT, DEPTH],
+        ..BOX
+    }])
+    .unwrap();
+    let tiny = format!("0.{}1", "0".repeat(44));
+    for (width, reason) in [
+        ("-2", "must be positive"),
+        ("0", "must be positive"),
+        ("-0.0", "must be positive"),
+        (tiny.as_str(), "too small to halve"),
+    ] {
+        let source = format!("Box {{width:{width} height:1 depth:1}}");
+        let doc = parse(&source).unwrap();
+        let expected = crate::analyze(&doc).unwrap_err();
+        let actual = validate(&doc, &registry).err().unwrap();
+        assert_eq!(actual, expected, "width {width}");
+        assert_eq!(actual.len(), 1, "width {width}");
+        assert!(
+            actual[0].message.contains(reason),
+            "width {width}: {actual:?}"
+        );
+        assert_eq!(&source[actual[0].span.into_range()], width);
+    }
+}

@@ -165,7 +165,7 @@ impl<'doc> Validator<'doc> {
         };
         if let Some(rule) = parameter.violation(value) {
             self.errors
-                .push(rule.diagnostic(parameter.name, prop.value.span));
+                .push(rule.diagnostic(parameter.name, value, prop.value.span));
             return;
         }
         slot.value = Some(Argument::Explicit {

@@ -44,15 +44,17 @@ impl Constraint {
         }
     }
 
-    pub fn diagnostic(self, name: &str, span: Span) -> Diagnostic {
+    pub fn diagnostic(self, name: &str, value: Value, span: Span) -> Diagnostic {
         let invalid = |message| Diagnostic::new(DiagnosticCode::InvalidValue, span, message);
         match self {
-            Self::Positive => invalid(format!("'{name}' must be positive"))
+            Self::BoxHalfExtent if Self::Positive.accepts(value) => {
+                invalid(format!("'{name}' is too small to halve"))
+                    .with_label("half of this dimension rounds to zero")
+                    .with_help("Increase this dimension or rescale the model.")
+            }
+            Self::Positive | Self::BoxHalfExtent => invalid(format!("'{name}' must be positive"))
                 .with_label("expected a positive number")
                 .with_help("Use a value greater than zero."),
-            Self::BoxHalfExtent => invalid(format!("'{name}' is too small to halve"))
-                .with_label("half of this dimension rounds to zero")
-                .with_help("Increase this dimension or rescale the model."),
             Self::Minimum(bound) | Self::Maximum(bound) => {
                 let relation = if matches!(self, Self::Minimum(_)) {
                     "at least"
