@@ -16,6 +16,9 @@ to a typed `gltf::json::Root` and an embedded buffer. It writes the GLB to a
 caller-supplied stream without interpreting Puppet block types. Only the CLI
 accesses files.
 
+[`DiagnosticCode`](../crates/puppet-parser/src/diagnostics.rs) defines the
+seven public error classes. Use the most relevant class for a new validation
+rule and describe its specific failure in the message, label and help text.
 The parser and core report source errors through `Diagnostic` with byte spans.
 The exporter returns `ExportError` to distinguish encoding, size and writer
 failures. The CLI maps these and filesystem errors to diagnostic codes in

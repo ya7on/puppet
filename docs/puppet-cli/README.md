@@ -38,10 +38,12 @@ a warning on stderr and leaves the successful exit code unchanged.
 
 ## Diagnostics
 
-[`BakeError`](../../crates/puppet-cli/src/error.rs) assigns stable codes to
-file and export failures. The first line starts with `error[Pxxxx]:`. The
-following lines show `path` and an optional `cause`, or both `input` and
-`output` for a path conflict. The CLI preserves the original errors through
+[`BakeError`](../../crates/puppet-cli/src/error.rs) maps file failures,
+including writer failures during export, to `P006`. Encoding and size
+failures use `P007`. Both use the same `error[Pnnn]` header as source
+diagnostics. The following lines show `path` and an optional `cause`, or
+both `input` and `output` for a path conflict. A final `help` line suggests
+a fix. The CLI preserves the original errors through
 `Error::source`. The [error catalog](../../book/src/errors.md) lists the
 codes and suggested fixes.
 

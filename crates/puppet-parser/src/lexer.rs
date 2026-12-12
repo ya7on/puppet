@@ -3,7 +3,7 @@ use std::fmt;
 use chumsky::prelude::*;
 
 use crate::{
-    Diagnostic,
+    Diagnostic, DiagnosticCode,
     span::{SourceId, Span},
 };
 
@@ -61,7 +61,23 @@ pub(crate) fn lex(id: SourceId, source: &str) -> Result<Vec<(Token<'_>, Span)>, 
         .map_err(|errors: Vec<Rich<'_, char, Span>>| {
             errors
                 .into_iter()
-                .map(|error| Diagnostic::new("P0100", *error.span(), error.to_string()))
+                .map(|error| {
+                    let span = *error.span();
+                    if error.expected().len() > 1
+                        && let Some(found) = error.found()
+                    {
+                        return Diagnostic::new(
+                            DiagnosticCode::InvalidSyntax,
+                            span,
+                            format!("Unrecognized character {found:?}"),
+                        )
+                        .with_label("unexpected character")
+                        .with_help("Remove this character or start a comment with //.");
+                    }
+                    Diagnostic::new(DiagnosticCode::InvalidSyntax, span, error.to_string())
+                        .with_label("incomplete token")
+                        .with_help("Check the preceding number or // comment marker.")
+                })
                 .collect()
         })
 }

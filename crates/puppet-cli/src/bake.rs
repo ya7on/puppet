@@ -141,7 +141,7 @@ mod tests {
 
         let failure = save(&input, &output, |_| panic!("unexpected export")).unwrap_err();
         let report = failure.to_string();
-        assert!(report.starts_with("error[P0504]: "), "{report}");
+        assert!(report.starts_with("error[P006]: "), "{report}");
         assert!(report.contains(&format!("path: {}", input.display())));
         let cause = failure
             .source()
@@ -161,11 +161,11 @@ mod tests {
         fs::write(&output, b"previous").unwrap();
         let json_error = gltf::json::Root::from_slice(b"{").unwrap_err();
         for (error, code) in [
-            (ExportError::from(gltf::Error::from(json_error)), "P0600"),
-            (ExportError::SizeLimit, "P0601"),
+            (ExportError::from(gltf::Error::from(json_error)), "P007"),
+            (ExportError::SizeLimit, "P007"),
             (
                 ExportError::Write(io::Error::from(io::ErrorKind::WriteZero)),
-                "P0503",
+                "P006",
             ),
         ] {
             let failure = save(&input, &output, |file| {
@@ -183,7 +183,9 @@ mod tests {
                 .unwrap()
                 .downcast_ref::<ExportError>()
                 .unwrap();
-            if code == "P0601" {
+            assert!(report.contains("help: "));
+            if matches!(source, ExportError::SizeLimit) {
+                assert!(report.contains("split the model"));
                 assert!(source.source().is_none());
                 assert!(!report.contains("cause:"));
             } else {

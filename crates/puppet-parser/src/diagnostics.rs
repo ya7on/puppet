@@ -1,25 +1,74 @@
+use std::borrow::Cow;
+use std::fmt;
 use std::io::{self, Write};
 
-use ariadne::{Config, IndexType, Label, Report, ReportKind, Source};
+use ariadne::{Color, Config, IndexType, Label, Report, ReportKind, Source};
 
 use crate::span::Span;
 
+/// Stable public classes shared by source diagnostics and the CLI.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DiagnosticCode {
+    InvalidSyntax,
+    DuplicateDeclaration,
+    InvalidStructure,
+    MissingDeclaration,
+    InvalidValue,
+    FileError,
+    ExportError,
+}
+
+impl fmt::Display for DiagnosticCode {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::InvalidSyntax => "P001",
+            Self::DuplicateDeclaration => "P002",
+            Self::InvalidStructure => "P003",
+            Self::MissingDeclaration => "P004",
+            Self::InvalidValue => "P005",
+            Self::FileError => "P006",
+            Self::ExportError => "P007",
+        })
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Diagnostic {
-    pub code: &'static str,
+    pub code: DiagnosticCode,
     pub message: String,
     pub span: Span,
+    pub label: Cow<'static, str>,
+    pub help: Option<&'static str>,
+    pub note: Option<&'static str>,
     pub previous: Option<Span>,
 }
 
 impl Diagnostic {
-    pub fn new(code: &'static str, span: Span, message: impl Into<String>) -> Self {
+    pub fn new(code: DiagnosticCode, span: Span, message: impl Into<String>) -> Self {
         Self {
             code,
             span,
             message: message.into(),
+            label: "here".into(),
+            help: None,
+            note: None,
             previous: None,
         }
+    }
+
+    pub fn with_label(mut self, label: impl Into<Cow<'static, str>>) -> Self {
+        self.label = label.into();
+        self
+    }
+
+    pub fn with_help(mut self, help: &'static str) -> Self {
+        self.help = Some(help);
+        self
+    }
+
+    pub fn with_note(mut self, note: &'static str) -> Self {
+        self.note = Some(note);
+        self
     }
 
     pub fn with_previous(mut self, previous: Span) -> Self {
@@ -52,11 +101,17 @@ pub fn write_errors(
     let source = Source::from(source);
     for error in errors {
         let span = (filename, error.span.into_range());
-        let mut report = Report::build(ReportKind::Error, span.clone())
+        let header = format!("error[{}]", error.code);
+        let mut report = Report::build(ReportKind::Custom(&header, Color::Red), span.clone())
             .with_config(Config::new().with_index_type(IndexType::Byte))
-            .with_code(error.code)
             .with_message(&error.message)
-            .with_label(Label::new(span).with_message("here"));
+            .with_label(Label::new(span).with_message(&error.label));
+        if let Some(help) = error.help {
+            report = report.with_help(help);
+        }
+        if let Some(note) = error.note {
+            report = report.with_note(note);
+        }
         if let Some(first) = error.previous {
             // Keep both labels in one source excerpt, anchored at the duplicate.
             report = report.with_label(

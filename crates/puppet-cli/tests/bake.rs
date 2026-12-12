@@ -172,12 +172,13 @@ fn invalid_sources_never_replace_the_previous_model() {
     let dir = tmp.path();
     fs::write(dir.join("old.glb"), "previous").unwrap();
     for (source, code, position) in [
-        ("", "P0400", "1:1"),
-        ("box {}", "P0405", "1:1"),
-        ("box {size:[1,2,3]\n box {}}", "P0402", "2:2"),
-        ("box {\n size:[1,-2,3]}", "P0409", "2:10"),
-        ("box {size:[1,2,3}", "P0200", "1:17"),
-        ("// hello\n@", "P0100", "2:1"),
+        ("", "P004", "1:1"),
+        ("box {}", "P004", "1:1"),
+        ("box {size:[1,2,3] size:[4,5,6]}", "P002", "1:19"),
+        ("box {size:[1,2,3]\n box {}}", "P003", "2:2"),
+        ("box {\n size:[1,-2,3]}", "P005", "2:10"),
+        ("box {size:[1,2,3}", "P001", "1:17"),
+        ("// hello\n@", "P001", "2:1"),
     ] {
         fs::write(dir.join("bad.puppet"), source).unwrap();
         let output = bake(dir)
@@ -187,9 +188,12 @@ fn invalid_sources_never_replace_the_previous_model() {
         assert_eq!(output.status.code(), Some(1));
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            stderr.contains(code) && stderr.contains(&format!("bad.puppet:{position}")),
+            stderr.contains(&format!("error[{code}]:"))
+                && stderr.contains(&format!("bad.puppet:{position}")),
             "{stderr}"
         );
+        assert!(stderr.contains("Help"), "{stderr}");
+        assert!(output.stdout.is_empty());
         assert_eq!(fs::read(dir.join("old.glb")).unwrap(), b"previous");
     }
 }
@@ -201,7 +205,7 @@ fn reports_every_missing_size_in_one_bake() {
     let output = bake(tmp.path()).arg("boxes.puppet").output().unwrap();
     assert_eq!(output.status.code(), Some(1));
     let stderr = String::from_utf8(output.stderr).unwrap();
-    assert_eq!(stderr.matches("P0405").count(), 2);
+    assert_eq!(stderr.matches("P004").count(), 2);
     assert!(stderr.contains("boxes.puppet:1:1"));
     assert!(stderr.contains("boxes.puppet:2:1"));
 }
@@ -222,9 +226,10 @@ fn refuses_to_overwrite_source_through_a_missing_directory() {
     assert_eq!(output.status.code(), Some(1));
     assert!(output.stdout.is_empty());
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.starts_with("error[P0502]: "), "{stderr}");
+    assert!(stderr.starts_with("error[P006]: "), "{stderr}");
     assert!(stderr.contains("input: input.puppet"));
     assert!(stderr.contains("output: new/../input.puppet"));
+    assert!(stderr.contains("help: ") && stderr.contains("--output"));
     assert_eq!(fs::read(input).unwrap(), source);
 }
 
@@ -234,29 +239,38 @@ fn reports_file_errors_and_refuses_to_overwrite_source() {
     let dir = tmp.path();
     let source = "box {size:[1,1,1]}";
     fs::write(dir.join("input.puppet"), source).unwrap();
-    for (input, destination, code, context) in [
-        ("missing.puppet", "out.glb", "P0500", "path: missing.puppet"),
+    for (input, destination, context, help) in [
+        (
+            "missing.puppet",
+            "out.glb",
+            "path: missing.puppet",
+            "read permissions",
+        ),
         (
             "input.puppet",
             "./input.puppet",
-            "P0502",
             "output: ./input.puppet",
+            "--output",
         ),
         (
             "input.puppet",
             "input.puppet/out.glb",
-            "P0501",
             "path: input.puppet",
+            "directory",
         ),
-        ("input.puppet", ".", "P0503", "path: ."),
+        ("input.puppet", ".", "path: .", "free space"),
     ] {
         let output = bake(dir).args([input, "-o", destination]).output().unwrap();
         assert_eq!(output.status.code(), Some(1));
         assert!(output.stdout.is_empty());
         let stderr = String::from_utf8_lossy(&output.stderr);
-        assert!(stderr.starts_with(&format!("error[{code}]: ")), "{stderr}");
+        assert!(stderr.starts_with("error[P006]: "), "{stderr}");
+        assert!(
+            stderr.contains("help: ") && stderr.contains(help),
+            "{stderr}"
+        );
         assert!(stderr.contains(context), "{stderr}");
-        assert_eq!(stderr.contains("cause: "), code != "P0502");
+        assert_eq!(stderr.contains("cause: "), destination != "./input.puppet");
         assert_eq!(
             fs::read_to_string(dir.join("input.puppet")).unwrap(),
             source
@@ -280,8 +294,39 @@ fn reports_an_unresolvable_output_without_replacing_the_link() {
     assert_eq!(output.status.code(), Some(1));
     assert!(output.stdout.is_empty());
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.starts_with("error[P0504]: "), "{stderr}");
+    assert!(stderr.starts_with("error[P006]: "), "{stderr}");
     assert!(stderr.contains("path: loop.glb"));
     assert!(stderr.contains("cause: "));
     assert_eq!(fs::read_link(link).unwrap(), Path::new("loop.glb"));
+}
+
+#[test]
+fn unreadable_encoding_suggests_utf8() {
+    let tmp = tempdir().unwrap();
+    fs::write(tmp.path().join("bad.puppet"), [0xff]).unwrap();
+    let output = bake(tmp.path()).arg("bad.puppet").output().unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    assert!(output.stdout.is_empty());
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(stderr.starts_with("error[P006]: "));
+    assert!(
+        stderr
+            .lines()
+            .any(|line| line.contains("help: ") && line.contains("UTF-8"))
+    );
+}
+
+#[test]
+fn invalid_values_share_a_code_but_explain_each_problem() {
+    let tmp = tempdir().unwrap();
+    let source = "box { size:[1,2] position:[0,0,9999999999999999999999999999999999999999] }";
+    fs::write(tmp.path().join("bad.puppet"), source).unwrap();
+    let output = bake(tmp.path()).arg("bad.puppet").output().unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert_eq!(stderr.matches("error[P005]:").count(), 2);
+    assert!(stderr.contains("expected 3 components, found 2"));
+    assert!(stderr.contains("magnitude is too large"));
+    assert!(stderr.contains("32-bit floating-point"));
+    assert_eq!(stderr.matches("Help").count(), 2);
 }

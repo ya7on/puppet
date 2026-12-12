@@ -1,4 +1,5 @@
 use puppet_parser::{
+    DiagnosticCode,
     ast::{Item, Value},
     parse, parse_source,
     span::SourceId,
@@ -74,9 +75,23 @@ fn reports_utf8_source_positions() {
     write_error(&mut output, "test.puppet", source, &errors[0]).unwrap();
     let report = String::from_utf8(output).unwrap();
     assert!(
-        report.contains("P0100") && report.contains("test.puppet:2:2"),
+        report.contains("P001") && report.contains("test.puppet:2:2"),
         "{report}"
     );
+}
+
+#[test]
+fn syntax_diagnostics_distinguish_stray_characters_and_incomplete_tokens() {
+    for (input, detail) in [
+        ("@", "Unrecognized character '@'"),
+        ("1.", "digit"),
+        ("/", "'/'"),
+    ] {
+        let error = &parse(input).unwrap_err()[0];
+        assert_eq!(error.code, DiagnosticCode::InvalidSyntax);
+        assert!(error.message.contains(detail), "{error:?}");
+        assert!(error.help.is_some());
+    }
 }
 
 #[test]
@@ -89,7 +104,7 @@ fn syntax_errors_point_to_the_offending_token_or_eof() {
     ] {
         let errors = parse(source).unwrap_err();
         let error = &errors[0];
-        assert_eq!(error.code, "P0200", "{error:?}");
+        assert_eq!(error.code, DiagnosticCode::InvalidSyntax, "{error:?}");
         assert_eq!(&source[error.span.into_range()], expected, "{error:?}");
         if expected.is_empty() {
             assert_eq!(error.span.start, source.len());
@@ -101,7 +116,7 @@ fn syntax_errors_point_to_the_offending_token_or_eof() {
 fn rejects_excessive_nesting_before_recursive_parsing() {
     let source = format!("box {{ size: {}0{} }}", "[".repeat(1000), "]".repeat(1000));
     let error = &parse(&source).unwrap_err()[0];
-    assert_eq!(error.code, "P0201");
+    assert_eq!(error.code, DiagnosticCode::InvalidSyntax);
     assert_eq!(&source[error.span.into_range()], "[");
 }
 
@@ -110,8 +125,12 @@ fn duplicate_diagnostic_marks_both_declarations() {
     let source = "box a {}\n  box a {}";
     let doc = parse(source).unwrap();
     let name_span = |i: usize| doc.blocks[i].name.as_ref().unwrap().span;
-    let error = puppet_parser::Diagnostic::new("P0300", name_span(1), "Duplicate name 'a'")
-        .with_previous(name_span(0));
+    let error = puppet_parser::Diagnostic::new(
+        DiagnosticCode::DuplicateDeclaration,
+        name_span(1),
+        "Duplicate name 'a'",
+    )
+    .with_previous(name_span(0));
     let mut output = Vec::new();
     write_error(&mut output, "names.puppet", source, &error).unwrap();
     let report = String::from_utf8(output).unwrap();
@@ -132,8 +151,17 @@ fn batch_preserves_report_order_and_labels_across_utf8_lines() {
     let first = doc.blocks[0].name.as_ref().unwrap().span;
     let second = doc.blocks[1].name.as_ref().unwrap().span;
     let errors = [
-        puppet_parser::Diagnostic::new("P0300", second, "Duplicate name 'a'").with_previous(first),
-        puppet_parser::Diagnostic::new("P0405", doc.blocks[0].kind.span, "Missing size"),
+        puppet_parser::Diagnostic::new(
+            DiagnosticCode::DuplicateDeclaration,
+            second,
+            "Duplicate name 'a'",
+        )
+        .with_previous(first),
+        puppet_parser::Diagnostic::new(
+            DiagnosticCode::MissingDeclaration,
+            doc.blocks[0].kind.span,
+            "Missing size",
+        ),
     ];
     let mut expected = Vec::new();
     for error in &errors {

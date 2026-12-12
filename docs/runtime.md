@@ -27,12 +27,13 @@ Invalid arguments stop processing before file access. Lexical and syntax errors
 stop processing before semantic analysis. The semantic stage collects independent
 errors and returns no partial scene. The CLI passes all source diagnostics to
 `puppet_parser::write_errors`, which indexes the original text once and renders
-each report in order with Ariadne.
+each report in order with Ariadne. The header identifies the class
+(`P001` through `P005`). Labels, help and optional notes explain the failure.
 
-File (`P05xx`) and export (`P06xx`) diagnostics go to stderr with the affected
-path and any underlying cause. A writer failure during export is a file error
-(`P0503`). Encoding failures and the GLB size limit have distinct codes
-(`P0600` and `P0601`). On failure, the CLI drops the temporary file, leaves any
+File (`P006`) and export (`P007`) diagnostics go to stderr with the affected
+path, any underlying cause and a suggested fix. Writer failures use `P006`.
+Encoding failures and the GLB size limit share `P007` with distinct messages.
+On failure, the CLI drops the temporary file, leaves any
 previous output intact, prints no path to stdout and never opens the viewer.
 The CLI preserves the bake status even if writing to stderr fails.
 

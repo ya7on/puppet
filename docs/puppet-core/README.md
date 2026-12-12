@@ -17,9 +17,17 @@ Names are optional and must be unique. Boxes cannot contain child blocks.
 | `position` | No | Center in meters, default `[0, 0, 0]` |
 
 Coordinates must fit finite 32-bit floats. A nonzero decimal that rounds to zero
-during parsing or conversion to `f32` produces `P0408`. Half of each dimension must remain
-positive. Duplicate declarations reference the first occurrence. Name errors
-use code `P0300`. Schema and value errors use `P0400` through `P0409`.
+during parsing or conversion to `f32` produces an invalid value diagnostic.
+Half of each dimension must remain positive.
+
+## Diagnostics
+
+- `P002` marks a duplicate name or property and references its first declaration.
+- `P003` covers unknown blocks, nested blocks and unknown properties.
+- `P004` covers an empty document or a missing required property.
+- `P005` covers vector shape, component types, coordinate range and dimensions.
+  Labels distinguish rounding to zero during conversion from a dimension
+  that becomes zero only when halved.
 
 ## Geometry
 
