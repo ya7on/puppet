@@ -192,7 +192,7 @@ fn smooth_closed_mesh_follows_radius_total_height_and_segment_count() {
                     "{source}: missing back corner at the equator"
                 );
                 let rim = mesh.positions.iter().filter(|p| p[1] == sign * offset);
-                assert_eq!(rim.count(), segments, "{source}");
+                assert_eq!(rim.count(), segments + 1, "{source}");
             }
             let upper_rings = mesh
                 .positions
@@ -200,11 +200,12 @@ fn smooth_closed_mesh_follows_radius_total_height_and_segment_count() {
                 .filter(|p| p[1] >= offset && p[1] < offset + 0.5);
             assert_eq!(
                 upper_rings.count(),
-                bands * segments,
+                bands * (segments + 1),
                 "{source}: latitude detail"
             );
             assert_smooth_surface(mesh, offset, &source);
-            assert_closed_and_outward(mesh, &source);
+            let rings = 2 * bands - usize::from(offset == 0.);
+            assert_closed_and_outward(mesh, 2 * rings * segments, &source);
         }
     }
 }
@@ -230,11 +231,11 @@ fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
-fn assert_closed_and_outward(mesh: &Mesh, source: &str) {
+fn assert_closed_and_outward(mesh: &Mesh, expected_triangles: usize, source: &str) {
     let mut edges = HashSet::new();
     let (triangles, tail) = mesh.indices.as_chunks::<3>();
     assert!(tail.is_empty(), "{source}");
-    assert_eq!(triangles.len(), 2 * mesh.positions.len() - 4, "{source}");
+    assert_eq!(triangles.len(), expected_triangles, "{source}");
     for &[a, b, c] in triangles {
         let [p, q, r] = [a, b, c].map(|i| mesh.positions[i as usize]);
         let [x, y, z] = [0, 1, 2].map(|i| q[i] - p[i]);
@@ -244,11 +245,16 @@ fn assert_closed_and_outward(mesh: &Mesh, source: &str) {
             dot(cross, p) > 0.,
             "{source}: inward or degenerate face {a} {b} {c}"
         );
+        // UV seams and poles split indices at the same geometric point.
+        let [a, b, c] = [p, q, r].map(|point| point.map(f32::to_bits));
         for edge in [(a, b), (b, c), (c, a)] {
             assert!(edges.insert(edge), "{source}: repeated edge {edge:?}");
         }
     }
     for &(a, b) in &edges {
-        assert!(edges.contains(&(b, a)), "{source}: open edge {a} to {b}");
+        assert!(
+            edges.contains(&(b, a)),
+            "{source}: open edge {a:?} to {b:?}"
+        );
     }
 }

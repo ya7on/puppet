@@ -5,6 +5,8 @@
 A `Plane` is a one-sided rectangle with no thickness. Use it for a floor,
 a wall or a ceiling. Use a [box](box.md) if you need solid edges.
 
+See the [UV layout](uv.md#plane-and-box) for placing an image on this shape.
+
 ## Properties
 
 | Property | Type | Meaning (lengths in meters) | Default | Defined by |

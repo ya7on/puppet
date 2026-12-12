@@ -32,51 +32,55 @@ impl Mesh {
             // Tapered sides may need two independent triangles.
             8 * n + 2
         };
-        let mut mesh = Self {
-            positions: Vec::with_capacity(vertices),
-            normals: Vec::with_capacity(vertices),
-            indices: Vec::with_capacity(if cone { 6 * n } else { 12 * n }),
-        };
+        let mut mesh = Self::with_capacity(vertices, if cone { 6 * n } else { 12 * n });
         let top = mesh.cap(radius_top, half, segments);
         let bottom = mesh.cap(radius_bottom, -half, segments);
 
         for i in 0..segments {
-            let next = (i + 1) % segments;
-            let point = |ring: Option<u32>, index, y| {
-                ring.map_or([0., y, 0.], |start| {
-                    mesh.positions[(start + index) as usize]
-                })
-            };
-            let a = point(bottom, i, -half);
-            let b = point(bottom, next, -half);
-            let c = point(top, next, half);
-            let d = point(top, i, half);
-
-            // Each nonzero rim contributes a triangle. Rounding to f32 can
-            // make the two triangles noncoplanar even on a regular frustum.
-            let base = mesh.positions.len() as u32;
-            if bottom.is_some() {
-                mesh.side_triangle([a, b, c], side_normal(a, b, c));
-            }
-            if top.is_some() {
-                let normal = side_normal(c, d, a);
-                if bottom.is_some() && mesh.normals[base as usize] == normal {
-                    mesh.positions.push(d);
-                    mesh.normals.push(normal);
-                    mesh.indices.extend([base + 2, base + 3, base]);
-                } else {
-                    mesh.side_triangle([c, d, a], normal);
-                }
-            }
+            let edge =
+                |start: u32| [i, (i + 1) % segments].map(|j| mesh.positions[(start + j) as usize]);
+            // Only the positions wrap. The last sector reaches U = 1.
+            let interval = [i, i + 1].map(|j| j as f32 / segments as f32);
+            mesh.side(bottom.map(edge), top.map(edge), half, interval);
         }
         mesh
     }
 
-    fn side_triangle(&mut self, points: [Point; 3], normal: Point) {
+    fn side(
+        &mut self,
+        bottom: Option<[Point; 2]>,
+        top: Option<[Point; 2]>,
+        half: f32,
+        [left, right]: [f32; 2],
+    ) {
+        let [a, b] = bottom.unwrap_or([[0., -half, 0.]; 2]);
+        let [d, c] = top.unwrap_or([[0., half, 0.]; 2]);
+        let middle = (left + right) * 0.5;
+        let uv_a = [if bottom.is_some() { left } else { middle }, 0.5];
+        let uv_c = [if top.is_some() { right } else { middle }, 0.];
+
+        // Rounding a tapered side can leave its two triangles noncoplanar.
         let base = self.positions.len() as u32;
-        self.positions.extend(points);
-        self.normals.extend([normal; 3]);
-        self.indices.extend([base, base + 1, base + 2]);
+        if bottom.is_some() {
+            let normal = side_normal(a, b, c);
+            self.vertex(a, normal, uv_a);
+            self.vertex(b, normal, [right, 0.5]);
+            self.vertex(c, normal, uv_c);
+            self.indices.extend([base, base + 1, base + 2]);
+        }
+        if top.is_some() {
+            let normal = side_normal(c, d, a);
+            if bottom.is_some() && self.normals[base as usize] == normal {
+                self.vertex(d, normal, [left, 0.]);
+                self.indices.extend([base + 2, base + 3, base]);
+            } else {
+                let start = self.positions.len() as u32;
+                self.vertex(c, normal, uv_c);
+                self.vertex(d, normal, [left, 0.]);
+                self.vertex(a, normal, uv_a);
+                self.indices.extend([start, start + 1, start + 2]);
+            }
+        }
     }
 
     /// Return the first rim index, or None for a point.
@@ -87,12 +91,15 @@ impl Mesh {
         let center = self.positions.len() as u32;
         let start = center + 1;
         let normal = [0., y.signum(), 0.];
-        self.positions.push([0., y, 0.]);
-        self.normals.push(normal);
+        let u = if y > 0. { 0.25 } else { 0.75 };
+        self.vertex([0., y, 0.], normal, [u, 0.75]);
         for i in 0..segments {
             let [x, z] = ring_point(radius, i, segments);
-            self.positions.push([x, y, z]);
-            self.normals.push(normal);
+            // Derive the disk from the angle. A subnormal rim can round
+            // diagonal positions all the way to the corners of its bounds.
+            let [dx, dz] = ring_point(1., i, segments);
+            let uv = [u + 0.25 * dx, 0.75 + y.signum() * 0.25 * dz];
+            self.vertex([x, y, z], normal, uv);
             let current = start + i;
             let next = start + (i + 1) % segments;
             self.indices.extend(if y > 0. {

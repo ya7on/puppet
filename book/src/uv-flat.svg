@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 276" font-family="system-ui, sans-serif" font-size="16" text-anchor="middle" fill="#19374a">
+  <title>Plane and box texture layouts in normalized UV space</title>
+  <rect width="660" height="276" rx="12" fill="#f4f7fa"/>
+  <g font-weight="bold">
+    <text x="140" y="31">Plane</text>
+    <text x="460" y="31">Box</text>
+  </g>
+  <g fill="#d5edfa" stroke="#26688d" stroke-width="2">
+    <rect x="40" y="52" width="200" height="200"/>
+    <rect x="310" y="52" width="300" height="200"/>
+    <path d="M410 152H610V252H410Z" fill="#ffe2b1"/>
+    <path d="M410 52V252M510 52V252M310 152H610" fill="none"/>
+  </g>
+  <path d="M65 76H211l-8 -6m8 6-8 6M65 76V224l-6 -8m6 8 6 -8" fill="none" stroke="#26688d" stroke-width="2"/>
+  <text x="140" y="100">U (+X)</text>
+  <text x="108" y="159">V (+Z)</text>
+  <text x="360" y="108">Front</text>
+  <text x="460" y="108">Right</text>
+  <text x="560" y="108">Back</text>
+  <text x="360" y="208">Left</text>
+  <text x="460" y="208">Top</text>
+  <text x="560" y="208">Bottom</text>
+</svg>

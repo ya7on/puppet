@@ -53,12 +53,13 @@
    for scale. A material defaults to white. Each referenced material enters the scene once.
    The mesh stage converts primitives to
    local-space triangles while preserving names, transforms and material IDs.
-   Circular rings start at local −Z and advance toward −X.
+   Circular rings start at local −Z and advance toward −X. The mesh assigns
+   a UV pair to each vertex and splits vertices at seams and poles.
    The CLI creates missing output directories, then rejects an output path
    that resolves to the source file. It creates a temporary file alongside
    the destination only after this check passes.
 5. [puppet-gltf](puppet-gltf/README.md) builds a typed glTF document and packs
-   the mesh data into one aligned binary buffer. Each node carries translation,
+   the mesh data, including `TEXCOORD_0`, into one aligned binary buffer. Each node carries translation,
    a rotation quaternion converted from intrinsic YXZ degrees and scale.
    Each painted mesh primitive references its material by index. Opaque albedo uses linear RGB and a
    metallic factor of zero. Unpainted primitives omit the material field.

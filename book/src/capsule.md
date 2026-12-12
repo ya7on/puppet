@@ -4,6 +4,8 @@
 
 A capsule has a straight middle and a hemisphere at each end along local Y.
 
+See the [UV layout](uv.md#sphere-and-capsule) for placing an image on this shape.
+
 ## Properties
 
 | Property | Type | Meaning | Default | Defined by |

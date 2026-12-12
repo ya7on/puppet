@@ -75,11 +75,13 @@ impl GltfBuilder {
     fn mesh(&mut self, mesh: &Mesh, material: Option<Index<json::Material>>) -> Index<json::Mesh> {
         let positions = self.positions(&mesh.positions);
         let normals = self.normals(&mesh.normals);
+        let uvs = self.uvs(&mesh.uvs);
         let indices = self.indices(&mesh.indices);
         let primitive = Primitive {
             attributes: [
                 (Valid(Semantic::Positions), positions),
                 (Valid(Semantic::Normals), normals),
+                (Valid(Semantic::TexCoords(0)), uvs),
             ]
             .into(),
             indices: Some(indices),

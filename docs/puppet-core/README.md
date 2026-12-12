@@ -242,11 +242,28 @@ The [tower example](../../examples/cylinder.puppet) combines a box, a
 tapered base, a straight cylinder and a cone.
 
 [Spheres and capsules](../../crates/puppet-core/src/mesh/round.rs) share
-a smooth surface with one vertex at each pole. Each hemisphere spans
+a smooth surface with one copy of each pole per sector. Each hemisphere spans
 `ceil(segments / 4)` latitude bands. The hemisphere centers lie on Y at
 ±(half the height − radius). When the centers coincide, both halves share
 one equator and the result is a sphere. Otherwise the mesh connects two
 equators with a straight section. Normals point away from the corresponding
 hemisphere center and meet continuously at the equators.
+
+## Texture coordinates
+
+Each index addresses the same entry in `Mesh::positions`, `normals` and
+`uvs`. The [UV layouts](../../book/src/uv.md) use a unit square with the
+origin at the top left. Generation is independent of materials and node
+transforms. A plane uses the whole square and a box projects its six faces
+onto a 3 × 2 grid. The cylinder side uses the upper half and the ends each
+have a reserved quarter, even if one end is a tip.
+
+Round surfaces split the back seam so adjacent sectors use U = 0 and U = 1
+at identical positions. Each pole or cone tip uses the midpoint of its sector.
+Spheres and capsules measure V along the meridian from the top pole. The
+calculation uses `f64` arc lengths before converting to `f32` UVs.
+At extreme aspect ratios a latitude step is at least the gap between
+1 and its preceding `f32`, keeping the bottom row distinct from the pole.
+At equal height and diameter both shapes still generate identical meshes.
 
 Run `cargo test -p puppet-core` for registry, validation, lowering and mesh tests.

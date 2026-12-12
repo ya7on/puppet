@@ -1,0 +1,180 @@
+use puppet_core::{Mesh, Scene, analyze};
+use puppet_parser::parse;
+
+fn meshes(source: &str) -> Scene<Mesh> {
+    analyze(&parse(source).unwrap())
+        .expect(source)
+        .into_scene()
+        .into_meshes()
+}
+
+#[test]
+fn plane_maps_its_back_edge_to_the_top() {
+    let scene = meshes("Plane { width:8 depth:4 }");
+    let plane = &scene.nodes()[0].geometry;
+    for (&[x, _, z], uv) in plane.positions.iter().zip(&plane.uvs) {
+        assert_eq!(*uv, [0.5 + x / 8., 0.5 + z / 4.], "plane at {x}, {z}");
+    }
+}
+
+#[test]
+fn box_faces_read_upright_from_outside() {
+    let scene = meshes("Box { width:2 height:4 depth:6 }");
+    // Each cell's top left and bottom right corners in local space.
+    let cube = &scene.nodes()[0].geometry;
+    for (cell, (start, end)) in [
+        ([-1., 2., 3.], [1., -2., 3.]),
+        ([1., 2., 3.], [1., -2., -3.]),
+        ([1., 2., -3.], [-1., -2., -3.]),
+        ([-1., 2., -3.], [-1., -2., 3.]),
+        ([-1., 2., -3.], [1., 2., 3.]),
+        ([-1., -2., 3.], [1., -2., -3.]),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        for (point, delta) in [(start, 0.), (end, 1.)] {
+            let uv = [
+                ((cell % 3) as f32 + delta) / 3.,
+                ((cell / 3) as f32 + delta) / 2.,
+            ];
+            assert!(
+                has_uv(cube, point, uv),
+                "box cell {cell} at {point:?} needs {uv:?}"
+            );
+        }
+    }
+}
+
+fn has_uv(mesh: &Mesh, point: [f32; 3], uv: [f32; 2]) -> bool {
+    mesh.positions
+        .iter()
+        .zip(&mesh.uvs)
+        .any(|(&p, &value)| p == point && value == uv)
+}
+
+#[test]
+fn cylinder_ends_have_independent_upright_disks() {
+    let scene = meshes("Cylinder {radius_top:1 radius_bottom:2 height:4 segments:4}");
+    let mesh = &scene.nodes()[0].geometry;
+    for (position, uv) in [
+        ([0., 2., 0.], [0.25, 0.75]),
+        ([0., 2., -1.], [0.25, 0.5]),
+        ([1., 2., 0.], [0.5, 0.75]),
+        ([0., -2., 0.], [0.75, 0.75]),
+        ([0., -2., -2.], [0.75, 1.]),
+        ([2., -2., 0.], [1., 0.75]),
+    ] {
+        assert!(
+            has_uv(mesh, position, uv),
+            "cap at {position:?} needs {uv:?}"
+        );
+    }
+}
+
+#[test]
+fn round_surfaces_run_from_back_to_left_and_close_at_the_back() {
+    for n in [4, 32, 256] {
+        let scene = meshes(&format!(
+            "Cylinder {{radius_top:1 radius_bottom:1 height:2 segments:{n}}}
+             Sphere {{radius:1 segments:{n}}}
+             Capsule {{radius:1 height:4 segments:{n}}}"
+        ));
+        let cap = (std::f64::consts::FRAC_PI_2 / (std::f64::consts::PI + 2.)) as f32;
+        for (node, (y, v)) in scene.nodes().iter().zip([(1., 0.), (0., 0.5), (1., cap)]) {
+            for (x, z, u) in [
+                (0., -1., 0.),
+                (-1., 0., 0.25),
+                (0., 1., 0.5),
+                (1., 0., 0.75),
+                (0., -1., 1.),
+            ] {
+                assert!(
+                    has_uv(&node.geometry, [x, y, z], [u, v]),
+                    "n={n}, y={y}, UV {u}, {v}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn each_pole_and_cone_tip_samples_the_middle_of_its_sector() {
+    let scene = meshes(
+        "Cylinder {radius_top:0 radius_bottom:1 height:2 segments:4}
+         Cylinder {radius_top:1 radius_bottom:0 height:2 segments:4}
+         Sphere {radius:1 segments:4}
+         Capsule {radius:0.5 height:2 segments:4}",
+    );
+    for (index, y, v) in [
+        (0, 1., 0.),
+        (1, -1., 0.5),
+        (2, 1., 0.),
+        (2, -1., 1.),
+        (3, 1., 0.),
+        (3, -1., 1.),
+    ] {
+        for u in [0.125, 0.375, 0.625, 0.875] {
+            assert!(
+                has_uv(&scene.nodes()[index].geometry, [0., y, 0.], [u, v]),
+                "tip {index} at {y}, U={u}"
+            );
+        }
+    }
+}
+
+#[test]
+fn every_triangle_has_finite_in_range_unmirrored_uvs() {
+    for n in [3, 7, 256] {
+        let scene = meshes(&format!(
+            "Plane {{width:2 depth:1}} Box {{width:1 height:2 depth:3}}
+             Cylinder {{radius_top:1 radius_bottom:1 height:1 segments:{n}}}
+             Cylinder {{radius_top:0.1 radius_bottom:2 height:3 segments:{n}}}
+             Cylinder {{radius_top:0 radius_bottom:1 height:4 segments:{n}}}
+             Cylinder {{radius_top:1 radius_bottom:0 height:4 segments:{n}}}
+             Sphere {{radius:1 segments:{n}}}
+             Capsule {{radius:0.5 height:4 segments:{n}}}"
+        ));
+        for (index, node) in scene.nodes().iter().enumerate() {
+            let mesh = &node.geometry;
+            assert_eq!(mesh.uvs.len(), mesh.positions.len(), "node {index}, n={n}");
+            assert!(
+                mesh.uvs.iter().flatten().all(|x| (0.0..=1.).contains(x)),
+                "node {index}, n={n}"
+            );
+            for triangle in mesh.indices.as_chunks::<3>().0 {
+                let [a, b, c] = triangle.map(|i| mesh.uvs[i as usize]);
+                // In texture space V points down, reversing the outward winding.
+                let area = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+                assert!(area < 0., "node {index}, n={n}, UV {a:?} {b:?} {c:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn thin_capsule_keeps_the_last_ring_above_the_bottom_uv_edge() {
+    let scene = meshes("Capsule {height:3.9 radius:0.00000006 segments:4}");
+    let mesh = &scene.nodes()[0].geometry;
+    for (&[_, y, _], &[_, v]) in mesh.positions.iter().zip(&mesh.uvs) {
+        if y.abs() < 1.95 {
+            assert!(v > 0. && v < 1., "ring at {y} reached a pole at V={v}");
+        }
+    }
+}
+
+#[test]
+fn cylinder_uvs_do_not_depend_on_rounded_rim_positions() {
+    let scene = meshes(&format!(
+        "Cylinder {{height:2 radius_top:1 radius_bottom:1 segments:8}}
+         Cylinder {{height:2 radius_top:{0} radius_bottom:{0} segments:8}}",
+        f32::from_bits(1)
+    ));
+    let [unit, tiny] = scene.nodes() else {
+        unreachable!()
+    };
+    assert_eq!(
+        unit.geometry.uvs, tiny.geometry.uvs,
+        "unit and subnormal rims"
+    );
+}

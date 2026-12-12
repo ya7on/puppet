@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 280" font-family="system-ui, sans-serif" font-size="16" text-anchor="middle" fill="#19374a">
+  <title>Texture regions for a cylinder, sphere and capsule of radius 1 and height 4</title>
+  <rect width="700" height="280" rx="12" fill="#f4f7fa"/>
+  <g font-weight="bold">
+    <text x="120" y="31">Cylinder</text>
+    <text x="350" y="31">Sphere</text>
+    <text x="580" y="31">Capsule</text>
+  </g>
+  <g fill="#d5edfa" stroke="#26688d" stroke-width="2">
+    <rect x="20" y="52" width="200" height="200" fill="white"/>
+    <rect x="20" y="52" width="200" height="100"/>
+    <circle cx="70" cy="202" r="50" fill="#ffe2b1"/>
+    <circle cx="170" cy="202" r="50" fill="#ffe2b1"/>
+    <rect x="250" y="52" width="200" height="200"/>
+    <path d="M250 152H450" stroke-dasharray="5 4"/>
+    <rect x="480" y="52" width="200" height="200"/>
+    <rect x="480" y="113" width="200" height="78" fill="#ffe2b1"/>
+  </g>
+  <text x="120" y="108">Side</text>
+  <text x="70" y="208">Top</text>
+  <text x="170" y="208">Bottom</text>
+  <text x="350" y="108">Upper half</text>
+  <text x="350" y="208">Lower half</text>
+  <text x="580" y="88">Upper end</text>
+  <text x="580" y="158">Straight section</text>
+  <text x="580" y="228">Lower end</text>
+</svg>
