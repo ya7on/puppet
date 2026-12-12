@@ -27,7 +27,8 @@ count. A smaller height produces [P005](errors.md#p005).
 With default rotation and scale, set `position_y` to half the height to place the bottom tip on the ground.
 
 Increasing `segments` rounds the outline and automatically adds detail
-along Y. The surface uses smooth shading.
+along Y. Each horizontal [ring](coordinates.md#round-shapes) starts at the
+back (local −Z). The surface uses smooth shading.
 
 ## Example
 

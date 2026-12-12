@@ -131,18 +131,19 @@ pub(crate) fn segment_count(value: Value) -> u32 {
     u32::try_from(count).expect("bounded segment count")
 }
 
-/// Start at +X and preserve exact axis crossings even at very large radii.
+/// Sweep from the back (−Z) toward the left (−X). Evaluate one quadrant
+/// at a time to preserve exact axis crossings even at very large radii.
 pub(crate) fn ring_point(radius: f32, i: u32, segments: u32) -> [f32; 2] {
     let quarter = i * 4;
     let angle = std::f64::consts::FRAC_PI_2 * f64::from(quarter % segments) / f64::from(segments);
     let (sin, cos) = angle.sin_cos();
-    let x = (f64::from(radius) * cos) as f32;
-    let z = (f64::from(radius) * sin) as f32;
+    let x = (-f64::from(radius) * sin) as f32;
+    let z = (-f64::from(radius) * cos) as f32;
     match quarter / segments {
         0 => [x, z],
-        1 => [-z, x],
+        1 => [z, -x],
         2 => [-x, -z],
-        _ => [z, -x],
+        _ => [-z, x],
     }
 }
 
@@ -151,10 +152,11 @@ fn ring_survives(radius: f32, segments: u32) -> bool {
     if radius >= f32::MIN_POSITIVE {
         return true;
     }
-    let mut previous = [f64::from(radius), 0.];
+    let mut previous = ring_point(radius, 0, segments).map(f64::from);
     for i in 1..=segments {
         let next = ring_point(radius, i % segments, segments).map(f64::from);
-        if previous[0] * next[1] <= previous[1] * next[0] {
+        // Each surviving sector has a strictly positive cross product along Y.
+        if previous[1] * next[0] <= previous[0] * next[1] {
             return false;
         }
         previous = next;
@@ -184,4 +186,21 @@ fn validate_dimension(name: &str, length: f32, span: Span) -> Option<Diagnostic>
         .with_label("half of this dimension rounds to zero")
         .with_help("Increase this dimension or rescale the model.")
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ring_point;
+
+    #[test]
+    fn quarter_turns_visit_back_left_front_right_exactly() {
+        for r in [f32::from_bits(1), 1., f32::MAX] {
+            let corners = [0, 1, 2, 3].map(|i| ring_point(r, i, 4));
+            assert_eq!(
+                corners,
+                [[0., -r], [-r, 0.], [0., r], [r, 0.]],
+                "XZ ring at radius {r}"
+            );
+        }
+    }
 }

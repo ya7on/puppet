@@ -70,7 +70,11 @@ underscores. A name cannot start with a digit. A `//` comment ends at the
 next line break, including Unicode line and paragraph separators.
 
 Write properties in any order. Use meters for all lengths and coordinates.
-Y points up. Write integers or decimals such as `2` or `0.5` without units or
+In the [local coordinate system](https://ya7on.github.io/puppet/coordinates.html),
++X points right, +Y up and +Z toward the front. Rings on cylinders,
+spheres and capsules start at the back (−Z) and run toward the left (−X).
+
+Write integers or decimals such as `2` or `0.5` without units or
 exponents. Separate a number from the next property with whitespace or a
 `//` comment and a line break. Lengths and transform values must fit finite 32-bit floats. Nonzero
 values must stay nonzero. Widths, heights and depths must remain

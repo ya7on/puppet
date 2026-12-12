@@ -213,6 +213,11 @@ The parser and exporter remain independent of the class hierarchy.
 
 `scene.into_meshes()` returns a `Scene<Mesh>` with the same names,
 transforms, material IDs and material table.
+Local +X points right, +Y up and +Z forward. Cylinders, spheres and capsules
+share the same ring order in XZ, starting at −Z and advancing toward −X.
+The cross product of consecutive radius vectors points along +Y. Validation
+uses that sign to detect collapsed sectors after rounding.
+
 Each box is centered on its local origin. Its six faces have four independent
 vertices each, flat outward normals, and two counterclockwise triangles as
 viewed from outside. The transform stays on the node.
@@ -227,7 +232,7 @@ wind counterclockwise when viewed from +Y. All four normals point along +Y.
 
 [Cylinder meshes](../../crates/puppet-core/src/mesh/cylinder.rs) have a
 vertical Y axis and ends at ±half the height. Each nonzero end has a closed
-triangle fan with its first rim vertex on +X. Separate side vertices carry
+triangle fan. Separate side vertices carry
 flat outward normals computed in `f64` from the rounded mesh positions.
 Each side triangle uses its rim edge as the first vector of the cross
 product. Two triangles share vertices only when their stored normals agree.

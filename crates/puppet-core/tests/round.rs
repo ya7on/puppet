@@ -187,6 +187,10 @@ fn smooth_closed_mesh_follows_radius_total_height_and_segment_count() {
                     mesh.positions.contains(&[0., sign * (offset + 0.5), 0.]),
                     "{source}"
                 );
+                assert!(
+                    mesh.positions.contains(&[0., sign * offset, -0.5]),
+                    "{source}: missing back corner at the equator"
+                );
                 let rim = mesh.positions.iter().filter(|p| p[1] == sign * offset);
                 assert_eq!(rim.count(), segments, "{source}");
             }

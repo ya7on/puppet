@@ -36,4 +36,4 @@ Puppet applies the following steps in order, regardless of property order.
 Angles are in degrees. Positive turns follow the right-hand rule, so a
 positive 90° turn around Z sends +X to +Y. When combining angles, Puppet
 turns around local Y, then the rotated X, then the rotated Z (intrinsic YXZ).
-All parts share the same world axes for position, with Y pointing up.
+All parts share the same [world axes](coordinates.md) for position, with Y pointing up.

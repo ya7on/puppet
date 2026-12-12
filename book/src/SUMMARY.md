@@ -8,6 +8,7 @@
 # Reference
 
 - [Language syntax](syntax.md)
+- [Coordinates and orientation](coordinates.md)
 - [Types and values](types.md)
 - [The check command](check.md)
 - [The bake command](bake.md)

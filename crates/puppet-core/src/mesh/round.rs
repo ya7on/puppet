@@ -40,14 +40,14 @@ impl Mesh {
         for i in 0..segments {
             let mut a = i;
             let mut b = (i + 1) % segments;
-            self.indices.extend([bottom, a, b]);
+            self.indices.extend([bottom, b, a]);
             for _ in 1..rings {
                 self.indices
-                    .extend([b, a, a + segments, a + segments, b + segments, b]);
+                    .extend([a, b, b + segments, b + segments, a + segments, a]);
                 a += segments;
                 b += segments;
             }
-            self.indices.extend([top, b, a]);
+            self.indices.extend([top, a, b]);
         }
     }
 }
