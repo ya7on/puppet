@@ -6,7 +6,7 @@ use gltf::json::{
     mesh::{Mode, Primitive, Semantic},
     validation::{Checked::Valid, USize64},
 };
-use puppet_core::{Mesh, Node, NodeContent, Scene};
+use puppet_core::{Mesh, Node, NodeContent, NodeId, Scene};
 
 pub(super) struct GltfBuilder {
     root: json::Root,
@@ -38,13 +38,20 @@ impl GltfBuilder {
             .iter()
             .map(|source| self.root.push(material::encode(source)))
             .collect();
-        let nodes = scene
+        let nodes: Vec<_> = scene
             .nodes()
             .iter()
             .map(|node| self.node(node, &materials))
             .collect();
+        // Link after allocation so parents can refer to later nodes.
+        let indices = |ids: &[NodeId]| ids.iter().map(|id| nodes[id.index()]).collect();
+        for (source, index) in scene.nodes().iter().zip(&nodes) {
+            if !source.children.is_empty() {
+                self.root.nodes[index.value()].children = Some(indices(&source.children));
+            }
+        }
         self.root.scene = Some(self.root.push(json::Scene {
-            nodes,
+            nodes: indices(scene.roots()),
             name: None,
             extensions: None,
             extras: Default::default(),
