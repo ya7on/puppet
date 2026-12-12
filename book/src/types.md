@@ -41,12 +41,18 @@ A strict bound (`>` or `<`) excludes its endpoint. An inclusive bound
 For a box, every dimension must be greater than zero. Coordinates can
 be negative, zero or positive.
 
-Puppet rounds a `Float` once to the nearest representable value, with ties
-to even. For example, `16777217` rounds to `16777216`. The largest finite
+For a `Float` property, Puppet rounds the literal once to the nearest
+representable value, with ties to even. For example, `16777217` rounds
+to `16777216`. The largest finite
 magnitude is about 3.4 × 10³⁸. The smallest positive value is about
 1.4 × 10⁻⁴⁵. Overflow and nonzero inputs that round to zero produce
 [P005](errors.md#p005). Exact zeros such as `0` and `-0.0` are valid coordinates.
 
 A [box dimension](box.md#dimensions) must also stay positive when halved
 to place its faces. The smallest usable stored length is about 2.8 × 10⁻⁴⁵ m.
-This extra check applies only to dimensions.
+Coordinates are never halved.
+
+Near this limit, rounding the half-length can change the exported size.
+For example, let `u` be the smallest positive `Float` (2⁻¹⁴⁹ m). A stored
+width of 3u places the faces at −2u and +2u, giving a mesh width of 4u.
+Scale the model up if you need to preserve proportions at this size.

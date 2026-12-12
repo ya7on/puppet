@@ -148,4 +148,8 @@ Each box is centered on its local origin. Its six faces have four independent
 vertices each, flat outward normals, and two counterclockwise triangles as
 viewed from outside. Translation stays on the node.
 
+The primitive retains the converted length. The mesh stores signed half-lengths
+as `f32`. Near zero, rounding can move both faces. For example, stored lengths
+of 3, 4 and 5 multiples of 2⁻¹⁴⁹ all produce a mesh spanning 4 such units.
+
 Run `cargo test -p puppet-core` for registry, validation, lowering and mesh tests.

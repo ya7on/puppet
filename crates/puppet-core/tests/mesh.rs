@@ -1,7 +1,30 @@
-use puppet_core::analyze;
+use puppet_core::{Primitive, analyze};
 use puppet_parser::parse;
 
 type Point = [f32; 3];
+
+#[test]
+fn subnormal_widths_round_to_even_when_placing_opposite_faces() {
+    let unit = f32::from_bits(1);
+    // Half-lengths of 1.5, 2 and 2.5 units all round to 2 units.
+    for units in [3, 4, 5] {
+        let width = f32::from_bits(units);
+        let doc = parse(&format!("Box {{ width:{width} height:1 depth:1 }}")).unwrap();
+        let scene = analyze(&doc).unwrap();
+        let Primitive::Box { size } = scene.nodes()[0].geometry;
+        assert_eq!(size[0], width, "stored width for {units} units");
+
+        let meshes = scene.into_meshes();
+        let positions = &meshes.nodes()[0].geometry.positions;
+        let min = positions.iter().map(|p| p[0]).reduce(f32::min).unwrap();
+        let max = positions.iter().map(|p| p[0]).reduce(f32::max).unwrap();
+        assert_eq!(
+            [min, max],
+            [-2. * unit, 2. * unit],
+            "faces for {units} units"
+        );
+    }
+}
 
 #[test]
 fn cuboid_has_six_complete_outward_faces_with_flat_normals() {
