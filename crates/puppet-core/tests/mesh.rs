@@ -14,8 +14,8 @@ fn cuboid_has_six_outward_faces_with_flat_normals() {
     assert_eq!(mesh.indices.len(), 36);
 
     let mut face_triangles = [0; 6];
-    for face in mesh.indices.chunks_exact(3) {
-        let [a, b, c] = [face[0], face[1], face[2]].map(|idx| idx as usize);
+    for triangle in mesh.indices.as_chunks::<3>().0 {
+        let [a, b, c] = triangle.map(|idx| idx as usize);
         let n = mesh.normals[a];
         assert_eq!(mesh.normals[b], n);
         assert_eq!(mesh.normals[c], n);

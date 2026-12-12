@@ -4,6 +4,25 @@ Read the [architecture overview](architecture.md) for crate responsibilities
 and [runtime behavior](runtime.md) for the execution flow.
 [AGENTS.md](../AGENTS.md) lists project guidelines and required checks.
 
+## Continuous integration
+
+[rust-toolchain.toml](../rust-toolchain.toml) pins the Rust version and includes
+rustfmt and Clippy for local development and CI. Run `rustup toolchain install`
+from the workspace root after cloning or updating the toolchain file.
+
+[GitHub Actions](../.github/workflows/ci.yml) runs these checks on Ubuntu for
+pull requests and pushes to `master`.
+
+```sh
+cargo fmt --all --check
+cargo check --workspace --locked
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+```
+
+Use `cargo fmt --all` to fix formatting. Clippy treats warnings as errors.
+The `--locked` flag prevents Cargo from updating `Cargo.lock` during CI.
+
 ## Tests and coverage
 
 Run `cargo test --workspace` to test all crates. Aim for 100% line coverage.
