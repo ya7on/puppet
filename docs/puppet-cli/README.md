@@ -42,10 +42,14 @@ a warning on stderr and leaves the successful exit code unchanged.
 including writer failures during export, to `P006`. Encoding and size
 failures use `P007`. Both use the same `error[Pnnn]` header as source
 diagnostics. The following lines show `path` and an optional `cause`, or
-both `input` and `output` for a path conflict. A final `help` line suggests
-a fix. The CLI preserves the original errors through
-`Error::source`. The [error catalog](../../book/src/errors.md) lists the
-codes and suggested fixes.
+both `input` and `output` for a path conflict. The CLI preserves the original
+errors through `Error::source`.
+
+Each coded diagnostic includes a help link to its section of the
+[error catalog](../../book/src/errors.md), such as
+[`P006`](https://ya7on.github.io/puppet/errors.html#P006). The URL follows
+the suggested fix on a separate line. Both `puppet --help` and
+`puppet bake --help` link to the catalog index.
 
 Source errors retain their Ariadne reports. Argument errors use clap's
 usage messages. Viewer launch warnings have no diagnostic code. A failure

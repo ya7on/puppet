@@ -44,7 +44,7 @@ To place another part on this shelf, use 1.42 m as the surface height in
 
 Puppet stores coordinates as 32-bit floating-point numbers. They must be
 finite, and nonzero values must survive conversion without rounding to zero.
-If even a very long decimal fraction rounds to zero, Puppet reports `P005`.
+If even a very long decimal fraction rounds to zero, Puppet reports [`P005`](errors.md#P005).
 You can write an exact zero as `0`, `0.0` or `-0.0` in a position.
 Each dimension must still be positive when halved.
 

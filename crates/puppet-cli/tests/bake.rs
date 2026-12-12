@@ -193,6 +193,12 @@ fn invalid_sources_never_replace_the_previous_model() {
             "{stderr}"
         );
         assert!(stderr.contains("Help"), "{stderr}");
+        assert!(
+            stderr.contains(&format!(
+                "https://ya7on.github.io/puppet/errors.html#{code}"
+            )),
+            "{stderr}"
+        );
         assert!(output.stdout.is_empty());
         assert_eq!(fs::read(dir.join("old.glb")).unwrap(), b"previous");
     }
@@ -205,7 +211,8 @@ fn reports_every_missing_size_in_one_bake() {
     let output = bake(tmp.path()).arg("boxes.puppet").output().unwrap();
     assert_eq!(output.status.code(), Some(1));
     let stderr = String::from_utf8(output.stderr).unwrap();
-    assert_eq!(stderr.matches("P004").count(), 2);
+    assert_eq!(stderr.matches("error[P004]:").count(), 2);
+    assert_eq!(stderr.matches("errors.html#P004").count(), 2);
     assert!(stderr.contains("boxes.puppet:1:1"));
     assert!(stderr.contains("boxes.puppet:2:1"));
 }
@@ -230,6 +237,11 @@ fn refuses_to_overwrite_source_through_a_missing_directory() {
     assert!(stderr.contains("input: input.puppet"));
     assert!(stderr.contains("output: new/../input.puppet"));
     assert!(stderr.contains("help: ") && stderr.contains("--output"));
+    assert!(
+        stderr
+            .trim_end()
+            .ends_with("https://ya7on.github.io/puppet/errors.html#P006")
+    );
     assert_eq!(fs::read(input).unwrap(), source);
 }
 
@@ -329,4 +341,51 @@ fn invalid_values_share_a_code_but_explain_each_problem() {
     assert!(stderr.contains("magnitude is too large"));
     assert!(stderr.contains("32-bit floating-point"));
     assert_eq!(stderr.matches("Help").count(), 2);
+    assert_eq!(
+        stderr
+            .matches("https://ya7on.github.io/puppet/errors.html#P005")
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn command_help_links_to_the_error_catalog() {
+    for args in [&["--help"][..], &["bake", "--help"]] {
+        let output = Command::new(env!("CARGO_BIN_EXE_puppet"))
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        assert!(output.stderr.is_empty());
+        let help = String::from_utf8(output.stdout).unwrap();
+        assert!(help.contains("https://ya7on.github.io/puppet/errors.html"));
+    }
+}
+
+#[test]
+fn diagnostic_links_target_unique_book_headings() {
+    use puppet_parser::DiagnosticCode::{
+        DuplicateDeclaration, ExportError, FileError, InvalidStructure, InvalidSyntax,
+        InvalidValue, MissingDeclaration,
+    };
+
+    let catalog = include_str!("../../../book/src/errors.md");
+    for code in [
+        InvalidSyntax,
+        DuplicateDeclaration,
+        InvalidStructure,
+        MissingDeclaration,
+        InvalidValue,
+        FileError,
+        ExportError,
+    ] {
+        let url = code.documentation_url();
+        let (_, id) = url.split_once('#').unwrap();
+        let anchor = format!("{{#{id}}}");
+        let headings = catalog
+            .lines()
+            .filter(|line| line.starts_with("## ") && line.ends_with(&anchor));
+        assert_eq!(headings.count(), 1, "{url}");
+    }
 }

@@ -39,6 +39,11 @@ Edit chapters in [book/src](../book/src/) and list them in
 from [examples](../examples/) directly. Run the example commands when changing
 them. The generated HTML goes to `target/book/`.
 
+The CLI links directly to headings in [the error catalog](../book/src/errors.md).
+Keep the explicit heading IDs equal to the case-sensitive codes, for example
+`{#P005}`, even if the heading text changes. Check the matching fragment in
+`target/book/errors.html` after editing these sections.
+
 On pushes to `master`, the [Book workflow](../.github/workflows/book.yml)
 builds the book and publishes it to GitHub Pages using the `book` environment.
 

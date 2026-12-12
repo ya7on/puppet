@@ -136,6 +136,7 @@ fn duplicate_diagnostic_marks_both_declarations() {
     let report = String::from_utf8(output).unwrap();
     assert_eq!(report.matches("names.puppet:").count(), 1, "{report}");
     assert!(report.contains("names.puppet:2:7"), "{report}");
+    assert!(report.contains("https://ya7on.github.io/puppet/errors.html#P002"));
     let (first, duplicate) = report.split_once("first declared here").unwrap();
     assert!(first.contains("1 │"), "{report}");
     assert!(

@@ -67,7 +67,8 @@ impl Error for BakeError<'_> {
 
 impl fmt::Display for BakeError<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "error[{}]: ", self.code())?;
+        let code = self.code();
+        write!(f, "error[{code}]: ")?;
         let cause = self.source();
         match self {
             Self::Read(path, _) => report(f, "Cannot read input file", path, cause),
@@ -84,7 +85,12 @@ impl fmt::Display for BakeError<'_> {
             ),
             Self::Export(path, error) => report(f, error, path, error.source()),
         }?;
-        write!(f, "\n  help: {}", self.help())
+        write!(
+            f,
+            "\n  help: {}\n        {}",
+            self.help(),
+            code.documentation_url()
+        )
     }
 }
 

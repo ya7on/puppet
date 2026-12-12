@@ -35,7 +35,9 @@ path, any underlying cause and a suggested fix. Writer failures use `P006`.
 Encoding failures and the GLB size limit share `P007` with distinct messages.
 On failure, the CLI drops the temporary file, leaves any
 previous output intact, prints no path to stdout and never opens the viewer.
-The CLI preserves the bake status even if writing to stderr fails.
+Each coded diagnostic prints its Puppet Book link below the suggested fix.
+The CLI constructs the URL locally and preserves the bake status even if
+writing to stderr fails.
 
 If the system reports a launch error, the CLI warns on stderr and still exits
 with code `0`. It cannot detect viewer errors after the system accepts the request.

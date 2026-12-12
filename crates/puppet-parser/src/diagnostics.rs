@@ -18,6 +18,16 @@ pub enum DiagnosticCode {
     ExportError,
 }
 
+impl DiagnosticCode {
+    /// The error catalog in The Puppet Book.
+    pub const CATALOG_URL: &'static str = "https://ya7on.github.io/puppet/errors.html";
+
+    /// Link directly to the section whose heading ID matches the printed code.
+    pub fn documentation_url(self) -> String {
+        format!("{}#{self}", Self::CATALOG_URL)
+    }
+}
+
 impl fmt::Display for DiagnosticCode {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
@@ -106,9 +116,11 @@ pub fn write_errors(
             .with_config(Config::new().with_index_type(IndexType::Byte))
             .with_message(&error.message)
             .with_label(Label::new(span).with_message(&error.label));
-        if let Some(help) = error.help {
-            report = report.with_help(help);
-        }
+        let url = error.code.documentation_url();
+        report = report.with_help(match error.help {
+            Some(help) => format!("{help}\n{url}"),
+            None => url,
+        });
         if let Some(note) = error.note {
             report = report.with_note(note);
         }
