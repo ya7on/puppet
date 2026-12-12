@@ -9,7 +9,7 @@ Write just the value. Puppet has no type annotations in model files.
 | Type | Accepted literals | Storage | Used by |
 | --- | --- | --- | --- |
 | `Float` | Integer or decimal, e.g. `2`, `-1.25` | Finite 32-bit floating point | Lengths, radii and coordinates |
-| `Int` | Integer only, e.g. `2` | Exact signed 64-bit integer | [`Cylinder` segments](cylinder.md#shape) |
+| `Int` | Integer only, e.g. `2` | Exact signed 64-bit integer | `segments` on cylinders, spheres and capsules |
 
 Use a period for fractions and put digits on both sides. A minus sign
 must touch the first digit. Convert lengths to meters before writing them.
@@ -53,7 +53,7 @@ Box step { width: 1 height: 0.2 depth: 0.4 y: 0.1 }
 Puppet checks bounds after converting a literal to the property's type.
 A strict bound (`>` or `<`) excludes its endpoint. An inclusive bound
 (`>=` or `<=`) includes it. These rules belong to the class definition.
-Box dimensions and cylinder heights must be positive. A [cylinder](cylinder.md)
+Box dimensions, heights and sphere and capsule radii must be positive. A [cylinder](cylinder.md)
 can have one zero radius. Coordinates can be negative, zero or positive.
 
 For a `Float` property, Puppet rounds the literal once to the nearest
@@ -63,7 +63,7 @@ magnitude is about 3.4 × 10³⁸. The smallest positive value is about
 1.4 × 10⁻⁴⁵. Overflow and nonzero inputs that round to zero produce
 [P005](errors.md#p005). Exact zeros such as `0` and `-0.0` are valid coordinates.
 
-Each [box dimension](box.md#dimensions) and cylinder height must stay positive
+Each [box dimension](box.md#dimensions) and each cylinder or capsule height must stay positive
 when halved to place opposite faces. The smallest usable stored length is about 2.8 × 10⁻⁴⁵ m.
 Coordinates are never halved.
 

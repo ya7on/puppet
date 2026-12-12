@@ -141,6 +141,22 @@ impl Lowering {
                 geometry::Plan::Box { dimensions } => Primitive::Box {
                     size: dimensions.map(|index| value(index).float()),
                 },
+                geometry::Plan::Round {
+                    radius,
+                    height,
+                    segments,
+                } => {
+                    let radius = value(*radius).float();
+                    let segments = geometry::segment_count(value(*segments));
+                    match height {
+                        Some(slot) => Primitive::Capsule {
+                            radius,
+                            height: value(*slot).float(),
+                            segments,
+                        },
+                        None => Primitive::Sphere { radius, segments },
+                    }
+                }
                 geometry::Plan::Cylinder {
                     radius_top,
                     radius_bottom,

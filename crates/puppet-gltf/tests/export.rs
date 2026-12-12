@@ -13,7 +13,9 @@ fn multiple_meshes_round_trip_through_the_binary_container() {
     let ast = parse(
         "Box floor { width:4 height:0.5 depth:8 x:2.5 y:-0.25 z:1.4 }
          Box { depth:3 width:1 height:2 }
-         Cylinder spire { radius_top:0 radius_bottom:1 height:6 segments:8 y:4 }",
+         Cylinder spire { radius_top:0 radius_bottom:1 height:6 segments:8 y:4 }
+         Sphere ball { radius:0.25 y:7.25 }
+         Capsule post { radius:0.5 height:3 segments:12 x:1 }",
     )
     .unwrap();
     let scene = analyze(&ast).unwrap().into_scene().into_meshes();
@@ -35,10 +37,10 @@ fn multiple_meshes_round_trip_through_the_binary_container() {
     assert!(matches!(buffer.source(), Source::Bin));
     assert_eq!(buffer.length(), bin.len());
     assert_eq!(glb.scenes().len(), 1);
-    assert_eq!(glb.nodes().len(), 3);
-    assert_eq!(glb.meshes().len(), 3);
+    assert_eq!(glb.nodes().len(), 5, "exported nodes");
+    assert_eq!(glb.meshes().len(), 5, "exported meshes");
     let nodes = glb.default_scene().unwrap().nodes();
-    assert_eq!(nodes.len(), 3);
+    assert_eq!(nodes.len(), 5, "scene roots");
     for (node, expected) in nodes.zip(scene.nodes()) {
         assert_eq!(node.name(), expected.name.as_deref());
         assert_eq!(node.children().len(), 0);
@@ -72,7 +74,13 @@ fn multiple_meshes_round_trip_through_the_binary_container() {
                 .eq(data.indices.iter().copied())
         );
         let bounds = primitive.bounding_box();
-        let half = [[2., 0.25, 4.], [0.5, 1., 1.5], [1., 3., 1.]][node.index()];
+        let half = [
+            [2., 0.25, 4.],
+            [0.5, 1., 1.5],
+            [1., 3., 1.],
+            [0.25; 3],
+            [0.5, 1.5, 0.5],
+        ][node.index()];
         assert_eq!(bounds.min, half.map(|x| -x));
         assert_eq!(bounds.max, half);
     }

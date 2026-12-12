@@ -23,7 +23,7 @@
    targets and type mismatches produce `P005`. The validator applies general
    constraints in declaration order to each converted value. For each argument that
    passes, the bound class plan runs its geometry checks before HIR insertion.
-   Box dimensions and cylinder heights must remain positive when halved.
+   Box dimensions and all heights must remain positive when halved.
    Argument errors keep their source order alongside other property errors.
    Omission of a required property produces `P004`.
    An omitted optional slot stays empty and a defaulted slot takes its
@@ -33,6 +33,8 @@
    each positive radius must preserve the requested number of sectors.
    Each ring is checked independently when its radius and segment count
    are valid, even if the other radius is missing or invalid.
+   A capsule must be at least as tall as its diameter. Spheres and capsules
+   require distinct ring heights and sectors after rounding to mesh coordinates.
    A validated tree must have a top-level primitive. A model with only
    materials fails with `P004` at the first `Material` keyword. An empty
    document reports `P004` at the start of the file. Both diagnostics list

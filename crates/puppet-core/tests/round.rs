@@ -1,0 +1,209 @@
+use std::collections::HashSet;
+
+use puppet_core::{Mesh, Primitive, Scene, analyze};
+use puppet_parser::{
+    DiagnosticCode::{InvalidStructure, InvalidValue, MissingDeclaration},
+    parse,
+};
+
+#[track_caller]
+fn scene(source: &str) -> Scene {
+    let doc = parse(source).unwrap();
+    let analysis = analyze(&doc).expect(source);
+    assert!(analysis.warnings().is_empty(), "{source}");
+    analysis.into_scene()
+}
+
+#[test]
+fn figure_keeps_dimensions_default_segments_and_shared_material() {
+    let figure = scene(include_str!("../../../examples/figure.puppet"));
+    let [body, head] = figure.nodes() else {
+        panic!("expected body and head")
+    };
+    assert_eq!(
+        body.geometry,
+        Primitive::Capsule {
+            radius: 0.3,
+            height: 1.4,
+            segments: 32
+        },
+        "body"
+    );
+    assert_eq!(
+        head.geometry,
+        Primitive::Sphere {
+            radius: 0.25,
+            segments: 32
+        },
+        "head"
+    );
+    let meshes = figure.into_meshes();
+    let [body, head] = meshes.nodes() else {
+        panic!("expected two meshes")
+    };
+    assert_eq!(body.name.as_deref(), Some("body"), "first node");
+    assert_eq!(head.name.as_deref(), Some("head"), "second node");
+    assert_eq!(body.position, [0., 0.7, 0.], "body center");
+    assert_eq!(head.position, [0., 1.65, 0.], "head center");
+    assert_eq!(body.material, head.material, "shared paint");
+    assert_eq!(
+        meshes.materials()[head.material.unwrap().index()].name,
+        "jade",
+        "paint name"
+    );
+}
+
+#[test]
+fn rejects_missing_extra_and_invalid_properties_without_cascading() {
+    for (source, code, detail) in [
+        ("Sphere {}", MissingDeclaration, "radius"),
+        ("Capsule {height:2}", MissingDeclaration, "radius"),
+        ("Capsule {radius:1}", MissingDeclaration, "height"),
+        ("Sphere {radius:1 height:2}", InvalidStructure, "height"),
+        (
+            "Capsule {radius:1 height:2 rings:8}",
+            InvalidStructure,
+            "rings",
+        ),
+        ("Sphere {radius:-0.0}", InvalidValue, "radius"),
+        ("Capsule {radius:-1 height:1}", InvalidValue, "radius"),
+        ("Capsule {radius:1 height:0}", InvalidValue, "height"),
+        ("Sphere {radius:1 segments:2}", InvalidValue, "segments"),
+        (
+            "Capsule {radius:1 height:2 segments:257}",
+            InvalidValue,
+            "segments",
+        ),
+        ("Sphere {radius:1 segments:4.0}", InvalidValue, "integer"),
+    ] {
+        let errors = analyze(&parse(source).unwrap()).expect_err(source);
+        assert_eq!(errors.len(), 1, "{source}: {errors:?}");
+        assert_eq!(errors[0].code, code, "{source}");
+        assert!(errors[0].message.contains(detail), "{source}: {errors:?}");
+    }
+}
+
+#[test]
+fn short_capsule_marks_both_dimensions_even_with_invalid_segments() {
+    for body in [
+        "height:1.99 radius:1",
+        "radius:1 height:1.99",
+        "radius:1 segments:0 height:1.99",
+    ] {
+        let source = format!("Capsule {{ {body} }}");
+        let errors = analyze(&parse(&source).unwrap()).unwrap_err();
+        assert_eq!(
+            errors.len(),
+            1 + usize::from(body.contains("segments")),
+            "{source}"
+        );
+        let error = errors.last().unwrap();
+        assert_eq!(error.code, InvalidValue, "{source}");
+        assert!(error.message.contains("twice"), "{source}");
+        assert_eq!(&source[error.span.into_range()], "1.99", "{source}");
+        assert_eq!(
+            &source[error.related.as_ref().unwrap().span.into_range()],
+            "1",
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn rejects_collapsed_latitudes_and_sectors_at_float_limits() {
+    let tiny = f32::from_bits(1);
+    for source in [
+        format!("Sphere {{radius:{tiny} segments:8}}"),
+        format!("Sphere {{radius:{tiny} segments:32}}"),
+        "Capsule {radius:1 height:1000000000}".to_owned(),
+    ] {
+        let errors = analyze(&parse(&source).unwrap()).unwrap_err();
+        assert_eq!(errors.len(), 1, "{source}");
+        assert_eq!(errors[0].code, InvalidValue, "{source}");
+        assert!(errors[0].label.contains("collapses"), "{source}");
+    }
+}
+
+#[test]
+fn capsule_at_diameter_has_identical_mesh_to_sphere() {
+    for radius in [0.5, f32::from_bits(1), f32::MAX * 0.5] {
+        let height = 2. * radius;
+        let source = format!(
+            "Sphere {{radius:{radius} segments:4}}
+                              Capsule {{height:{height} segments:4 radius:{radius}}}"
+        );
+        let meshes = scene(&source).into_meshes();
+        let sphere = &meshes.nodes()[0].geometry;
+        assert_eq!(*sphere, meshes.nodes()[1].geometry, "{source}");
+        assert!(sphere.positions.contains(&[0., radius, 0.]), "{source}");
+        assert!(sphere.positions.contains(&[radius, 0., 0.]), "{source}");
+    }
+}
+
+#[test]
+fn smooth_closed_mesh_follows_radius_total_height_and_segment_count() {
+    for segments in [3, 7, 32, 256] {
+        for (shape, offset) in [("Sphere", 0.), ("Capsule", 1.5)] {
+            let height = if offset == 0. { "" } else { "height:4" };
+            let source = format!("{shape} {{x:2 z:-1 {height} segments:{segments} radius:0.5}}");
+            let meshes = scene(&source).into_meshes();
+            let node = &meshes.nodes()[0];
+            assert_eq!(node.position, [2., 0., -1.], "{source}");
+            let mesh = &node.geometry;
+            for sign in [-1., 1.] {
+                assert!(
+                    mesh.positions.contains(&[0., sign * (offset + 0.5), 0.]),
+                    "{source}"
+                );
+                let rim = mesh.positions.iter().filter(|p| p[1] == sign * offset);
+                assert_eq!(rim.count(), segments, "{source}");
+            }
+            assert_smooth_surface(mesh, offset, &source);
+            assert_closed_and_outward(mesh, &source);
+        }
+    }
+}
+
+fn assert_smooth_surface(mesh: &Mesh, offset: f32, source: &str) {
+    assert_eq!(mesh.positions.len(), mesh.normals.len(), "{source}");
+    for (&[x, y, z], normal) in mesh.positions.iter().zip(&mesh.normals) {
+        let radial = [x, y - y.clamp(-offset, offset), z];
+        assert!(
+            (dot(radial, radial) - 0.25).abs() < 1e-6,
+            "{source}: {radial:?}"
+        );
+        for axis in 0..3 {
+            assert!(
+                (normal[axis] - 2. * radial[axis]).abs() < 1e-6,
+                "{source}: {normal:?}"
+            );
+        }
+    }
+}
+
+fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+
+fn assert_closed_and_outward(mesh: &Mesh, source: &str) {
+    let mut edges = HashSet::new();
+    let (triangles, tail) = mesh.indices.as_chunks::<3>();
+    assert!(tail.is_empty(), "{source}");
+    assert_eq!(triangles.len(), 2 * mesh.positions.len() - 4, "{source}");
+    for &[a, b, c] in triangles {
+        let [p, q, r] = [a, b, c].map(|i| mesh.positions[i as usize]);
+        let [x, y, z] = [0, 1, 2].map(|i| q[i] - p[i]);
+        let [u, v, w] = [0, 1, 2].map(|i| r[i] - p[i]);
+        let cross = [y * w - z * v, z * u - x * w, x * v - y * u];
+        assert!(
+            dot(cross, p) > 0.,
+            "{source}: inward or degenerate face {a} {b} {c}"
+        );
+        for edge in [(a, b), (b, c), (c, a)] {
+            assert!(edges.insert(edge), "{source}: repeated edge {edge:?}");
+        }
+    }
+    for &(a, b) in &edges {
+        assert!(edges.contains(&(b, a)), "{source}: open edge {a} to {b}");
+    }
+}

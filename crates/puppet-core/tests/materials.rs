@@ -58,7 +58,7 @@ fn materials_alone_point_to_the_first_material_after_comments() {
     let error = one_error(source, MissingDeclaration);
     assert_eq!(error.span.start, source.find("Material").unwrap());
     assert_eq!(&source[error.span.into_range()], "Material");
-    assert!(error.message.contains("Box or Cylinder"));
+    assert!(error.message.contains("Box, Cylinder, Sphere, or Capsule"));
     assert!(error.label.contains("no geometry"));
 }
 

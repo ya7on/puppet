@@ -25,7 +25,7 @@ lighter or darker depending on the lighting.
 
 A material has no dimensions, coordinates or child blocks. Declare it at the
 top level, anywhere in the file. The model must include at least one
-[`Box`](box.md) or [`Cylinder`](cylinder.md).
+concrete [primitive](primitive.md).
 
 ## Share a material
 

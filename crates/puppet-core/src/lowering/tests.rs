@@ -517,3 +517,38 @@ fn rejects_incompatible_material_slots_before_lowering() {
         "material declared as Float instead of Ref<Material>"
     );
 }
+
+#[test]
+fn round_shapes_require_positive_radii_and_compatible_height_and_segments() {
+    use crate::classes::{CAPSULE, RADIUS, SPHERE};
+    const ZERO_ALLOWED: Parameter = Parameter {
+        name: RADIUS.name,
+        ..RADIUS_TOP
+    };
+    const UNBOUNDED: Parameter = Parameter {
+        constraints: &[],
+        ..SEGMENTS
+    };
+    const OPTIONAL: Parameter = Parameter {
+        requirement: Requirement::Optional,
+        ..HEIGHT
+    };
+    for (shape, parameters) in [
+        (SPHERE, &[X, Y, Z, ZERO_ALLOWED, SEGMENTS][..]),
+        (SPHERE, &[X, Y, Z, RADIUS, UNBOUNDED]),
+        (CAPSULE, &[X, Y, Z, RADIUS, OPTIONAL, SEGMENTS]),
+    ] {
+        let registry = ClassRegistry::new(&[Class {
+            parent: None,
+            parameters,
+            ..shape
+        }])
+        .unwrap();
+        assert_eq!(
+            Lowering::bind(registry).err(),
+            Some(BindingError::IncompatiblePrimitive(shape.name)),
+            "{}",
+            shape.name
+        );
+    }
+}

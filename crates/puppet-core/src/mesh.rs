@@ -1,6 +1,7 @@
 mod cylinder;
+mod round;
 
-/// Local-space indexed triangles. Each face has its own vertices for flat shading.
+/// Local-space indexed triangles. Flat faces split vertices at hard edges.
 #[derive(Debug, PartialEq)]
 pub struct Mesh {
     pub positions: Vec<[f32; 3]>,
