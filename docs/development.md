@@ -105,6 +105,31 @@ CI uploads the LCOV report to [Codecov](https://app.codecov.io/gh/ya7on/puppet)
 even when coverage falls below 95%. Codecov requires authentication for
 repository branches, so CI uses GitHub OIDC. The README badge tracks `master`.
 
+## GLB golden tests
+
+The [CLI integration test](../crates/puppet-cli/tests/golden.rs) runs as part
+of the workspace tests on Ubuntu. To run it alone from the workspace root, use
+
+```sh
+cargo test --locked -p puppet-cli --test golden
+```
+
+The test bakes every `.puppet` file directly inside
+[`tests/golden`](../crates/puppet-cli/tests/golden/) into a temporary directory.
+It checks the SHA-256 of the whole GLB and the raw JSON and BIN chunk payloads,
+including padding, against [`hashes.json`](../crates/puppet-cli/tests/golden/hashes.json).
+The whole-file hash also covers the headers. A JSON change can affect names,
+transforms, materials or accessor metadata. A BIN change affects the packed
+mesh data. These fixtures detect regressions in the sampled outputs. Other
+platforms may produce different bytes for floating-point calculations.
+
+To add a case, place a small source file in that directory and run the test.
+Inspect the model and add the reported hashes under its filename in
+`hashes.json`. A missing model or missing entry fails the test. For an existing
+case, investigate the difference and update the affected hashes only when
+the change is intentional. Explain the change in the PR and rerun the test.
+The test never rewrites the recorded hashes.
+
 ## Validating GLB output
 
 To check the exported assets independently, bake the examples and run the

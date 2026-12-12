@@ -1,0 +1,2 @@
+// At the diameter the hemispheres share one equator, as in sphere.puppet.
+Capsule { radius: 1 height: 2 }

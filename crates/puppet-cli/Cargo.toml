@@ -17,3 +17,5 @@ tempfile.workspace = true
 
 [dev-dependencies]
 gltf = { workspace = true, features = ["names", "utils"] }
+serde_json.workspace = true
+sha2.workspace = true

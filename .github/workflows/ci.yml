@@ -27,7 +27,7 @@ jobs:
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
-      - name: Run tests
+      - name: Run workspace tests including GLB golden tests
         run: cargo test --workspace --locked
 
       - uses: taiki-e/install-action@cargo-llvm-cov
