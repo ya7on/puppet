@@ -193,7 +193,7 @@ pub(crate) const BUILTINS: &[Class] = &[
 ];
 
 pub(crate) mod box_help {
-    pub const EMPTY: &str = "Add a top-level block such as Box { width: 1 height: 1 depth: 1 }.";
+    pub const EMPTY: &str = "Add a shape such as Box { width: 1 height: 1 depth: 1 }.";
     pub const DUPLICATE: &str = "Keep only one declaration of this property in the box.";
     pub const MISSING_DIMENSION: &str = "Give the missing dimension a positive value in meters.";
 }

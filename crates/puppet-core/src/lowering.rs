@@ -80,9 +80,8 @@ impl Lowering {
     ) -> Result<Analysis<'doc>, Vec<Diagnostic>> {
         let tree = self.validate(document)?;
         if !tree
-            .roots
-            .iter()
-            .any(|&id| self.plan(tree[id].class_id).has_geometry())
+            .ids()
+            .any(|id| self.plan(tree[id].class_id).has_geometry())
         {
             let names: Vec<_> = self
                 .registry

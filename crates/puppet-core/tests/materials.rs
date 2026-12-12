@@ -337,3 +337,39 @@ fn unknown_parent_does_not_hide_nested_names_or_shift_later_references() {
     let error = one_error(source, InvalidStructure);
     assert_eq!(&source[error.span.into_range()], "Unknown");
 }
+
+#[test]
+fn nested_materials_only_count_as_used_by_explicit_reference() {
+    let source = "Object {
+        Material ignored { Sphere { radius:1 Material {} } }
+        Material used {}
+        Box { width:1 height:2 depth:3 material:used }
+    } Material last {}";
+    let doc = parse(source).unwrap();
+    let analysis = analyze(&doc).unwrap();
+    let warnings: Vec<_> = analysis
+        .warnings()
+        .iter()
+        .map(|w| (w.code, &source[w.span.into_range()]))
+        .collect();
+    assert_eq!(
+        warnings,
+        [
+            (UnusedMaterial, "ignored"),
+            (UnusedMaterial, "Material"),
+            (UnusedMaterial, "last")
+        ],
+        "source order"
+    );
+    let scene = analysis.into_scene();
+    let materials: Vec<_> = scene
+        .materials()
+        .iter()
+        .map(|m| m.name.as_deref())
+        .collect();
+    assert_eq!(
+        materials,
+        [None, Some("used")],
+        "implicit default and explicit reference"
+    );
+}

@@ -18,7 +18,7 @@ pub(crate) fn missing_geometry(document: &Document, names: &[&str]) -> Diagnosti
     let help = if names.contains(&BOX.name) {
         box_help::EMPTY
     } else {
-        "Add a top-level block of a supported type."
+        "Add a shape of a supported type."
     };
     let (span, message, label) = match document.blocks.first() {
         None => (

@@ -495,3 +495,28 @@ fn a_shape_keeps_its_geometry_when_it_contains_another_shape() {
         "inner sphere"
     );
 }
+
+#[test]
+fn groups_require_geometry_somewhere_in_the_document() {
+    for source in ["Object {}", "Spatial { Object { Material paint {} } }"] {
+        let diagnostics = errors(source);
+        assert_eq!(diagnostics.len(), 1, "{source}");
+        assert_eq!(diagnostics[0].code, MissingDeclaration, "{source}");
+        assert_eq!(diagnostics[0].span.start, 0, "first block in {source}");
+    }
+}
+
+#[test]
+fn deepest_allowed_shape_counts_as_geometry() {
+    let nested = |groups| {
+        format!(
+            "{}Sphere {{radius:1}}{}",
+            "Spatial {".repeat(groups),
+            "}".repeat(groups)
+        )
+    };
+    let doc = parse(&nested(31)).unwrap();
+    analyze(&doc).unwrap();
+    let errors = parse(&nested(32)).unwrap_err();
+    assert_eq!(errors[0].code, puppet_parser::DiagnosticCode::InvalidSyntax);
+}
