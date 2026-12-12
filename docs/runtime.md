@@ -15,8 +15,9 @@
 5. [puppet-gltf](puppet-gltf/README.md) builds a typed glTF document and packs
    the mesh data into one aligned binary buffer. It serializes the document,
    checks the padded GLB size, and writes both chunks to the temporary file.
-6. The CLI renames the temporary file to the requested output path and prints
-   that path.
+6. The CLI renames the temporary file to the requested output path and tries
+   to print that path. A broken pipe is ignored. Other stdout failures produce
+   a warning. Neither interrupts the successful bake.
 7. With `--open`, the CLI passes the absolute output path to the system's default
    application without waiting for the viewer to close.
 

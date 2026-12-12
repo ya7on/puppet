@@ -43,6 +43,25 @@ fn bakes_example_beside_source_and_replaces_an_older_output() {
 }
 
 #[test]
+fn closed_stdout_pipe_keeps_the_model_and_success_status() {
+    let tmp = tempdir().unwrap();
+    let dir = tmp.path();
+    fs::write(dir.join("input.puppet"), "box {size:[1,1,1]}").unwrap();
+    let (reader, writer) = std::io::pipe().unwrap();
+    drop(reader);
+
+    let output = bake(dir)
+        .arg("input.puppet")
+        .stdout(writer)
+        .output()
+        .unwrap();
+
+    assert_eq!(output.status.code(), Some(0), "{output:?}");
+    assert!(output.stderr.is_empty(), "{output:?}");
+    Gltf::open(dir.join("input.glb")).unwrap();
+}
+
+#[test]
 fn uses_both_environment_variables_and_creates_directories() {
     let tmp = tempdir().unwrap();
     let dir = tmp.path();

@@ -59,6 +59,9 @@ the extension changed to `.glb`. It creates missing directories and replaces
 the output on success. If the output path resolves to the source file,
 Puppet exits with code `1` and leaves the source unchanged.
 
+Puppet prints the saved path to standard output. A closed pipe leaves the
+model in place and the exit code at `0`.
+
 You can also set `PUPPET_INPUT` and `PUPPET_OUTPUT`. Command-line paths take
 precedence over environment variables.
 
