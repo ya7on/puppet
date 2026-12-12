@@ -18,9 +18,12 @@ Run from the repository root with a UTF-8 source file.
 cargo run -- bake --open examples/box.puppet -o target/box.glb
 ```
 
-The command creates missing output directories and writes a temporary file in
-the destination directory. It replaces the destination only after a successful
-export and refuses to overwrite the source file.
+The command creates missing output directories before comparing the canonical
+paths of the source and any existing destination. This lets the CLI detect
+paths such as `new/../input.puppet` that resolve to the source only after
+directory creation. If the paths match, the command exits with code `1`.
+Otherwise, it writes a temporary file in the destination directory and
+replaces the destination only after a successful export.
 
 With `--open`, the CLI calls `open::that_detached` after printing the output
 path. The operating system chooses the application. A launch error produces
