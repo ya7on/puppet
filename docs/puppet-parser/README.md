@@ -47,7 +47,9 @@ Brackets and commas are invalid characters.
 ## Diagnostics
 
 [`DiagnosticCode`](../../crates/puppet-parser/src/diagnostics.rs) defines
-the seven public error classes. A `Diagnostic` pairs a typed code with a
+the seven error classes and the unused material warning. The renderer uses
+`DiagnosticCode::severity()` to choose a red `error[P…]` or yellow `warning[W001]`
+header. A `Diagnostic` pairs a typed code with a
 message, primary byte span and label. Use `with_help` for a static or generated
 suggestion and `with_note` for context. Read the suggestion as an optional
 string slice with `error.help.as_deref()`.
@@ -58,8 +60,8 @@ include this link in the help section even without a suggested fix.
 
 The parser uses `DiagnosticCode::InvalidSyntax` (`P001`) for lexical errors,
 unexpected tokens and block nesting beyond 32 levels.
-Pass the original text to `write_errors` so Ariadne can index its lines once
-for the whole batch.
+Pass the original text to `write_diagnostics` so Ariadne can index its lines
+once for the whole batch. The alias `write_errors` remains available.
 Diagnostics appear in the order supplied. Use `write_error` for a single diagnostic.
 For duplicates, `with_previous` marks the first declaration. For other
 relationships, `with_related` attaches a custom label to a span before or after

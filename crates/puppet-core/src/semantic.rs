@@ -38,9 +38,7 @@ pub(crate) fn validate<'doc>(
     let mut roots = Vec::with_capacity(document.blocks.len());
     for block in &document.blocks {
         let target = registry.concrete(&block.kind.inner).map(|class| {
-            let id = validator
-                .tree
-                .declare(class.id, block.name.as_ref().map(|n| n.inner.as_str()));
+            let id = validator.tree.declare(class.id, block);
             validator.tree.roots.push(id);
             (id, class)
         });
@@ -126,9 +124,7 @@ where
                             .push(diagnostics::forbidden_child(class.name, &child.kind));
                         continue;
                     };
-                    let child_id = self
-                        .tree
-                        .declare(kind.id, child.name.as_ref().map(|n| n.inner.as_str()));
+                    let child_id = self.tree.declare(kind.id, child);
                     self.block(child, child_id, kind);
                     children.push(child_id);
                 }

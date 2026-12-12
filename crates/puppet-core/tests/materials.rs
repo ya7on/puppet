@@ -18,7 +18,7 @@ fn references_preserve_identity_across_declaration_order_and_meshing() {
          Box third { width:1 height:1 depth:1 material:paint }",
     )
     .unwrap();
-    let scene = analyze(&doc).unwrap();
+    let scene = analyze(&doc).unwrap().into_scene();
     let [a, plain, b, c] = scene.nodes() else {
         panic!()
     };
@@ -186,4 +186,51 @@ fn wrong_reference_types_mark_both_sites_in_source_order() {
             assert_eq!(reference < target, forward, "{report}");
         }
     }
+}
+
+#[test]
+fn unused_materials_warn_once_in_source_order_at_the_declaration() {
+    use puppet_parser::{Severity, parse_source, span::SourceId};
+
+    let source = "// 🎨\nMaterial spare {}
+        Box {width:1 height:1 depth:1 material:paint}
+        Material {}
+        Material paint {}
+        Cylinder {radius_top:1 radius_bottom:1 height:1 material:paint}
+        Material last {}";
+    let doc = parse_source(SourceId(42), source).unwrap();
+    let analysis = analyze(&doc).unwrap();
+    let warnings = analysis.warnings();
+    assert_eq!(warnings.len(), 3, "{warnings:?}");
+    for (warning, token) in warnings.iter().zip(["spare", "Material", "last"]) {
+        assert_eq!(warning.code, UnusedMaterial);
+        assert_eq!(warning.code.severity(), Severity::Warning);
+        assert_eq!(warning.span.context, SourceId(42));
+        assert_eq!(&source[warning.span.into_range()], token);
+    }
+    assert_eq!(warnings[1].span.start, source.find("Material {}").unwrap());
+    assert!(
+        warnings[1]
+            .help
+            .as_deref()
+            .unwrap()
+            .contains("Name this material")
+    );
+    let scene = analysis.into_scene();
+    assert_eq!(scene.materials().len(), 1);
+    assert_eq!(scene.materials()[0].name, "paint");
+}
+
+#[test]
+fn forward_and_shared_material_references_are_uses() {
+    let doc = parse(
+        "Cylinder {radius_top:1 radius_bottom:0 height:1 material:later}
+        Material later {}
+        Material shared {}
+        Box {width:1 height:1 depth:1 material:shared}
+        Box {width:1 height:1 depth:1 material:shared}",
+    )
+    .unwrap();
+    let analysis = analyze(&doc).unwrap();
+    assert!(analysis.warnings().is_empty(), "{analysis:?}");
 }

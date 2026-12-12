@@ -7,6 +7,7 @@ use crate::{
     Material, MaterialId, Node, Primitive, Scene, diagnostics, geometry,
     hir::ObjectTree,
     ids::{ClassId, InstanceId},
+    lint,
     registry::{ClassKind, ClassRegistry, ResolvedClass},
     semantic,
     types::Value,
@@ -20,6 +21,36 @@ struct RegistryMismatch;
 pub(crate) struct Lowering {
     registry: ClassRegistry,
     plans: Vec<Option<Plan>>,
+}
+
+/// A validated document and its non-fatal diagnostics.
+pub struct Analysis<'doc> {
+    lowering: &'doc Lowering,
+    tree: ObjectTree<'doc>,
+    warnings: Vec<Diagnostic>,
+}
+
+impl std::fmt::Debug for Analysis<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Analysis")
+            .field("roots", &self.tree.roots)
+            .field("warnings", &self.warnings)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Analysis<'_> {
+    /// Source warnings in declaration order.
+    pub fn warnings(&self) -> &[Diagnostic] {
+        &self.warnings
+    }
+
+    /// Build the scene only when the caller needs geometry.
+    pub fn into_scene(self) -> Scene {
+        self.lowering
+            .lower(&self.tree)
+            .expect("tree validated with this registry")
+    }
 }
 
 impl Lowering {
@@ -46,18 +77,27 @@ impl Lowering {
         self.plans[id.0].as_ref().expect("concrete class")
     }
 
-    pub fn analyze(&self, document: &Document) -> Result<Scene, Vec<Diagnostic>> {
+    pub fn analyze<'doc>(
+        &'doc self,
+        document: &'doc Document,
+    ) -> Result<Analysis<'doc>, Vec<Diagnostic>> {
         let tree = self.validate(document)?;
-        let scene = self
-            .lower(&tree)
-            .expect("tree validated with this registry");
-        if scene.nodes.is_empty() {
+        if !tree
+            .roots
+            .iter()
+            .any(|&id| matches!(self.plan(tree[id].class_id), Plan::Primitive { .. }))
+        {
             return Err(vec![diagnostics::missing_geometry(
                 document,
                 &self.registry,
             )]);
         }
-        Ok(scene)
+        let warnings = lint::run(&tree);
+        Ok(Analysis {
+            lowering: self,
+            tree,
+            warnings,
+        })
     }
 
     fn validate<'doc>(

@@ -13,7 +13,7 @@ fn errors(source: &str) -> Vec<Diagnostic> {
 fn builds_named_and_anonymous_boxes_in_order() {
     let source = "Box base { depth: 4 y: 2.5 x: -1 width: 2 height: 3 }
                   Box { width:1 height:1 depth:1 } Box {width:2 height:2 depth:2}";
-    let scene = analyze(&parse(source).unwrap()).unwrap();
+    let scene = analyze(&parse(source).unwrap()).unwrap().into_scene();
     let nodes = scene.nodes();
     assert_eq!(nodes.len(), 3);
     assert_eq!(nodes[0].name.as_deref(), Some("base"));
@@ -132,7 +132,7 @@ fn accepts_signed_zero_and_the_smallest_nonzero_position() {
         "Box {{width:1 height:1 depth:1 x:-0.00 y:0.0 z:0.{}1}}",
         "0".repeat(44)
     );
-    let scene = analyze(&parse(&source).unwrap()).unwrap();
+    let scene = analyze(&parse(&source).unwrap()).unwrap().into_scene();
     assert_eq!(scene.nodes()[0].position, [0., 0., f32::from_bits(1)]);
 }
 
@@ -206,7 +206,7 @@ fn class_names_are_case_sensitive_and_instance_names_keep_their_spelling() {
 
     let doc =
         parse("Box box { width:1 height:2 depth:3 } Box Box { width:3 height:2 depth:1 }").unwrap();
-    let scene = analyze(&doc).unwrap();
+    let scene = analyze(&doc).unwrap().into_scene();
     assert_eq!(scene.nodes()[0].name.as_deref(), Some("box"));
     assert_eq!(scene.nodes()[1].name.as_deref(), Some("Box"));
 }
@@ -264,8 +264,12 @@ fn dimensions_must_survive_halving_even_when_representable() {
 
 #[test]
 fn lowers_example_models_with_explicit_and_inherited_positions() {
-    let tower = analyze(&parse(include_str!("../../../examples/box.puppet")).unwrap()).unwrap();
-    let cube = analyze(&parse(include_str!("../../../examples/cube.puppet")).unwrap()).unwrap();
+    let tower = analyze(&parse(include_str!("../../../examples/box.puppet")).unwrap())
+        .unwrap()
+        .into_scene();
+    let cube = analyze(&parse(include_str!("../../../examples/cube.puppet")).unwrap())
+        .unwrap()
+        .into_scene();
     let nodes: Vec<_> = tower
         .nodes()
         .iter()
@@ -295,7 +299,7 @@ fn rounds_decimal_literals_once_to_the_nearest_float() {
     let source = format!(
         "Box {{width:{above} height:1.000000059604644775390625 depth:16777217 x:{above} y:-0 z:-0.0}}"
     );
-    let scene = analyze(&parse(&source).unwrap()).unwrap();
+    let scene = analyze(&parse(&source).unwrap()).unwrap().into_scene();
     let node = &scene.nodes()[0];
     let next = 1.0_f32.next_up();
     assert_eq!(
@@ -314,7 +318,10 @@ fn accepts_extreme_finite_floats_when_box_half_extents_survive() {
     let max = "340282346638528859811704183484516925440";
     let tiny = format!("0.{}3", "0".repeat(44));
     let source = format!("Box {{width:{max} height:1 depth:{tiny} x:-{max} z:{max}}}");
-    let meshes = analyze(&parse(&source).unwrap()).unwrap().into_meshes();
+    let meshes = analyze(&parse(&source).unwrap())
+        .unwrap()
+        .into_scene()
+        .into_meshes();
     let node = &meshes.nodes()[0];
     assert_eq!(node.position, [f32::MIN, 0., f32::MAX]);
     for [x, y, z] in &node.geometry.positions {
@@ -377,7 +384,7 @@ fn box_width_must_survive_halving_after_a_single_rounding() {
 
     for width in [midpoint, above] {
         let source = format!("Box {{width:{width} height:1 depth:1}}");
-        let scene = analyze(&parse(&source).unwrap()).unwrap();
+        let scene = analyze(&parse(&source).unwrap()).unwrap().into_scene();
         assert_eq!(
             scene.nodes()[0].geometry,
             Primitive::Box {
@@ -396,7 +403,7 @@ fn coordinates_default_independently_and_do_not_leak_between_boxes() {
          Box {width:1 height:1 depth:1 y:2}",
     )
     .unwrap();
-    let scene = analyze(&doc).unwrap();
+    let scene = analyze(&doc).unwrap().into_scene();
     let centers: Vec<_> = scene.nodes().iter().map(|node| node.position).collect();
     assert_eq!(centers, [[0., 0., 3.], [-1., 0., 0.], [0., 2., 0.]]);
 }

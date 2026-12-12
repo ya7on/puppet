@@ -4,7 +4,10 @@ use puppet_gltf::write_glb;
 use puppet_parser::parse;
 
 fn bake(source: &str) -> Gltf {
-    let scene = analyze(&parse(source).unwrap()).unwrap().into_meshes();
+    let scene = analyze(&parse(source).unwrap())
+        .unwrap()
+        .into_scene()
+        .into_meshes();
     let mut bytes = Vec::new();
     write_glb(&scene, &mut bytes).unwrap();
     Gltf::from_slice(&bytes).unwrap()

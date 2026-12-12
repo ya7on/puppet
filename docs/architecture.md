@@ -6,7 +6,7 @@ The root [Cargo.toml](../Cargo.toml) defines the Rust workspace and dependency v
 | --- | --- |
 | [puppet-cli](puppet-cli/README.md) | Resolves paths, drives compilation, prints diagnostics, publishes the output file and optionally opens it. |
 | [puppet-parser](puppet-parser/README.md) | Tokenizes source text, builds a generic AST, and renders source diagnostics. |
-| [puppet-core](puppet-core/README.md) | Resolves built-in classes, validates names and instances, builds a typed scene, and generates triangle meshes. |
+| [puppet-core](puppet-core/README.md) | Resolves built-in classes, validates and lints the object tree, builds a typed scene, and generates triangle meshes. |
 | [puppet-gltf](puppet-gltf/README.md) | Encodes meshed scenes as self-contained GLB files. |
 
 The CLI calls each stage through its typed API. The parser owns source spans,
@@ -30,7 +30,9 @@ against named roots in either declaration order. The registry, typed values and
 object tree share [ID types](../crates/puppet-core/src/ids.rs).
 The validator builds an `ObjectTree`, the
 high-level intermediate representation (HIR). It preserves each object's
-identity, class and argument origins without constructing geometry.
+identity, declaration span, class and argument origins without constructing geometry.
+After checking for a primitive root, [lint rules](../crates/puppet-core/src/lint/mod.rs)
+inspect the complete tree. They report warnings before lowering drops unused resources.
 
 Lowering owns the registry and binds a conversion explicitly for each concrete
 class. Validation and lowering share the same plan and property slots.
@@ -42,8 +44,9 @@ A node can reference one scene-local `MaterialId`. Only referenced materials
 enter the scene, in first-use order. The registry, HIR and
 lowering stay private to `puppet-core` behind `analyze`.
 
-Both CLI commands share source compilation through `analyze`. The `check`
-command stops at the validated scene. Only `bake` converts it to meshes.
+Both commands call `analyze` and print `Analysis::warnings()`. The `check`
+command stops there. Only `bake` calls `Analysis::into_scene()` and converts
+the resulting scene to meshes.
 The exporter maps `Scene<Mesh>`
 to a typed `gltf::json::Root` and an embedded buffer. It converts sRGB colors
 to linear factors and assigns material indices to mesh primitives. It writes the GLB to a
@@ -51,9 +54,9 @@ caller-supplied stream without interpreting Puppet block types. Only the CLI
 accesses files.
 
 [`DiagnosticCode`](../crates/puppet-parser/src/diagnostics.rs) defines the
-seven public error classes. Use the most relevant class for a new validation
+seven error codes, the `W001` warning and their severities. Use the most relevant class for a new validation
 rule and describe its specific failure in the message, label and help text.
-The parser and core report source errors through `Diagnostic` with byte spans.
+The parser and core report source diagnostics through `Diagnostic` with byte spans.
 Core uses the registry to list accepted properties and concrete primitives
 in diagnostics. It labels reference targets with their declared class.
 The parser renders the labels in source order.

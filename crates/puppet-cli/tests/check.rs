@@ -115,6 +115,11 @@ fn reports_the_same_input_errors_as_bake() {
         (None, "P006"),
         (Some("Box {"), "P001"),
         (Some("Box {}"), "P004"),
+        (Some("Material spare {}"), "P004"),
+        (
+            Some("Material spare {} Box {width:1 height:1 depth:1 material:missing}"),
+            "P005",
+        ),
         (
             Some("Cylinder { radius_top: 0 radius_bottom: 0 height: 1 }"),
             "P005",
@@ -139,6 +144,7 @@ fn reports_the_same_input_errors_as_bake() {
             stderr.contains(&format!("error[{code}]")),
             "{case}: {stderr}"
         );
+        assert!(!stderr.contains("warning["), "{case}: {stderr}");
         assert_eq!(output.stderr, bake.stderr, "{case}");
         assert!(!dir.join("input.glb").exists(), "{case}");
     }
@@ -161,4 +167,41 @@ fn requires_one_input_and_rejects_bake_options() {
             "{args:?}: {output:?}"
         );
     }
+}
+
+#[test]
+fn unused_material_warns_on_both_commands_without_changing_success_output() {
+    let tmp = tempdir().unwrap();
+    let dir = tmp.path();
+    fs::write(
+        dir.join("model.puppet"),
+        "Box {width:1 height:1 depth:1}\nMaterial spare {}",
+    )
+    .unwrap();
+
+    let checked = check(dir).arg("model.puppet").output().unwrap();
+    assert!(checked.status.success(), "{checked:?}");
+    assert_eq!(checked.stdout, b"OK\n");
+    assert!(!dir.join("model.glb").exists());
+    let stderr = String::from_utf8_lossy(&checked.stderr);
+    assert_eq!(stderr.matches("warning[W001]").count(), 1, "{stderr}");
+    assert!(stderr.contains("model.puppet:2:10"), "{stderr}");
+    assert!(stderr.contains("material: spare"), "{stderr}");
+    assert!(
+        stderr.contains("https://ya7on.github.io/puppet/errors.html#w001"),
+        "{stderr}"
+    );
+
+    let baked = Command::new(env!("CARGO_BIN_EXE_puppet"))
+        .current_dir(dir)
+        .args(["bake", "model.puppet"])
+        .env_remove("PUPPET_OUTPUT")
+        .output()
+        .unwrap();
+    assert!(baked.status.success(), "{baked:?}");
+    assert_eq!(baked.stdout, b"model.glb\n");
+    assert_eq!(baked.stderr, checked.stderr);
+    let glb = gltf::Gltf::open(dir.join("model.glb")).unwrap();
+    assert_eq!(glb.materials().count(), 0);
+    assert_eq!(glb.meshes().count(), 1);
 }

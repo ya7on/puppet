@@ -1,7 +1,7 @@
 # The check command
 
-Use `check` while editing a model to find errors without creating or replacing
-a GLB file.
+Use `check` while editing a model to find errors and warnings without
+creating or replacing a GLB file.
 
 ```text
 puppet check <INPUT>
@@ -21,6 +21,10 @@ when you omit the argument. An explicit path takes precedence.
 | `0` | The source passed. Puppet prints `OK` to standard output. |
 | `1` | Puppet could not read the file or found [source errors](errors.md). |
 | `2` | The input path is missing or the arguments are invalid. |
+
+An [unused material](errors.md#w001) produces `warning[W001]` on standard
+error. A valid file still prints `OK` on standard output and exits with code
+`0`. If the source has errors, fix them first and rerun `check` to see warnings.
 
 If the receiving program closes its pipe early, Puppet finishes silently.
 Other errors printing `OK` produce a warning on standard error. In both

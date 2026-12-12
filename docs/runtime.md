@@ -33,17 +33,22 @@
    each positive radius must preserve the requested number of sectors.
    Each ring is checked independently when its radius and segment count
    are valid, even if the other radius is missing or invalid.
-   Only a valid object tree proceeds to lowering. Each shape becomes a scene node.
-   Lowering reads `x`, `y` and `z` independently, using zero for each omitted
-   coordinate, and assembles the translation in axis order. A material defaults
-   to white. Each referenced material enters the scene once. Unreferenced
-   blocks still undergo validation. A model with only materials fails with
-   `P004` at the first `Material` keyword before file creation. An empty
+   A validated tree must have a top-level primitive. A model with only
+   materials fails with `P004` at the first `Material` keyword. An empty
    document reports `P004` at the start of the file. Both diagnostics list
    the available shapes in registry order.
+   Lint rules run only after validation succeeds. Each material without a
+   resolved reference produces one `W001`, including anonymous materials.
+   Both commands print warnings in source order to stderr. Warnings leave
+   the exit status and stdout unchanged.
    At this point `check` prints `OK` to stdout and exits successfully.
    It ignores `PUPPET_OUTPUT` and leaves the filesystem unchanged.
-4. Only `bake` continues. It chooses the output path and converts primitives to
+4. Only `bake` continues. It chooses the output path and lowers the tree
+   into a scene. Each shape becomes a scene node.
+   Lowering reads `x`, `y` and `z` independently, using zero for each omitted
+   coordinate, and assembles the translation in axis order. A material defaults
+   to white. Each referenced material enters the scene once.
+   The mesh stage converts primitives to
    local-space triangles while preserving names, translations and material IDs.
    The CLI creates missing output directories, then rejects an output path
    that resolves to the source file. It creates a temporary file alongside
@@ -69,9 +74,10 @@ stop processing before semantic analysis. The semantic stage collects independen
 errors and returns no partial scene. Duplicate name diagnostics come first.
 An invalid child produces one containment diagnostic and its body is skipped.
 The CLI passes all source diagnostics to
-`puppet_parser::write_errors`, which indexes the original text once and renders
+`puppet_parser::write_diagnostics`, which indexes the original text once and renders
 each report in order with Ariadne. The header identifies the class
-(`P001` through `P005`). Labels, help and optional notes explain the failure.
+(`P001` through `P005` for errors or `W001` for unused materials). Labels, help
+and optional notes explain the diagnostic.
 Unknown properties list the class's inherited and local parameters.
 When a reference has the wrong type, the header points to the use and
 the excerpt labels the target declaration with its actual class, even for

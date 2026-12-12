@@ -2,7 +2,8 @@
 
 The `puppet` executable uses `clap` in [main.rs](../../crates/puppet-cli/src/main.rs)
 to dispatch commands. Both commands call `compile` to read the UTF-8 source,
-parse it and build a validated scene. [bake.rs](../../crates/puppet-cli/src/bake.rs)
+parse it, analyze the document and render diagnostics. A callback consumes
+the analysis while the AST is still in scope. Only `bake` requests a scene. [bake.rs](../../crates/puppet-cli/src/bake.rs)
 handles mesh generation, export and output file I/O.
 
 ## `puppet check <INPUT>`
@@ -14,8 +15,7 @@ cargo run -- check examples/box.puppet
 An explicit input path overrides `PUPPET_INPUT`. On success, `check` prints
 `OK` to stdout and exits with code `0`. Input or source errors go to stderr
 with exit code `1`. Invalid arguments, including a missing input, give code `2`.
-The command drops the scene without generating meshes or accessing output
-paths. It ignores `PUPPET_OUTPUT` and accepts no bake options.
+The command stops before building a scene or accessing output paths. It ignores `PUPPET_OUTPUT` and accepts no bake options.
 
 ## `puppet bake [--open] <INPUT> [-o <OUTPUT>]`
 
@@ -51,6 +51,10 @@ a warning on stderr and leaves the successful exit code unchanged.
 
 ## Diagnostics
 
+Both commands print lint warnings to stderr before reporting success or
+starting export. Each unused material produces one `warning[W001]`.
+Warnings do not change the exit status or the result on stdout.
+
 Both commands call `print_success` to write their result to stdout. It
 ignores a broken pipe and warns on stderr for other write errors. Neither
 case changes the successful exit status.
@@ -63,7 +67,7 @@ both `input` and `output` for a path conflict. The CLI preserves the original
 errors through `Error::source`.
 
 Each coded diagnostic includes a help link to its section of the
-[error catalog](../../book/src/errors.md), such as
+[diagnostic catalog](../../book/src/errors.md), such as
 [`P006`](https://ya7on.github.io/puppet/errors.html#p006). The URL follows
 the suggested fix on a separate line. The top-level help and both subcommands'
 help link to the catalog index.

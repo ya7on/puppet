@@ -7,7 +7,7 @@ a single binary glTF file (`.glb`) you can open in a viewer or import into a
 
 Already writing a model? Jump to the [syntax](syntax.md), [types](types.md),
 [boxes](box.md), [cylinders](cylinder.md), [check](check.md), [bake](bake.md)
-or [error codes](errors.md).
+or [error and warning codes](errors.md).
 
 ## Set up Puppet
 

@@ -130,6 +130,11 @@ Use six hexadecimal digits (`#RRGGBB`) for an sRGB color. A [material](https://y
 defaults to white (`#FFFFFF`). Give it a unique name to reuse it on any number
 of boxes and cylinders. Declare it at the top level in any order.
 
+Both `check` and `bake` print [`warning[W001]`](https://ya7on.github.io/puppet/errors.html#w001)
+to standard error for each unused material, including unnamed ones. Assign
+the material to a shape or remove its declaration. The warning keeps the
+exit code at `0` on success. Unused materials stay out of the GLB.
+
 ```sh
 cargo run -- bake examples/red_cube.puppet -o output/red_cube.glb
 ```

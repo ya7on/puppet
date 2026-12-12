@@ -408,7 +408,7 @@ fn cylinder_binding_accepts_equivalent_bounds_and_reordered_slots() {
     .unwrap();
     let lowering = Lowering::bind(registry).unwrap();
     let doc = puppet_parser::parse("Cylinder {height:3 radius_top:0 radius_bottom:2 y:1}").unwrap();
-    let scene = lowering.analyze(&doc).unwrap();
+    let scene = lowering.analyze(&doc).unwrap().into_scene();
     assert_eq!(scene.nodes()[0].position, [0., 1., 0.]);
     assert_eq!(
         scene.nodes()[0].geometry,
