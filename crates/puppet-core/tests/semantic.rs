@@ -62,9 +62,9 @@ fn schema_errors_point_to_the_offending_syntax() {
         ("// empty", MissingDeclaration, ""),
         ("sphere {}", InvalidStructure, "sphere"),
         (
-            "Box {width:1 height:1 depth:1 Box child {width:1 height:1 depth:1}}",
+            "Box {width:1 height:1 depth:1 Unknown child {width:1 height:1 depth:1}}",
             InvalidStructure,
-            "Box",
+            "Unknown",
         ),
         (
             "Box {width:1 height:1 depth:1 colour: green}",
@@ -225,8 +225,20 @@ fn class_names_are_case_sensitive_and_instance_names_keep_their_spelling() {
 }
 
 #[test]
-fn abstract_classes_keep_unknown_block_diagnostics() {
-    for name in ["Object", "Spatial", "Primitive", "object3d"] {
+fn grouping_classes_accept_only_their_own_properties() {
+    let doc = parse("Object parts {} Spatial pivot { position_x:1 } Sphere { radius:1 }").unwrap();
+    analyze(&doc).unwrap();
+    for source in ["Object { position_x:1 }", "Spatial { material:m }"] {
+        assert!(
+            errors(source)[0].message.contains("Unknown property"),
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn unregistered_names_report_unknown_blocks() {
+    for name in ["Primitive", "object3d"] {
         let source = format!("{name} {{ width: 0 }}");
         let diagnostics = errors(&source);
         assert_eq!(diagnostics.len(), 1);
@@ -240,8 +252,8 @@ fn abstract_classes_keep_unknown_block_diagnostics() {
 }
 
 #[test]
-fn reports_names_before_body_errors_and_skips_forbidden_children() {
-    let source = "Box a { width:1 depth:1 bad:0 unknown {height:1} bad:1 Box {} position_z:no }
+fn reports_names_before_body_errors_and_checks_nested_blocks() {
+    let source = "Box a { width:1 depth:1 bad:0 unknown {height:1} bad:1 Box {width:1 depth:1} position_z:no }
                   Box a {width:1 height:1 depth:1}";
     let diagnostics = errors(source);
     let codes: Vec<_> = diagnostics.iter().map(|e| e.code).collect();
@@ -252,15 +264,12 @@ fn reports_names_before_body_errors_and_skips_forbidden_children() {
             InvalidStructure,
             InvalidStructure,
             DuplicateDeclaration,
-            InvalidStructure,
+            MissingDeclaration,
             InvalidValue,
             MissingDeclaration
         ]
     );
-    assert_eq!(
-        diagnostics[2].message,
-        "'Box' cannot contain a 'unknown' block"
-    );
+    assert_eq!(diagnostics[2].message, "Unknown block type 'unknown'");
     assert_eq!(diagnostics[3].previous, Some(diagnostics[1].span));
     assert_eq!(diagnostics[3].span.start, source.rfind("bad").unwrap());
 }

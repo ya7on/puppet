@@ -1,10 +1,10 @@
-//! Resolve property slots once for each concrete class.
+//! Resolve property slots once for each class.
 use crate::{
     classes::{
         ALBEDO_COLOR, BOX, CAPSULE, CYLINDER, DEPTH, EXTRUDED_POLYGON, HEIGHT, LEFT_TO_RIGHT,
-        MATERIAL, MATERIAL_REF, MAX_SEGMENTS, METALLIC, MIN_SEGMENTS, PLANE, POINTS, POSITION,
-        PRISM, RADIUS, RADIUS_BOTTOM, RADIUS_INNER, RADIUS_OUTER, RADIUS_TOP, ROTATION, ROUGHNESS,
-        SCALE, SEGMENTS, SPHERE, TORUS, WIDTH,
+        MATERIAL, MATERIAL_REF, MAX_SEGMENTS, METALLIC, MIN_SEGMENTS, OBJECT, PLANE, POINTS,
+        POSITION, PRISM, RADIUS, RADIUS_BOTTOM, RADIUS_INNER, RADIUS_OUTER, RADIUS_TOP, ROTATION,
+        ROUGHNESS, SCALE, SEGMENTS, SPATIAL, SPHERE, TORUS, WIDTH,
     },
     geometry,
     parameter::{Parameter, Requirement},
@@ -20,6 +20,8 @@ pub(super) struct PrimitiveSlots {
 }
 
 pub(super) enum Plan {
+    Object,
+    Spatial,
     Material {
         albedo: usize,
         metallic: usize,
@@ -38,12 +40,28 @@ pub(crate) enum BindingError {
         class: &'static str,
         property: &'static str,
     },
+    IncompatibleGroup(&'static str),
     IncompatibleMaterial,
     IncompatiblePrimitive(&'static str),
 }
 
 impl Plan {
+    pub(super) fn has_geometry(&self) -> bool {
+        matches!(self, Self::Primitive { .. })
+    }
+
     pub(super) fn bind(class: &ResolvedClass) -> Result<Self, BindingError> {
+        if class.name == OBJECT.name || class.name == SPATIAL.name {
+            let (definition, plan) = if class.name == OBJECT.name {
+                (OBJECT, Self::Object)
+            } else {
+                (SPATIAL, Self::Spatial)
+            };
+            if class.parameters != definition.parameters {
+                return Err(BindingError::IncompatibleGroup(class.name));
+            }
+            return Ok(plan);
+        }
         // Sharing a base class does not imply sharing its geometry.
         if class.name == BOX.name {
             return Self::bind_box(class);
@@ -80,7 +98,7 @@ impl Plan {
         if class.name == MATERIAL.name {
             let invalid = BindingError::IncompatibleMaterial;
             let parameters = [ALBEDO_COLOR, METALLIC, ROUGHNESS];
-            if class.allows_children() || class.parameters.len() != parameters.len() {
+            if class.parameters.len() != parameters.len() {
                 return Err(invalid);
             }
             let [albedo, metallic, roughness] = bind_parameters(class, parameters, invalid)?;
@@ -288,9 +306,6 @@ fn bind_slots<const N: usize>(
     names: [&str; N],
 ) -> Result<(PrimitiveSlots, [usize; N]), BindingError> {
     let invalid = BindingError::IncompatiblePrimitive(class.name);
-    if class.allows_children() {
-        return Err(invalid);
-    }
     let common = PrimitiveSlots::bind(class)?;
     let mut geometry = [0; N];
     for (slot, name) in geometry.iter_mut().zip(names) {

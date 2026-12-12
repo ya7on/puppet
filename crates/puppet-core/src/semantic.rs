@@ -23,9 +23,6 @@ pub(crate) fn validate<'doc>(
     check_argument: impl Fn(&ResolvedClass, usize, Spanned<Value>, &ObjectTree) -> Option<Diagnostic>,
     check_instance: impl Fn(&ResolvedClass, &[Slot], &mut Vec<Diagnostic>),
 ) -> Result<ObjectTree<'doc>, Vec<Diagnostic>> {
-    if document.blocks.is_empty() {
-        return Err(vec![diagnostics::missing_geometry(document, registry)]);
-    }
     let mut validator = Validator {
         check_argument,
         check_instance,
@@ -37,7 +34,7 @@ pub(crate) fn validate<'doc>(
     // Declare all roots first. Preserve source order for body and class diagnostics.
     let mut roots = Vec::with_capacity(document.blocks.len());
     for block in &document.blocks {
-        let target = registry.concrete(&block.kind.inner).map(|class| {
+        let target = registry.get(&block.kind.inner).map(|class| {
             let id = validator.tree.declare(class.id, block);
             validator.tree.roots.push(id);
             (id, class)
@@ -114,14 +111,11 @@ where
         for item in &block.body {
             match &item.inner {
                 Item::Block(child) => {
-                    let Some(kind) = self
-                        .tree
-                        .registry()
-                        .concrete(&child.kind.inner)
-                        .filter(|kind| class.allows_child(kind))
-                    else {
-                        self.errors
-                            .push(diagnostics::forbidden_child(class.name, &child.kind));
+                    let Some(kind) = self.tree.registry().get(&child.kind.inner) else {
+                        self.errors.push(diagnostics::unknown_block(
+                            &child.kind,
+                            self.tree.registry(),
+                        ));
                         continue;
                     };
                     let child_id = self.tree.declare(kind.id, child);

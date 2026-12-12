@@ -60,7 +60,7 @@ fn cylinders_use_the_shared_namespace_and_case_sensitive_class_lookup() {
     assert_eq!(errors[1].code, InvalidStructure);
     assert_eq!(
         errors[1].label,
-        "unknown block, expected one of: Box, Plane, Cylinder, Sphere, Capsule, Torus, Prism, ExtrudedPolygon, Material"
+        "unknown block, expected one of: Object, Spatial, Box, Plane, Cylinder, Sphere, Capsule, Torus, Prism, ExtrudedPolygon, Material"
     );
 }
 
@@ -98,7 +98,7 @@ fn rejects_invalid_arguments_without_cascading_radius_errors() {
         assert!(errors[0].message.contains(reason), "{errors:?}");
         assert_eq!(&source[errors[0].span.into_range()], target);
     }
-    let doc = parse("Cylinder { radius:1 Box {} } Cylinder {radius_top:0 height:0}").unwrap();
+    let doc = parse("Cylinder { radius:1 Unknown {} } Cylinder {radius_top:0 height:0}").unwrap();
     let errors = analyze(&doc).unwrap_err();
     assert_eq!(
         errors.iter().map(|d| d.code).collect::<Vec<_>>(),

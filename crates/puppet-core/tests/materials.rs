@@ -138,10 +138,10 @@ fn material_and_primitive_properties_are_distinct() {
         );
     }
     check_error(
-        "Material { Box {} }",
+        "Material { Unknown {} }",
         InvalidStructure,
-        "Box",
-        "cannot contain",
+        "Unknown",
+        "Unknown block",
     );
     check_error(
         "Box {width:1 height:1 depth:1 albedo_color:#FF0000}",

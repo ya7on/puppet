@@ -8,7 +8,7 @@ use crate::{
     hir::ObjectTree,
     ids::{ClassId, InstanceId},
     lint,
-    registry::{ClassKind, ClassRegistry, ResolvedClass},
+    registry::{ClassRegistry, ResolvedClass},
     semantic,
     types::Value,
 };
@@ -20,7 +20,7 @@ struct RegistryMismatch;
 
 pub(crate) struct Lowering {
     registry: ClassRegistry,
-    plans: Vec<Option<Plan>>,
+    plans: Vec<Plan>,
 }
 
 /// A validated document and its non-fatal diagnostics.
@@ -62,19 +62,16 @@ impl Lowering {
         registry: ClassRegistry,
         bind_plan: fn(&ResolvedClass) -> Result<Plan, BindingError>,
     ) -> Result<Self, BindingError> {
-        let mut plans = Vec::with_capacity(registry.classes().len());
-        for class in registry.classes() {
-            let plan = match class.kind {
-                ClassKind::Abstract => None,
-                ClassKind::Concrete => Some(bind_plan(class)?),
-            };
-            plans.push(plan);
-        }
+        let plans = registry
+            .classes()
+            .iter()
+            .map(bind_plan)
+            .collect::<Result<_, _>>()?;
         Ok(Self { registry, plans })
     }
 
     fn plan(&self, id: ClassId) -> &Plan {
-        self.plans[id.0].as_ref().expect("concrete class")
+        &self.plans[id.0]
     }
 
     pub fn analyze<'doc>(
@@ -85,12 +82,16 @@ impl Lowering {
         if !tree
             .roots
             .iter()
-            .any(|&id| matches!(self.plan(tree[id].class_id), Plan::Primitive { .. }))
+            .any(|&id| self.plan(tree[id].class_id).has_geometry())
         {
-            return Err(vec![diagnostics::missing_geometry(
-                document,
-                &self.registry,
-            )]);
+            let names: Vec<_> = self
+                .registry
+                .classes()
+                .iter()
+                .filter(|class| self.plan(class.id).has_geometry())
+                .map(|class| class.name)
+                .collect();
+            return Err(vec![diagnostics::missing_geometry(document, &names)]);
         }
         let warnings = lint::run(&tree);
         Ok(Analysis {
@@ -138,7 +139,6 @@ impl Lowering {
                 continue;
             };
             let geometry = geometry.lower(value, tree);
-            debug_assert!(instance.children.is_empty());
             let target = slots
                 .material
                 .and_then(|slot| properties[slot])

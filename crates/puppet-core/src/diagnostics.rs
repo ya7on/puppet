@@ -5,17 +5,12 @@ use puppet_parser::{
 };
 
 use crate::{
-    classes::{BOX, CYLINDER, PRIMITIVE, box_help},
+    classes::{BOX, box_help},
     registry::{ClassRegistry, ResolvedClass},
 };
 
-pub(crate) fn missing_geometry(document: &Document, registry: &ClassRegistry) -> Diagnostic {
-    let names = registry
-        .concrete_classes()
-        .filter(|class| class.is_a(PRIMITIVE.name))
-        .map(|class| class.name)
-        .collect::<Vec<_>>();
-    let required = match names.as_slice() {
+pub(crate) fn missing_geometry(document: &Document, names: &[&str]) -> Diagnostic {
+    let required = match names {
         [] => "block".to_owned(),
         [_] | [_, _] => names.join(" or "),
         [others @ .., last] => format!("{}, or {last}", others.join(", ")),
@@ -38,7 +33,7 @@ pub(crate) fn missing_geometry(document: &Document, registry: &ClassRegistry) ->
         Some(first) => (
             first.kind.span,
             format!("A model needs at least one {required}"),
-            "materials alone provide no geometry",
+            "no geometry found in this model",
         ),
     };
     Diagnostic::new(DiagnosticCode::MissingDeclaration, span, message)
@@ -80,7 +75,8 @@ pub(crate) fn unknown_block(kind: &Spanned<String>, registry: &ClassRegistry) ->
     )
     .with_label("unknown block");
     let names = registry
-        .concrete_classes()
+        .classes()
+        .iter()
         .map(|class| class.name)
         .collect::<Vec<_>>();
     match names.as_slice() {
@@ -92,22 +88,6 @@ pub(crate) fn unknown_block(kind: &Spanned<String>, registry: &ClassRegistry) ->
         )),
     }
     .with_help("Use a supported block type.")
-}
-
-pub(crate) fn forbidden_child(parent: &str, kind: &Spanned<String>) -> Diagnostic {
-    Diagnostic::new(
-        DiagnosticCode::InvalidStructure,
-        kind.span,
-        format!("'{parent}' cannot contain a '{}' block", kind.inner),
-    )
-    .with_label("nested block")
-    .with_help(if parent == BOX.name {
-        box_help::NESTED
-    } else if parent == CYLINDER.name {
-        "Move the inner block outside the cylinder."
-    } else {
-        "Move the inner block to a permitted parent."
-    })
 }
 
 pub(crate) fn unknown_property(class: &ResolvedClass, name: &Spanned<String>) -> Diagnostic {

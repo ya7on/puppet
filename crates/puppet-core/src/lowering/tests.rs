@@ -16,6 +16,7 @@ const SPATIAL_ROOT: Class = Class {
 };
 const SPATIAL_BOX: Class = Class {
     parent: Some(SPATIAL.name),
+    parameters: &[WIDTH, HEIGHT, DEPTH],
     ..BOX
 };
 const REORDERED: &[Parameter] = &[
@@ -33,14 +34,36 @@ const REORDERED: &[Parameter] = &[
     ROTATION[1],
 ];
 
+fn bind_spatial_or_box(class: &ResolvedClass) -> Result<Plan, BindingError> {
+    match class.name {
+        "Spatial" => Plan::bind(class),
+        _ => Plan::bind_box(class),
+    }
+}
+
+#[test]
+fn groups_reject_unhandled_properties() {
+    for name in ["Object", "Spatial"] {
+        let registry = ClassRegistry::new(&[Class {
+            name,
+            parent: None,
+            parameters: &[WIDTH],
+        }])
+        .unwrap();
+        assert_eq!(
+            Lowering::bind(registry).err(),
+            Some(BindingError::IncompatibleGroup(name)),
+            "{name}"
+        );
+    }
+}
+
 #[test]
 fn rejects_unmapped_objects_before_lowering() {
     let registry = ClassRegistry::new(&[Class {
         name: "Container",
         parent: None,
-        kind: ClassKind::Concrete,
         parameters: &[],
-        children: &[],
     }])
     .unwrap();
     assert_eq!(
@@ -155,25 +178,12 @@ fn rejects_incompatible_box_declarations_at_binding_time() {
             "{reason}"
         );
     }
-    let registry = ClassRegistry::new(&[
-        SPATIAL_ROOT,
-        Class {
-            children: &["Box"],
-            ..SPATIAL_BOX
-        },
-    ])
-    .unwrap();
-    assert_eq!(
-        Lowering::bind(registry).err(),
-        Some(BindingError::IncompatiblePrimitive("Box")),
-        "unsupported children"
-    );
 }
 
 #[test]
 fn every_transform_axis_must_bind_with_its_declared_default_and_constraints() {
     let registry = ClassRegistry::new(&[SPATIAL_ROOT, SPATIAL_BOX]).unwrap();
-    let cuboid = registry.concrete("Box").unwrap();
+    let cuboid = registry.get("Box").unwrap();
     for axis in SPATIAL.parameters {
         let index = cuboid.slot(axis.name).unwrap();
         let mut class = cuboid.clone();
@@ -221,15 +231,12 @@ fn distinct_class_ids_can_share_box_lowering_with_reordered_properties() {
         Class {
             name: "Object",
             parent: None,
-            kind: ClassKind::Abstract,
             parameters: &[],
-            children: &[],
         },
         Class {
             name: "Derived",
             parent: Some(BOX.name),
             parameters: &[],
-            ..BOX
         },
         Class {
             parent: Some("Object"),
@@ -277,11 +284,10 @@ fn each_root_uses_its_own_class_property_order() {
             name: "Panel",
             parent: None,
             parameters: REORDERED,
-            ..BOX
         },
     ])
     .unwrap();
-    let lowering = Lowering::bind_with(registry, Plan::bind_box).unwrap();
+    let lowering = Lowering::bind_with(registry, bind_spatial_or_box).unwrap();
     let doc = puppet_parser::parse(
         "Box   { width:1 height:2 depth:3 position_y:1 }
          Panel { width:3 height:2 depth:1 position_x:-4 position_z:5 rotation_y:-65 scale_z:2 }",
@@ -312,7 +318,6 @@ fn descendants_must_choose_a_conversion_and_account_for_all_properties() {
         name: "Beveled",
         parent: Some(BOX.name),
         parameters: &[],
-        ..BOX
     };
     let registry = ClassRegistry::new(&[SPATIAL_ROOT, SPATIAL_BOX, DERIVED]).unwrap();
     assert_eq!(
@@ -340,7 +345,7 @@ fn descendants_must_choose_a_conversion_and_account_for_all_properties() {
         ])
         .unwrap();
         assert_eq!(
-            Lowering::bind_with(registry, Plan::bind_box).err(),
+            Lowering::bind_with(registry, bind_spatial_or_box).err(),
             Some(BindingError::UnhandledProperty {
                 class: "Beveled",
                 property: "bevel"
@@ -387,11 +392,10 @@ fn box_geometry_checks_follow_inherited_slots_and_preserve_error_order() {
             name: "Panel",
             parent: Some(BOX.name),
             parameters: &[],
-            ..BOX
         },
     ])
     .unwrap();
-    let lowering = Lowering::bind_with(registry, Plan::bind_box).unwrap();
+    let lowering = Lowering::bind_with(registry, bind_spatial_or_box).unwrap();
     let tiny = format!("0.{}1", "0".repeat(44));
     let source = format!(
         "Panel {{width:{tiny} position_x:{tiny} height:-2 depth:{tiny}}}
@@ -518,15 +522,10 @@ fn cylinder_binding_accepts_equivalent_bounds_and_reordered_slots() {
 }
 
 #[test]
-fn missing_geometry_lists_concrete_primitives_in_both_diagnostics() {
-    use crate::classes::{MATERIAL, PRIMITIVE};
-
+fn missing_geometry_lists_shapes_by_conversion_plan() {
+    use crate::classes::MATERIAL;
     let registry = ClassRegistry::new(&[
-        Class {
-            parent: None,
-            parameters: SPATIAL.parameters,
-            ..PRIMITIVE
-        },
+        SPATIAL_ROOT,
         BOX,
         CYLINDER,
         Class {
@@ -537,7 +536,6 @@ fn missing_geometry_lists_concrete_primitives_in_both_diagnostics() {
             name: "Panel",
             parent: Some(BOX.name),
             parameters: &[],
-            ..BOX
         },
     ])
     .unwrap();
