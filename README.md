@@ -41,9 +41,11 @@ box tower {
 
 Use one or more top-level `box` blocks. Boxes cannot contain other blocks.
 Names are optional and must be unique. Use letters A–Z or a–z, digits and
-underscores. A name cannot start with a digit. Use `//` for line comments.
+underscores. A name cannot start with a digit. A `//` comment ends at the
+next line break, including Unicode line and paragraph separators.
 
 Both properties use `[x, y, z]` in meters, with Y pointing up.
+Each component must fit a finite 32-bit float. Nonzero values must stay nonzero.
 
 | Property | Meaning | Default |
 | --- | --- | --- |
@@ -55,7 +57,11 @@ Both properties use `[x, y, z]` in meters, with Y pointing up.
 `puppet bake [--open] <INPUT> [-o <OUTPUT>]` accepts relative and absolute paths.
 Without `-o` or `--output`, Puppet saves the model beside the source with
 the extension changed to `.glb`. It creates missing directories and replaces
-the output on success.
+the output on success. If the output path resolves to the source file,
+Puppet exits with code `1` and leaves the source unchanged.
+
+Puppet prints the saved path to standard output. A closed pipe leaves the
+model in place and the exit code at `0`.
 
 You can also set `PUPPET_INPUT` and `PUPPET_OUTPUT`. Command-line paths take
 precedence over environment variables.

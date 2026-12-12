@@ -2,13 +2,34 @@ use puppet_parser::{
     ast::{Item, Value},
     parse, parse_source,
     span::SourceId,
-    write_error,
+    write_error, write_errors,
 };
 
 #[test]
 fn accepts_empty_documents() {
     for source in ["", " \n\t", " // nothing here\n // eof"] {
         assert!(parse(source).unwrap().blocks.is_empty());
+    }
+}
+
+#[test]
+fn comments_end_at_every_line_break_recognized_by_diagnostics() {
+    for end in [
+        "\n", "\r", "\r\n", "\x0b", "\x0c", "\u{85}", "\u{2028}", "\u{2029}",
+    ] {
+        let source = format!("box a {{}} // ignored\u{2003}text{end}box b {{}}");
+        let doc = parse(&source).unwrap();
+        assert_eq!(doc.blocks.len(), 2, "line break {end:?}");
+        let name = doc.blocks[1].name.as_ref().unwrap();
+        assert_eq!(name.inner, "b");
+        assert_eq!(&source[name.span.into_range()], "b");
+
+        let invalid = format!("// comment{end}@");
+        let errors = parse(&invalid).unwrap_err();
+        let mut output = Vec::new();
+        write_error(&mut output, "lines.puppet", &invalid, &errors[0]).unwrap();
+        let report = String::from_utf8(output).unwrap();
+        assert!(report.contains("lines.puppet:2:1"), "{end:?} {report}");
     }
 }
 
@@ -86,7 +107,7 @@ fn rejects_excessive_nesting_before_recursive_parsing() {
 
 #[test]
 fn duplicate_diagnostic_marks_both_declarations() {
-    let source = "box a {}\nbox a {}";
+    let source = "box a {}\n  box a {}";
     let doc = parse(source).unwrap();
     let name_span = |i: usize| doc.blocks[i].name.as_ref().unwrap().span;
     let error = puppet_parser::Diagnostic::new("P0300", name_span(1), "Duplicate name 'a'")
@@ -94,8 +115,45 @@ fn duplicate_diagnostic_marks_both_declarations() {
     let mut output = Vec::new();
     write_error(&mut output, "names.puppet", source, &error).unwrap();
     let report = String::from_utf8(output).unwrap();
+    assert_eq!(report.matches("names.puppet:").count(), 1, "{report}");
+    assert!(report.contains("names.puppet:2:7"), "{report}");
+    let (first, duplicate) = report.split_once("first declared here").unwrap();
+    assert!(first.contains("1 │"), "{report}");
     assert!(
-        report.contains("first declared here") && report.contains("names.puppet:2:5"),
+        duplicate.contains("2 │") && duplicate.contains("here"),
         "{report}"
     );
+}
+
+#[test]
+fn batch_preserves_report_order_and_labels_across_utf8_lines() {
+    let source = "// \u{1f4e6}\nbox a {}\nbox a {}";
+    let doc = parse(source).unwrap();
+    let first = doc.blocks[0].name.as_ref().unwrap().span;
+    let second = doc.blocks[1].name.as_ref().unwrap().span;
+    let errors = [
+        puppet_parser::Diagnostic::new("P0300", second, "Duplicate name 'a'").with_previous(first),
+        puppet_parser::Diagnostic::new("P0405", doc.blocks[0].kind.span, "Missing size"),
+    ];
+    let mut expected = Vec::new();
+    for error in &errors {
+        write_error(&mut expected, "boxes.puppet", source, error).unwrap();
+    }
+    let mut output = Vec::new();
+    write_errors(&mut output, "boxes.puppet", source, &errors).unwrap();
+    assert_eq!(output, expected);
+}
+
+#[test]
+fn empty_batch_writes_nothing() {
+    let mut output = Vec::new();
+    write_errors(&mut output, "empty.puppet", "", &[]).unwrap();
+    assert!(output.is_empty());
+}
+
+#[test]
+fn batch_propagates_write_failures() {
+    let errors = parse("?").unwrap_err();
+    let error = write_errors(&mut [0u8; 1][..], "bad.puppet", "?", &errors).unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::WriteZero);
 }
