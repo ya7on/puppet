@@ -34,31 +34,33 @@ const PRIMITIVE: Class = Class {
     children: &[],
 };
 
-pub(crate) const SIZE: Parameter = Parameter {
-    name: "size",
-    kind: ParameterType::PositiveVec3 {
-        message: "Box dimensions must be positive",
-        help: "Use a positive size and change 'position' to move the box.",
-        too_small: "Box dimension is too small to halve",
-    },
-    requirement: Requirement::Required,
-};
+const fn dimension(name: &'static str) -> Parameter {
+    Parameter {
+        name,
+        kind: ParameterType::PositiveNumber,
+        requirement: Requirement::Required,
+    }
+}
+
+pub(crate) const WIDTH: Parameter = dimension("width");
+pub(crate) const HEIGHT: Parameter = dimension("height");
+pub(crate) const DEPTH: Parameter = dimension("depth");
 
 pub(crate) const BOX: Class = Class {
     name: "Box",
     parent: Some(PRIMITIVE.name),
     kind: ClassKind::Concrete,
-    parameters: &[SIZE],
+    parameters: &[WIDTH, HEIGHT, DEPTH],
     children: &[],
 };
 
 pub(crate) const BUILTINS: &[Class] = &[OBJECT, SPATIAL, PRIMITIVE, BOX];
 
 pub(crate) mod box_help {
-    pub const EMPTY: &str = "Add a top-level block such as Box { size: [1, 1, 1] }.";
+    pub const EMPTY: &str = "Add a top-level block such as Box { width: 1 height: 1 depth: 1 }.";
     pub const RENAME: &str = "Rename this box or omit its name.";
     pub const DUPLICATE: &str = "Keep only one declaration of this property in the box.";
     pub const NESTED: &str = "Move the inner block outside the box.";
-    pub const PROPERTY: &str = "Use 'size' or 'position' for a box.";
-    pub const MISSING_SIZE: &str = "Add a size such as size: [1, 1, 1] inside this box.";
+    pub const PROPERTY: &str = "Use 'width', 'height', 'depth' or 'position' for a box.";
+    pub const MISSING_DIMENSION: &str = "Give the missing dimension a positive value in meters.";
 }

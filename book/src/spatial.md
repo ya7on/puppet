@@ -18,7 +18,9 @@ and axes.
 
 ```puppet
 Box post {
-    size: [0.2, 2, 0.2]
+    width: 0.2
+    height: 2
+    depth: 0.2
     position: [-1, 1, 0]
 }
 ```

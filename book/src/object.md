@@ -10,8 +10,8 @@ creates a separate object, even when two blocks have identical properties.
 The sidebar shows which classes inherit from others. Each subclass
 accepts all the properties of its parent. For example,
 [`Spatial`](spatial.md#position) defines `position`,
-[`Primitive`](primitive.md) inherits it and [`Box`](box.md) adds `size`.
-You set both properties in a single `Box` block.
+[`Primitive`](primitive.md) inherits it and [`Box`](box.md) adds `width`,
+`height` and `depth`. You can set all four properties in one `Box` block.
 
 Only **concrete** classes can start a block. Currently that means `Box`.
 Using an **abstract** class such as `Object` in a model or nesting one
@@ -26,8 +26,8 @@ Each name must be unique in the file.
 ## Example
 
 ```puppet
-Box left  { size: [1, 1, 1] position: [-1, 0, 0] }
-Box right { size: [1, 1, 1] position: [1, 0, 0] }
+Box left  { width: 1 height: 1 depth: 1 position: [-1, 0, 0] }
+Box right { width: 1 height: 1 depth: 1 position: [1, 0, 0] }
 ```
 
 The exported model has two nodes named `left` and `right`. Omitting both

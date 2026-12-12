@@ -15,11 +15,7 @@ const BASE: Class = Class {
     kind: ClassKind::Abstract,
     parameters: &[Parameter {
         name: "extent",
-        kind: ParameterType::PositiveVec3 {
-            message: "Invalid extent",
-            help: "Use a positive extent.",
-            too_small: "Extent is too small to halve",
-        },
+        kind: ParameterType::PositiveNumber,
         requirement: Requirement::Required,
     }],
     children: &["Item"],
@@ -80,16 +76,16 @@ fn inherits_required_parameters_and_validates_explicit_values() {
         "Missing required property 'extent' for 'Container'"
     );
 
-    let invalid = errors("Container { extent: [1,0,1] }");
+    let invalid = errors("Container { extent: 0 }");
     assert_eq!(invalid.len(), 1);
     assert_eq!(invalid[0].code, InvalidValue);
-    assert_eq!(invalid[0].message, "Invalid extent");
+    assert_eq!(invalid[0].message, "'extent' must be positive");
 }
 
 #[test]
 fn inherited_defaults_yield_to_explicit_values_with_source_spans() {
     let registry = registry();
-    let source = "Container { extent: [1,1,1] } Container { offset: [-4,5,0] extent: [2,2,2] }";
+    let source = "Container { extent: 1 } Container { offset: [-4,5,0] extent: 2 }";
     let doc = parse_source(SourceId(42), source).unwrap();
     let tree = validate(&doc, &registry).unwrap();
     let [a, b] = tree.roots[..] else {
@@ -115,10 +111,9 @@ fn inherited_defaults_yield_to_explicit_values_with_source_spans() {
 #[test]
 fn inherited_child_permissions_keep_identity_order_and_parent_properties() {
     let registry = registry();
-    let doc = parse(
-        "Container { extent:[2,2,2] Leaf first {} Leaf second {} offset:[1,0,0] } Leaf third {}",
-    )
-    .unwrap();
+    let doc =
+        parse("Container { extent: 2 Leaf first {} Leaf second {} offset:[1,0,0] } Leaf third {}")
+            .unwrap();
     let tree = validate(&doc, &registry).unwrap();
     let [root, third] = tree.roots[..] else {
         panic!("expected two roots")
@@ -138,8 +133,8 @@ fn inherited_child_permissions_keep_identity_order_and_parent_properties() {
     assert_ne!(parent.id, leaf.id);
     assert_eq!(tree[root].class_id, parent.id);
     assert_eq!(
-        tree.properties(root)[parent.slot("extent").unwrap()].vec3(),
-        [2.; 3]
+        tree.properties(root)[parent.slot("extent").unwrap()].number(),
+        2.
     );
     assert_eq!(
         tree.properties(root)[parent.slot("offset").unwrap()].vec3(),
@@ -150,7 +145,7 @@ fn inherited_child_permissions_keep_identity_order_and_parent_properties() {
 #[test]
 fn validates_permitted_children_and_skips_forbidden_bodies() {
     let source =
-        "Container { extent:[2,2,2] Leaf { bad: 1 } Item { ignored:0 } Container { ignored:0 } }";
+        "Container { extent: 2 Leaf { bad: 1 } Item { ignored:0 } Container { ignored:0 } }";
     let diagnostics = errors(source);
     let expected = [
         (
@@ -197,7 +192,7 @@ fn nested_property_slots_are_isolated_from_parents_and_siblings() {
             offset:[4,5,6]
             Branch { offset:[7,8,9] }
             Branch {}
-            extent:[2,2,2]
+            extent: 2
         }",
     )
     .unwrap();
@@ -220,7 +215,7 @@ fn nested_property_slots_are_isolated_from_parents_and_siblings() {
         messages,
         [
             "'offset' requires an array of three numbers",
-            "'extent' requires an array of three numbers",
+            "Expected a number for 'extent'",
         ]
     );
 }
@@ -243,7 +238,7 @@ fn structural_help_for_other_classes_does_not_suggest_box_properties() {
     for diagnostic in diagnostics {
         let help = diagnostic.help.unwrap();
         assert!(
-            !help.to_ascii_lowercase().contains("box") && !help.contains("size"),
+            !help.to_ascii_lowercase().contains("box") && !help.contains("width"),
             "{help}"
         );
     }
@@ -281,7 +276,7 @@ fn help_includes_other_concrete_classes_when_box_is_registered() {
         LEAF,
     ])
     .unwrap();
-    let doc = parse("Box a { size:[1,2,3] } Leaf a {} typo {}").unwrap();
+    let doc = parse("Box a { width:1 height:2 depth:3 } Leaf a {} typo {}").unwrap();
     let diagnostics = validate(&doc, &registry).err().expect("invalid source");
     let [duplicate, unknown] = diagnostics.as_slice() else {
         panic!("expected a duplicate name and an unknown block, got {diagnostics:?}");

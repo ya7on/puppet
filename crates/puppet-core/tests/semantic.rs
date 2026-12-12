@@ -11,8 +11,8 @@ fn errors(source: &str) -> Vec<Diagnostic> {
 
 #[test]
 fn builds_named_and_anonymous_boxes_in_order() {
-    let source = "Box base { position: [-1, 2.5, 0] size: [2, 3, 4] }
-                  Box { size: [1,1,1] } Box {size:[2,2,2]}";
+    let source = "Box base { depth: 4 position: [-1, 2.5, 0] width: 2 height: 3 }
+                  Box { width:1 height:1 depth:1 } Box {width:2 height:2 depth:2}";
     let scene = analyze(&parse(source).unwrap()).unwrap();
     let nodes = scene.nodes();
     assert_eq!(nodes.len(), 3);
@@ -24,37 +24,78 @@ fn builds_named_and_anonymous_boxes_in_order() {
 }
 
 #[test]
+fn size_is_unknown_and_does_not_supply_any_dimension() {
+    let source = "Box { size: [1, 2, 3] }";
+    let diagnostics = errors(source);
+    assert_eq!(diagnostics.len(), 4);
+    let unknown = &diagnostics[0];
+    assert_eq!(unknown.code, InvalidStructure);
+    assert_eq!(&source[unknown.span.into_range()], "size");
+    for (missing, name) in diagnostics[1..].iter().zip(["width", "height", "depth"]) {
+        assert_eq!(missing.code, MissingDeclaration);
+        assert_eq!(missing.label, format!("missing {name}"));
+        assert!(unknown.help.unwrap().contains(name));
+    }
+}
+
+#[test]
+fn each_dimension_requires_one_positive_number() {
+    for (name, others) in [
+        ("width", "height:2 depth:3"),
+        ("height", "width:1 depth:3"),
+        ("depth", "width:1 height:2"),
+    ] {
+        for invalid in ["0", "-0.0", "-1", "[1,2,3]", "large"] {
+            let source = format!("Box {{ {others} {name}:{invalid} }}");
+            let diagnostics = errors(&source);
+            assert_eq!(diagnostics.len(), 1, "{source}");
+            assert_eq!(diagnostics[0].code, InvalidValue);
+            assert!(diagnostics[0].message.contains(name));
+            assert_eq!(&source[diagnostics[0].span.into_range()], invalid);
+        }
+    }
+}
+
+#[test]
 fn schema_errors_point_to_the_offending_syntax() {
     for (source, code, target) in [
         ("// empty", MissingDeclaration, ""),
         ("sphere {}", InvalidStructure, "sphere"),
         (
-            "Box {size:[1,1,1] Box child {size:[1,1,1]}}",
+            "Box {width:1 height:1 depth:1 Box child {width:1 height:1 depth:1}}",
             InvalidStructure,
             "Box",
         ),
         (
-            "Box {size:[1,1,1] colour: green}",
+            "Box {width:1 height:1 depth:1 colour: green}",
             InvalidStructure,
             "colour",
         ),
-        ("Box {}", MissingDeclaration, "Box"),
-        ("Box {size:1}", InvalidValue, "1"),
-        ("Box {size:[1,2]}", InvalidValue, "[1,2]"),
+        ("Box {height:1 depth:1}", MissingDeclaration, "Box"),
+        ("Box {width:[1] height:2 depth:3}", InvalidValue, "[1]"),
         (
-            "Box {size:[1,2,3] position:[1,2,3,4]}",
+            "Box {width:1 height:2 depth:3 position:[1,2]}",
+            InvalidValue,
+            "[1,2]",
+        ),
+        (
+            "Box {width:1 height:2 depth:3 position:[1,2,3,4]}",
             InvalidValue,
             "[1,2,3,4]",
         ),
-        ("Box {size:[1,x,3]}", InvalidValue, "x"),
-        ("Box {size:[1,[2],3]}", InvalidValue, "[2]"),
+        ("Box {width:1 height:x depth:3}", InvalidValue, "x"),
         (
-            "Box {size:[1,2,3] position:[0,0,9999999999999999999999999999999999999999]}",
+            "Box {width:1 height:2 depth:3 position:[1,[2],3]}",
+            InvalidValue,
+            "[2]",
+        ),
+        (
+            "Box {width:1 height:2 depth:3 position:[0,0,9999999999999999999999999999999999999999]}",
             InvalidValue,
             "9999999999999999999999999999999999999999",
         ),
-        ("Box {size:[1,0,3]}", InvalidValue, "0"),
-        ("Box {size:[1,-2,3]}", InvalidValue, "-2"),
+        ("Box {width:1 height:0 depth:3}", InvalidValue, "0"),
+        ("Box {width:1 height:-2 depth:3}", InvalidValue, "-2"),
     ] {
         let errors = errors(source);
         assert_eq!(errors.len(), 1, "{source}: {errors:?}");
@@ -72,7 +113,7 @@ fn schema_errors_point_to_the_offending_syntax() {
 fn rejects_nonzero_components_that_round_to_zero_at_either_precision() {
     for zeros in [45, 323] {
         let tiny = format!("0.{}1", "0".repeat(zeros));
-        let source = format!("Box {{size:[1,{tiny},1] position:[-{tiny},0,0]}}");
+        let source = format!("Box {{width:1 height:{tiny} depth:1 position:[-{tiny},0,0]}}");
         let diagnostics = errors(&source);
         assert_eq!(diagnostics.len(), 2);
         for (error, literal) in diagnostics.iter().zip([tiny.clone(), format!("-{tiny}")]) {
@@ -85,7 +126,7 @@ fn rejects_nonzero_components_that_round_to_zero_at_either_precision() {
 
 #[test]
 fn distinguishes_rounding_to_zero_during_halving_from_a_negative_dimension() {
-    let source = format!("Box {{size:[0.{}1, -1, 1]}}", "0".repeat(44));
+    let source = format!("Box {{width:0.{}1 height:-1 depth:1}}", "0".repeat(44));
     let diagnostics = errors(&source);
     assert_eq!(diagnostics.len(), 2);
     assert!(diagnostics.iter().all(|error| error.code == InvalidValue));
@@ -97,7 +138,7 @@ fn distinguishes_rounding_to_zero_during_halving_from_a_negative_dimension() {
 #[test]
 fn accepts_signed_zero_and_the_smallest_nonzero_position() {
     let source = format!(
-        "Box {{size:[1,1,1] position:[-0.00,0.0,0.{}1]}}",
+        "Box {{width:1 height:1 depth:1 position:[-0.00,0.0,0.{}1]}}",
         "0".repeat(44)
     );
     let scene = analyze(&parse(&source).unwrap()).unwrap();
@@ -106,7 +147,9 @@ fn accepts_signed_zero_and_the_smallest_nonzero_position() {
 
 #[test]
 fn duplicates_reference_the_first_occurrence() {
-    let source = "Box a {size:[1,2,3] size:[4,5,6]} Box a {size:[2,2,2]} Box a {size:[1,1,1]}";
+    let source = "Box a {width:1 height:2 depth:3 width:4}
+                  Box a {width:2 height:2 depth:2}
+                  Box a {width:1 height:1 depth:1}";
     let errors = errors(source);
     assert_eq!(errors.len(), 3);
     for error in &errors[..2] {
@@ -118,14 +161,14 @@ fn duplicates_reference_the_first_occurrence() {
     assert_ne!(errors[0].help, errors[2].help);
     assert_eq!(
         errors[2].previous.unwrap().start,
-        source.find("size").unwrap()
+        source.find("width").unwrap()
     );
-    assert_eq!(errors[2].span.start, source.find("size:[4").unwrap());
+    assert_eq!(errors[2].span.start, source.find("width:4").unwrap());
 }
 
 #[test]
 fn collects_multiple_errors_in_one_pass() {
-    let errors = errors("Box {size:[0,1,-2] colour:red} Box other {}");
+    let errors = errors("Box {width:0 height:1 depth:-2 colour:red} Box other {width:1 depth:1}");
     let codes: Vec<_> = errors.iter().map(|e| e.code).collect();
     assert_eq!(
         codes,
@@ -141,11 +184,17 @@ fn collects_multiple_errors_in_one_pass() {
 #[test]
 fn distinguishes_missing_properties_from_invalid_values() {
     for (body, codes) in [
-        ("position:[1,2,3]", &[MissingDeclaration][..]),
-        ("size:1 position:[1,2,3]", &[InvalidValue]),
-        ("size:[1,2,3] position:bad", &[InvalidValue]),
         (
-            "position:bad position:[1,2,3]",
+            "width:1 height:2 position:[1,2,3]",
+            &[MissingDeclaration][..],
+        ),
+        (
+            "width:1 depth:2 height:bad position:[1,2,3]",
+            &[InvalidValue],
+        ),
+        ("width:1 height:2 depth:3 position:bad", &[InvalidValue]),
+        (
+            "height:1 depth:1 position:bad position:[1,2,3]",
             &[InvalidValue, DuplicateDeclaration, MissingDeclaration],
         ),
     ] {
@@ -159,7 +208,7 @@ fn distinguishes_missing_properties_from_invalid_values() {
 fn class_names_are_case_sensitive_and_instance_names_keep_their_spelling() {
     let unknown = errors("Unknown {}");
     for kind in ["box", "BOX", "bOx"] {
-        let source = format!("{kind} body {{ size:[1,2,3] }}");
+        let source = format!("{kind} body {{ width:1 height:2 depth:3 }}");
         let diagnostics = errors(&source);
         assert_eq!(diagnostics.len(), 1, "{kind}");
         let error = &diagnostics[0];
@@ -170,7 +219,8 @@ fn class_names_are_case_sensitive_and_instance_names_keep_their_spelling() {
         assert_eq!(&source[error.span.into_range()], kind);
     }
 
-    let doc = parse("Box box { size:[1,2,3] } Box Box { size:[3,2,1] }").unwrap();
+    let doc =
+        parse("Box box { width:1 height:2 depth:3 } Box Box { width:3 height:2 depth:1 }").unwrap();
     let scene = analyze(&doc).unwrap();
     assert_eq!(scene.nodes()[0].name.as_deref(), Some("box"));
     assert_eq!(scene.nodes()[1].name.as_deref(), Some("Box"));
@@ -179,7 +229,7 @@ fn class_names_are_case_sensitive_and_instance_names_keep_their_spelling() {
 #[test]
 fn abstract_classes_keep_unknown_block_diagnostics() {
     for name in ["Object", "Spatial", "Primitive", "object3d"] {
-        let source = format!("{name} {{ size: 0 }}");
+        let source = format!("{name} {{ width: 0 }}");
         let diagnostics = errors(&source);
         assert_eq!(diagnostics.len(), 1);
         assert_eq!(diagnostics[0].code, InvalidStructure);
@@ -193,7 +243,8 @@ fn abstract_classes_keep_unknown_block_diagnostics() {
 
 #[test]
 fn reports_names_before_body_errors_and_skips_forbidden_children() {
-    let source = "Box a { bad:0 unknown {size:1} bad:1 Box {} position:no } Box a {size:[1,1,1]}";
+    let source = "Box a { width:1 depth:1 bad:0 unknown {height:1} bad:1 Box {} position:no }
+                  Box a {width:1 height:1 depth:1}";
     let diagnostics = errors(source);
     let codes: Vec<_> = diagnostics.iter().map(|e| e.code).collect();
     assert_eq!(
@@ -219,7 +270,7 @@ fn reports_names_before_body_errors_and_skips_forbidden_children() {
 #[test]
 fn dimensions_must_survive_halving_even_when_representable() {
     let tiny = format!("0.{}1", "0".repeat(44));
-    let source = format!("Box {{ size:[1,1,{tiny}] }}");
+    let source = format!("Box {{ width:1 height:1 depth:{tiny} }}");
     let diagnostics = errors(&source);
     assert_eq!(diagnostics.len(), 1);
     assert_eq!(diagnostics[0].code, InvalidValue);

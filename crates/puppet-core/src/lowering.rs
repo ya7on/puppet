@@ -1,13 +1,13 @@
 //! Bind geometry requirements once, then lower object trees using property slots.
 use crate::{
     Node, Primitive, Scene,
-    classes::{BOX, POSITION, SIZE},
+    classes::{BOX, DEPTH, HEIGHT, POSITION, WIDTH},
     hir::ObjectTree,
     parameter::{ParameterType, Requirement},
     registry::{ClassKind, ClassRegistry, ResolvedClass},
 };
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum BindingError {
     UnsupportedClass(&'static str),
     UnhandledProperty {
@@ -18,7 +18,10 @@ pub(crate) enum BindingError {
 }
 
 enum Plan {
-    Box { position: usize, size: usize },
+    Box {
+        position: usize,
+        dimensions: [usize; 3],
+    },
 }
 
 impl Plan {
@@ -32,29 +35,39 @@ impl Plan {
 
     fn bind_box(class: &ResolvedClass) -> Result<Self, BindingError> {
         let invalid = BindingError::IncompatibleBox(class.name);
-        let Some(position) = class.slot(POSITION.name) else {
-            return Err(invalid);
-        };
-        let Some(size) = class.slot(SIZE.name) else {
-            return Err(invalid);
-        };
-        let dimensions = &class.parameters[size];
+        let position = class.slot(POSITION.name).ok_or(invalid)?;
         if class.allows_children()
             || !matches!(class.parameters[position].kind, ParameterType::Vec3)
-            || !matches!(dimensions.kind, ParameterType::PositiveVec3 { .. })
-            || !matches!(dimensions.requirement, Requirement::Required)
         {
             return Err(invalid);
         }
+        let dimension = |name| {
+            let index = class.slot(name).ok_or(invalid)?;
+            let parameter = &class.parameters[index];
+            if !matches!(parameter.kind, ParameterType::PositiveNumber)
+                || !matches!(parameter.requirement, Requirement::Required)
+            {
+                return Err(invalid);
+            }
+            Ok(index)
+        };
+        let dimensions = [
+            dimension(WIDTH.name)?,
+            dimension(HEIGHT.name)?,
+            dimension(DEPTH.name)?,
+        ];
         for (index, parameter) in class.parameters.iter().enumerate() {
-            if index != position && index != size {
+            if index != position && !dimensions.contains(&index) {
                 return Err(BindingError::UnhandledProperty {
                     class: class.name,
                     property: parameter.name,
                 });
             }
         }
-        Ok(Self::Box { position, size })
+        Ok(Self::Box {
+            position,
+            dimensions,
+        })
     }
 }
 
@@ -104,13 +117,16 @@ impl Lowering {
                 .as_ref()
                 .expect("concrete class")
             {
-                Plan::Box { position, size } => {
+                Plan::Box {
+                    position,
+                    dimensions,
+                } => {
                     debug_assert!(instance.children.is_empty());
                     nodes.push(Node {
                         name: instance.name.map(str::to_owned),
                         position: properties[*position].vec3(),
                         geometry: Primitive::Box {
-                            size: properties[*size].vec3(),
+                            size: dimensions.map(|index| properties[index].number()),
                         },
                     });
                 }

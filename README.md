@@ -35,30 +35,37 @@ cargo run -- bake --open examples/box.puppet -o output/box.glb
 
 ```puppet
 Box base {
-    size: [4, 0.5, 3]
+    width: 4
+    height: 0.5
+    depth: 3
     position: [0, 0.25, 0]
 }
 
 Box tower {
-    size: [1, 2, 1]
+    width: 1
+    height: 2
+    depth: 1
     position: [0, 1.5, 0]
 }
 ```
 
 Use one or more top-level `Box` blocks. Class names are case-sensitive.
-Write `Box` with a capital B and keep `size` and `position` lowercase.
+Write `Box` with a capital B and property names in lowercase.
 Boxes cannot contain other blocks.
 Names are optional and must be unique. Use letters A–Z or a–z, digits and
 underscores. A name cannot start with a digit. A `//` comment ends at the
 next line break, including Unicode line and paragraph separators.
 
-Both properties use `[x, y, z]` in meters, with Y pointing up.
-Each component must fit a finite 32-bit float. Nonzero values must stay nonzero.
+Write properties in any order. Use meters for all lengths and coordinates.
+Y points up. Numbers must fit finite 32-bit floats. Nonzero values must stay
+nonzero, and each dimension must remain positive when halved.
 
 | Property | Meaning | Default |
 | --- | --- | --- |
-| `size` | Width, height and depth. All three must be positive. | Required |
-| `position` | Center of the box | `[0, 0, 0]` |
+| `width` | Positive length along X | Required |
+| `height` | Positive length along Y | Required |
+| `depth` | Positive length along Z | Required |
+| `position` | Center of the box as `[x, y, z]` | `[0, 0, 0]` |
 
 ## Paths
 

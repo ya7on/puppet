@@ -41,7 +41,9 @@ after the last closing brace.
 
 ```puppet
 Box cap {
-    size: [1.5, 0.2, 1.5]
+    width: 1.5
+    height: 0.2
+    depth: 1.5
     position: [0, 2.6, 0]
 }
 ```
@@ -53,8 +55,8 @@ cargo run -- bake tower.puppet -o output/capped.glb
 The cap overhangs the tower by 0.25 m on each side. Its bottom is at
 `2.6 - 0.2 / 2 = 2.5`, exactly level with the top of the tower.
 
-**Try a taller tower.** Change the tower height from 2 to 3. Keep the base
-fixed. What else has to move?
+**Try a taller tower.** Change the tower's `height` from `2` to `3`. Keep the
+base fixed. What else has to move?
 
 <details>
 <summary>Check your coordinates</summary>

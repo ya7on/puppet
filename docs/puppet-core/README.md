@@ -8,19 +8,21 @@
 The [class declarations](../../crates/puppet-core/src/classes.rs) define a
 single inheritance chain. The abstract root `Object` has no properties.
 `Spatial` introduces `position` and `Primitive` inherits it unchanged. Both
-are abstract. The concrete class `Box` adds `size`. Built-in class names use
-PascalCase and lookup is case-sensitive. Only `Box` can appear in source.
-A document requires at least one root box. Instance names are optional and
-must be unique. All built-in child lists are empty.
+are abstract. The concrete class `Box` adds `width`, `height` and `depth`.
+Built-in class names use PascalCase and lookup is case-sensitive. Only `Box`
+can appear in source. A document requires at least one root box. Instance
+names are optional and must be unique. All built-in child lists are empty.
 
 | Parameter | Required | Meaning |
 | --- | --- | --- |
-| `size` | Yes | Three positive dimensions along X, Y and Z in meters |
+| `width` | Yes | Positive length along X in meters |
+| `height` | Yes | Positive length along Y in meters |
+| `depth` | Yes | Positive length along Z in meters |
 | `position` | No | Center in meters, default `[0, 0, 0]` |
 
-Coordinates must fit finite 32-bit floats. A nonzero decimal that rounds to zero
-during parsing or conversion to `f32` produces an invalid value diagnostic.
-Half of each dimension must remain positive.
+Dimensions and coordinates must fit finite 32-bit floats. A nonzero decimal that
+rounds to zero during parsing or conversion to `f32` produces an invalid value
+diagnostic. Half of each dimension must remain positive.
 
 ## Diagnostics
 
@@ -51,16 +53,18 @@ errors in the built-ins and fail registry initialization independently of
 source diagnostics. During the same initialization, [lowering](../../crates/puppet-core/src/lowering.rs)
 binds each concrete class explicitly to a conversion plan. A subclass must
 select a conversion even if its parent already has one. The box plan requires
-a vector position, a required positive size vector and no permitted children.
-It records both property slots and rejects any additional property, including
+a vector position, three positive dimensions and no permitted children.
+It records all four property slots and rejects any additional property, including
 inherited and optional ones. An unsupported class or an incompatible layout
 produces a `BindingError` during initialization.
 
 ## Object tree and lowering
 
 [Parameter declarations](../../crates/puppet-core/src/parameter.rs) pair a type
-with either a required marker or a typed default. Both `Vec3` and
-`PositiveVec3` produce a three-component value. Explicit arguments borrow their
+with either a required marker or a typed default. `Vec3` takes a three-number array
+and produces a vector. `PositiveNumber` takes a single number and checks that
+the dimension remains positive when halved. Defaults must match the declared
+type and satisfy the same constraints. Explicit arguments borrow their
 source spans from the AST. Defaults have no source location. An invalid explicit value
 counts as present, so it never triggers a missing-property diagnostic.
 
@@ -79,8 +83,9 @@ The tree borrows the registry used for validation. Lowering returns
 `RegistryMismatch` if the tree came from another registry, before reading any
 class ID or property slot. This is an internal error independent of source diagnostics.
 
-Lowering reads the plan for each root's class. Only the box plan reads
-`position` and `size` to construct a `Node<Primitive>`. Classes can share a
+Lowering reads the plan for each root's class. The box plan reads
+`position` and assembles `Primitive::Box::size` in `[width, height, depth]`
+order regardless of source or registry order. Classes can share a
 conversion plan while retaining distinct identities in the HIR.
 To add a primitive using existing parameter types, declare and register its
 class, implement lowering and mesh generation for its geometry, and test it.

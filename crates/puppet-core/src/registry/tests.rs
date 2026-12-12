@@ -110,26 +110,36 @@ fn rejects_local_duplicates_and_inherited_redefinitions() {
 
 #[test]
 fn defaults_must_be_finite_and_satisfy_dimension_constraints() {
-    const fn optional(kind: ParameterType, x: f32) -> Parameter {
+    use ParameterType::{PositiveNumber, Vec3};
+    use ParameterValue::{Number, Vec3 as Vector};
+
+    const fn optional(kind: ParameterType, value: ParameterValue) -> Parameter {
         Parameter {
             kind,
-            requirement: Requirement::Optional(ParameterValue::Vec3([x, 1., 1.])),
+            requirement: Requirement::Optional(value),
             ..REQUIRED
         }
     }
-    const POSITIVE: ParameterType = ParameterType::PositiveVec3 {
-        message: "Invalid dimension",
-        help: "Use a positive dimension.",
-        too_small: "Dimension is too small to halve",
-    };
     const INVALID: &[(&str, &[Parameter])] = &[
-        ("NaN", &[optional(ParameterType::Vec3, f32::NAN)]),
-        ("infinite", &[optional(ParameterType::Vec3, f32::INFINITY)]),
-        ("negative", &[optional(POSITIVE, -1.)]),
-        ("zero", &[optional(POSITIVE, 0.)]),
+        ("NaN", &[optional(Vec3, Vector([f32::NAN, 1., 1.]))]),
+        (
+            "infinite",
+            &[optional(Vec3, Vector([1., 1., f32::INFINITY]))],
+        ),
+        ("number for vector", &[optional(Vec3, Number(1.))]),
+        (
+            "vector for number",
+            &[optional(PositiveNumber, Vector([1.; 3]))],
+        ),
+        (
+            "infinite dimension",
+            &[optional(PositiveNumber, Number(f32::INFINITY))],
+        ),
+        ("negative", &[optional(PositiveNumber, Number(-1.))]),
+        ("zero", &[optional(PositiveNumber, Number(0.))]),
         (
             "underflow on halving",
-            &[optional(POSITIVE, f32::from_bits(1))],
+            &[optional(PositiveNumber, Number(f32::from_bits(1)))],
         ),
     ];
     for &(case, parameters) in INVALID {
@@ -141,7 +151,7 @@ fn defaults_must_be_finite_and_satisfy_dimension_constraints() {
         );
     }
     const VALID: Class = Class {
-        parameters: &[optional(POSITIVE, f32::from_bits(2))],
+        parameters: &[optional(PositiveNumber, Number(f32::from_bits(2)))],
         ..BASE
     };
     assert!(ClassRegistry::new(&[VALID]).is_ok());

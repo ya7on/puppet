@@ -32,8 +32,8 @@ Open `examples/cube.puppet` in a text editor. It contains one block.
 ```
 
 The class `Box` selects the shape. The name `cube` identifies the part in your
-viewer. The three numbers give its width, height and depth, so each edge is
-one meter long.
+viewer. The cube has `width`, `height` and `depth` set to `1`, so each edge
+is one meter long.
 
 ```sh
 cargo run -- bake examples/cube.puppet -o output/cube.glb
@@ -49,7 +49,9 @@ Save this as `step.puppet` in the repository root.
 
 ```puppet
 Box step {
-    size: [1, 0.2, 0.4]
+    width: 1
+    height: 0.2
+    depth: 0.4
     position: [0, 0.1, 0]
 }
 ```
@@ -59,7 +61,7 @@ cargo run -- bake step.puppet -o output/step.glb
 ```
 
 The step is 20 cm high. Its center is 10 cm above the ground, so its bottom
-rests exactly on the ground. Change the first number in `size` to `2`, bake
-again and reopen the file. The step doubles in width and stays centered.
+rests exactly on the ground. Change `width` to `2`, bake again and reopen
+the file. The step doubles in width and stays centered.
 
 Next, [place a second box on top of the first](tower.md).

@@ -10,7 +10,7 @@ a class of problems. Read the message and the help line for the specific fix.
 | [`P001`](#p001) | Invalid syntax | Unexpected character, missing delimiter, excessive nesting |
 | [`P002`](#p002) | Duplicate declaration | Repeated name or property |
 | [`P003`](#p003) | Invalid structure | Unknown or abstract class, nested block, unknown property |
-| [`P004`](#p004) | Missing declaration | Empty model or missing size |
+| [`P004`](#p004) | Missing declaration | Empty model or missing dimension |
 | [`P005`](#p005) | Invalid value | Wrong vector length, invalid coordinate or dimension |
 | [`P006`](#p006) | File error | Input, output or path conflict |
 | [`P007`](#p007) | Export error | GLB encoding failure or size limit |
@@ -27,17 +27,17 @@ unfinished statement, or counted more than 32 levels of nesting.
 **Example**
 
 ```text
-Box { size: [1 2, 3] }
+Box { width: 1 height: 2 depth: 3 position: [1 2, 3] }
 ```
 
-The second number follows the first without a comma.
+The first two coordinates in `position` need a comma between them.
 
 **How to fix**
 
 Separate vector components with commas.
 
 ```puppet
-Box { size: [1, 2, 3] }
+Box { width: 1 height: 2 depth: 3 position: [1, 2, 3] }
 ```
 
 For other syntax errors, check the marked character and the text just
@@ -59,8 +59,8 @@ with `first declared here`.
 **Example**
 
 ```text
-Box post { size: [1, 2, 1] }
-Box post { size: [1, 3, 1] }
+Box post { width: 1 height: 2 depth: 1 }
+Box post { width: 1 height: 3 depth: 1 }
 ```
 
 **How to fix**
@@ -68,12 +68,12 @@ Box post { size: [1, 3, 1] }
 Give the boxes distinct names or leave them unnamed.
 
 ```puppet
-Box short_post { size: [1, 2, 1] }
-Box tall_post { size: [1, 3, 1] }
+Box short_post { width: 1 height: 2 depth: 1 }
+Box tall_post { width: 1 height: 3 depth: 1 }
 ```
 
 If the duplicate is a property, keep one value in that box. Different boxes
-can each declare their own `size` and `position`.
+can each declare their own dimensions and `position`.
 
 <a id="P003"></a>
 
@@ -87,8 +87,10 @@ Puppet found an unknown or abstract class, a nested block or an unknown property
 
 ```text
 Box base {
-    size: [4, 1, 4]
-    Box tower { size: [1, 2, 1] }
+    width: 4
+    height: 1
+    depth: 4
+    Box tower { width: 1 height: 2 depth: 1 }
 }
 ```
 
@@ -98,12 +100,12 @@ Move the inner box outside the closing brace. Each [box](box.md) belongs
 at the top level.
 
 ```puppet
-Box base { size: [4, 1, 4] }
-Box tower { size: [1, 2, 1] }
+Box base { width: 4 height: 1 depth: 4 }
+Box tower { width: 1 height: 2 depth: 1 }
 ```
 
 Class and property names are case-sensitive. Write `Box` with a capital B
-and use lowercase for `size` and `position`.
+and use lowercase for `width`, `height`, `depth` and `position`.
 
 Puppet reports [abstract classes](object.md#reading-the-class-tree) as
 unknown block types. For example, to move a box, put `position` inside
@@ -115,24 +117,24 @@ the `Box` block. You don't need a separate `Spatial` block.
 
 **Missing declaration**
 
-The model has no boxes or a box has no `size`. Comments alone leave a
-model empty.
+The model has no boxes or a box is missing a required dimension. Puppet
+reports each missing dimension separately. Comments alone leave a model empty.
 
 **Example**
 
 ```text
-Box shelf { position: [0, 1, 0] }
+Box shelf { width: 3 height: 0.1 position: [0, 1, 0] }
 ```
 
 **How to fix**
 
-Add a `size` to give the shelf a width, height and depth.
+Add `depth` to specify how far the shelf extends along Z.
 
 ```puppet
-Box shelf { size: [3, 0.1, 1] position: [0, 1, 0] }
+Box shelf { width: 3 height: 0.1 depth: 1 position: [0, 1, 0] }
 ```
 
-For an empty model, start with `Box { size: [1, 1, 1] }`. You can omit
+For an empty model, start with `Box { width: 1 height: 1 depth: 1 }`. You can omit
 `position` to center the box at the origin.
 
 <a id="read-a-source-error"></a>
@@ -142,9 +144,9 @@ For an empty model, start with `Box { size: [1, 1, 1] }`. You can omit
 
 **Invalid value**
 
-A vector has the wrong length, a component is not numeric or a number is
-outside the [allowed range](box.md#limits-and-export). Each dimension must
-stay positive when halved.
+Each dimension takes a single positive number and must stay positive when
+halved. The position takes three numbers. All values must fall within the
+[allowed range](box.md#limits-and-export).
 
 **Example**
 
@@ -152,39 +154,43 @@ In `post.puppet`, the height is negative.
 
 ```text
 Box post {
-    size: [1, -2, 1]
+    width: 1
+    height: -2
+    depth: 1
 }
 ```
 
 Puppet reports an invalid value.
 
 ```text
-error[P005]: Box dimensions must be positive
-   ╭─[ post.puppet:2:15 ]
+error[P005]: 'height' must be positive
+   ╭─[ post.puppet:3:13 ]
    │
- 2 │     size: [1, -2, 1]
-   │               ─┬
-   │                ╰── expected a positive number
+ 3 │     height: -2
+   │             ─┬
+   │              ╰── expected a positive number
    │
-   │ Help: Use a positive size and change 'position' to move the box.
+   │ Help: Use a positive length in meters.
    │       https://ya7on.github.io/puppet/errors.html#p005
 ───╯
 ```
 
 **How to fix**
 
-Line 2, column 15 points to the minus sign. To place the post below ground,
+Line 3, column 13 points to the minus sign. To place the post below ground,
 give it a positive height and move its center down by half that height.
 
 ```puppet
 Box post {
-    size: [1, 2, 1]
+    width: 1
+    height: 2
+    depth: 1
     position: [0, -1, 0]
 }
 ```
 
-A two-component size such as `[1, 2]` also produces `P005`. In that case the
-label says `expected 3 components, found 2`. Supply the missing depth.
+A two-component position such as `[1, 2]` also produces `P005`. In that case the
+label says `expected 3 components, found 2`. Supply the missing Z coordinate.
 
 <a id="check-files-and-paths"></a>
 <a id="P006"></a>

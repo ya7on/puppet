@@ -97,10 +97,10 @@ fn syntax_diagnostics_distinguish_stray_characters_and_incomplete_tokens() {
 #[test]
 fn syntax_errors_point_to_the_offending_token_or_eof() {
     for (source, expected) in [
-        ("Box { size: [1 2,3] }", "2"),
-        ("Box { size: }", "}"),
+        ("Box { position: [1 2,3] }", "2"),
+        ("Box { width: }", "}"),
         ("Box first extra {}", "extra"),
-        ("Box { size: [1,2,3]  // missing brace", ""),
+        ("Box { position: [1,2,3]  // missing brace", ""),
     ] {
         let errors = parse(source).unwrap_err();
         let error = &errors[0];
@@ -114,7 +114,11 @@ fn syntax_errors_point_to_the_offending_token_or_eof() {
 
 #[test]
 fn rejects_excessive_nesting_before_recursive_parsing() {
-    let source = format!("Box {{ size: {}0{} }}", "[".repeat(1000), "]".repeat(1000));
+    let source = format!(
+        "Box {{ position: {}0{} }}",
+        "[".repeat(1000),
+        "]".repeat(1000)
+    );
     let error = &parse(&source).unwrap_err()[0];
     assert_eq!(error.code, DiagnosticCode::InvalidSyntax);
     assert_eq!(&source[error.span.into_range()], "[");
@@ -161,7 +165,7 @@ fn batch_preserves_report_order_and_labels_across_utf8_lines() {
         puppet_parser::Diagnostic::new(
             DiagnosticCode::MissingDeclaration,
             doc.blocks[0].kind.span,
-            "Missing size",
+            "Missing width",
         ),
     ];
     let mut expected = Vec::new();
