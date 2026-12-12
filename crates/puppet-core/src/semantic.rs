@@ -8,7 +8,7 @@ use puppet_parser::{
 
 use crate::{
     Node, Primitive, Scene,
-    schema::{BOX, BlockSchema, Parameter, ValueType},
+    schema::{BOX, Parameter, ValueType},
 };
 
 /// Resolve declarations first, then validate each block. No partial scene escapes on error.
@@ -39,11 +39,10 @@ pub fn analyze(document: &Document) -> Result<Scene, Vec<Diagnostic>> {
                 ));
                 return None;
             }
-            let parameters = validate(block, &BOX, &mut errors);
-            let size = *parameters.get("size")?;
+            let BoxParameters { size, position } = validate_box(block, &mut errors)?;
             Some(Node {
                 name: block.name.as_ref().map(|name| name.inner.clone()),
-                position: parameters.get("position").copied().unwrap_or_default(),
+                position,
                 geometry: Primitive::Box { size },
             })
         })
@@ -92,23 +91,25 @@ fn check_unique<'a>(
     }
 }
 
-fn validate(
-    block: &Block,
-    schema: &BlockSchema,
-    errors: &mut Vec<Diagnostic>,
-) -> HashMap<&'static str, [f32; 3]> {
+struct BoxParameters {
+    size: [f32; 3],
+    position: [f32; 3],
+}
+
+fn validate_box(block: &Block, errors: &mut Vec<Diagnostic>) -> Option<BoxParameters> {
     let mut seen = HashMap::new();
-    let mut values = HashMap::new();
+    let mut size = None;
+    let mut position = Some([0.0; 3]);
     for item in &block.body {
         match &item.inner {
             Item::Block(child) => {
-                if !schema.children.contains(&child.kind.inner.as_str()) {
+                if !BOX.children.contains(&child.kind.inner.as_str()) {
                     errors.push(Diagnostic::new(
                         "P0402",
                         child.kind.span,
                         format!(
                             "'{}' cannot contain a '{}' block",
-                            schema.name, child.kind.inner
+                            BOX.name, child.kind.inner
                         ),
                     ));
                 }
@@ -117,37 +118,34 @@ fn validate(
                 if !check_unique(&mut seen, &prop.name, "P0403", "property", errors) {
                     continue;
                 }
-                let Some(parameter) = schema.parameters.iter().find(|p| p.name == prop.name.inner)
-                else {
+                if prop.name.inner == BOX.size.name {
+                    size = vector(&BOX.size, &prop.value, errors);
+                } else if prop.name.inner == BOX.position.name {
+                    position = vector(&BOX.position, &prop.value, errors);
+                } else {
                     errors.push(Diagnostic::new(
                         "P0404",
                         prop.name.span,
-                        format!(
-                            "Unknown property '{}' for '{}'",
-                            prop.name.inner, schema.name
-                        ),
+                        format!("Unknown property '{}' for '{}'", prop.name.inner, BOX.name),
                     ));
-                    continue;
-                };
-                if let Some(vector) = vector(parameter, &prop.value, errors) {
-                    values.insert(parameter.name, vector);
                 }
             }
         }
     }
-    for parameter in schema.parameters {
-        if parameter.required && !seen.contains_key(parameter.name) {
-            errors.push(Diagnostic::new(
-                "P0405",
-                block.kind.span,
-                format!(
-                    "Missing required property '{}' for '{}'",
-                    parameter.name, schema.name
-                ),
-            ));
-        }
+    if !seen.contains_key(BOX.size.name) {
+        errors.push(Diagnostic::new(
+            "P0405",
+            block.kind.span,
+            format!(
+                "Missing required property '{}' for '{}'",
+                BOX.size.name, BOX.name
+            ),
+        ));
     }
-    values
+    Some(BoxParameters {
+        size: size?,
+        position: position?,
+    })
 }
 
 fn vector(
