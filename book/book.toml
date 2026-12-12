@@ -9,4 +9,5 @@ create-missing = false
 
 [output.html]
 site-url = "/puppet/"
+no-section-label = true
 git-repository-url = "https://github.com/ya7on/puppet"

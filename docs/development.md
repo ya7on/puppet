@@ -41,6 +41,14 @@ Edit chapters in [book/src](../book/src/) and list them in
 from [examples](../examples/) directly. Run the example commands when changing
 them. The generated HTML goes to `target/book/`.
 
+Under **Built-in classes**, give each [class](../crates/puppet-core/src/classes.rs)
+its own page and nest it under its direct parent in the summary. State its
+purpose and whether it is abstract or concrete. Link to its parent and
+direct subclasses. List all accepted properties, including inherited ones,
+with their values, units, defaults or required status and defining class.
+Describe child block rules and show a working example using a concrete class.
+See [Box](../book/src/box.md) and [Spatial](../book/src/spatial.md).
+
 The CLI links directly to headings in [the error catalog](../book/src/errors.md).
 Use the code alone as the heading, for example `## P005`. mdBook generates
 `#p005` for that heading. Keep the uppercase alias for readers who enter the

@@ -1,8 +1,8 @@
 # Language syntax
 
 A `.puppet` file is a UTF-8 text file with one or more blocks. Each block
-describes one part of the model. [`Box`](box.md) is the only class you can
-use in a model.
+describes one part of the model. Of the [built-in classes](object.md),
+only [`Box`](box.md) can start a block.
 
 ```puppet
 // Two posts with a gap between them
