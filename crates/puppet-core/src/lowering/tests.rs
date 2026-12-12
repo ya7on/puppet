@@ -134,6 +134,39 @@ fn distinct_class_ids_can_share_box_lowering_with_reordered_properties() {
 }
 
 #[test]
+fn each_root_uses_its_own_class_property_order() {
+    let registry = ClassRegistry::new(&[
+        Class {
+            parent: None,
+            parameters: &[POSITION, SIZE],
+            ..BOX
+        },
+        Class {
+            name: "panel",
+            parent: None,
+            parameters: &[SIZE, POSITION],
+            ..BOX
+        },
+    ])
+    .unwrap();
+    let lowering = Lowering::bind_with(registry, Plan::bind_box).unwrap();
+    let doc = puppet_parser::parse(
+        "box   { size:[1,2,3] position:[0,1,0] }
+         panel { size:[3,2,1] position:[-4,0,5] }",
+    )
+    .unwrap();
+    let tree = crate::semantic::validate(&doc, lowering.registry()).unwrap();
+    let scene = lowering.lower(&tree).unwrap();
+    let [cuboid, panel] = scene.nodes() else {
+        panic!("expected a box followed by a panel");
+    };
+    assert_eq!(cuboid.position, [0., 1., 0.]);
+    assert_eq!(cuboid.geometry, Primitive::Box { size: [1., 2., 3.] });
+    assert_eq!(panel.position, [-4., 0., 5.]);
+    assert_eq!(panel.geometry, Primitive::Box { size: [3., 2., 1.] });
+}
+
+#[test]
 fn descendants_must_choose_a_conversion_and_account_for_all_properties() {
     const DERIVED: Class = Class {
         name: "beveled",

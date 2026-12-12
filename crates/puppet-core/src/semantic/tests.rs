@@ -4,7 +4,7 @@ use crate::{
     registry::{Class, ClassKind},
 };
 use puppet_parser::{
-    DiagnosticCode::{InvalidStructure, InvalidValue, MissingDeclaration},
+    DiagnosticCode::{DuplicateDeclaration, InvalidStructure, InvalidValue, MissingDeclaration},
     parse, parse_source,
     span::SourceId,
 };
@@ -265,6 +265,37 @@ fn document_and_name_help_use_the_registered_concrete_classes() {
         "unknown block, expected one of: container, leaf"
     );
     assert_eq!(diagnostics[1].help, Some("Use a supported block type."));
+}
+
+#[test]
+fn help_includes_other_concrete_classes_when_box_is_registered() {
+    let registry = ClassRegistry::new(&[
+        Class {
+            parent: None,
+            ..crate::classes::BOX
+        },
+        ITEM,
+        LEAF,
+    ])
+    .unwrap();
+    let doc = parse("box a { size:[1,2,3] } leaf a {} typo {}").unwrap();
+    let diagnostics = validate(&doc, &registry).err().expect("invalid source");
+    let [duplicate, unknown] = diagnostics.as_slice() else {
+        panic!("expected a duplicate name and an unknown block, got {diagnostics:?}");
+    };
+    assert_eq!(duplicate.code, DuplicateDeclaration);
+    assert_eq!(duplicate.help, Some("Rename this block or omit its name."));
+    assert_eq!(unknown.code, InvalidStructure);
+    assert_eq!(unknown.label, "unknown block, expected one of: box, leaf");
+    assert_eq!(unknown.help, Some("Use a supported block type."));
+
+    let empty = parse("").unwrap();
+    let errors = validate(&empty, &registry).err().expect("empty document");
+    assert_eq!(errors[0].message, "Expected at least one block");
+    assert_eq!(
+        errors[0].help,
+        Some("Add a top-level block of a supported type.")
+    );
 }
 
 #[test]
