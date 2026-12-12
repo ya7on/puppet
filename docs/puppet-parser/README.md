@@ -30,7 +30,9 @@ including the sign and all digits. A decimal point distinguishes `1.0` from
 
 The lexer reports `P001` on the entire malformed literal when a letter,
 underscore or extra decimal point follows a number, as in `1height`, `10cm`,
-`1e3` or `1.2.3`. Whitespace, comments and delimiters can end numbers.
+`1e3` or `1.2.3`. Exponents remain invalid. The lexer includes the sign and
+digits in the same diagnostic span for forms such as `1e+3` and `1.5E-10`.
+Whitespace, comments and delimiters can end numbers.
 Adjacent punctuation still works in compact forms such as `[1,-2,3]`.
 
 ## Diagnostics

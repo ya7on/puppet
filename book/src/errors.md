@@ -42,8 +42,9 @@ Box { width: 1 height: 2 depth: 3 position: [1, 2, 3] }
 
 If Puppet marks a malformed number, check where it ends. Change
 `1height:2` to `1 height:2`. Convert units and write out powers of ten.
-For example, write `0.1` for `10cm` and `1000` for `1e3`. A number can
-contain at most one decimal point.
+For example, write `0.1` for `10cm`, `1000` for `1e+3` and `0.001` for
+`1e-3`. Puppet highlights the entire invalid number, including the exponent
+sign. A number can contain at most one decimal point.
 
 For other syntax errors, check the marked character and the text just
 before it. Match braces and brackets, put a colon after each property

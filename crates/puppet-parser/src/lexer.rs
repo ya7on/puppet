@@ -24,10 +24,15 @@ impl fmt::Display for Token<'_> {
 }
 
 pub(crate) fn lex(id: SourceId, source: &str) -> Result<Vec<(Token<'_>, Span)>, Vec<Diagnostic>> {
-    // Consume a glued suffix as part of one bad literal and keep lexing.
-    let suffix = any()
-        .filter(|c: &char| c.is_ascii_alphanumeric() || matches!(c, '_' | '.'))
-        .repeated()
+    // Keep an exponent sign inside the rejected suffix, e.g. one error for 1e+3.
+    let suffix = one_of("eE")
+        .then(one_of("+-"))
+        .or_not()
+        .then(
+            any()
+                .filter(|c: &char| c.is_ascii_alphanumeric() || matches!(c, '_' | '.'))
+                .repeated(),
+        )
         .to_slice();
     let number = just::<_, _, extra::Err<Rich<'_, char, Span>>>('-')
         .or_not()

@@ -224,15 +224,16 @@ fn malformed_numbers_have_independent_literal_spans() {
             "position:[10cm,1e3,12abc,1.2.3]",
             &["10cm", "1e3", "12abc", "1.2.3"],
         ),
+        ("position:[1e-3,1e+3,1.5E-10]", &["1e-3", "1e+3", "1.5E-10"]),
         ("width:-2.0_name height:3..4", &["-2.0_name", "3..4"]),
     ] {
         let source = format!("// 📦\nBox{{{body}}}");
         let errors = parse_source(SourceId(12), &source).unwrap_err();
-        assert_eq!(errors.len(), literals.len());
+        assert_eq!(errors.len(), literals.len(), "{body}: {errors:?}");
         for (error, literal) in errors.iter().zip(literals) {
             assert_eq!(error.code, DiagnosticCode::InvalidSyntax);
             assert!(error.message.contains("Malformed numeric literal"));
-            assert!(error.message.contains(literal));
+            assert!(error.message.contains(literal), "{literal}: {error:?}");
             assert_eq!(error.span.context, SourceId(12));
             assert_eq!(&source[error.span.into_range()], *literal);
             assert!(error.help.unwrap().contains("whitespace"));

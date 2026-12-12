@@ -186,25 +186,53 @@ fn rejects_incompatible_or_unsatisfiable_constraints_without_defaults() {
             ..REQUIRED
         }
     }
-    const INVALID: &[&[Parameter]] = &[
-        &[constrained(Type::Vec3, &[Positive])],
-        &[constrained(Type::Vec3, &[Minimum(Vec3([0.; 3]))])],
-        &[constrained(Type::Int, &[Minimum(Float(1.))])],
-        &[constrained(Type::Float, &[Maximum(Int(1))])],
-        &[constrained(Type::Int, &[BoxHalfExtent])],
-        &[constrained(Type::Float, &[Minimum(Float(f32::NAN))])],
-        &[constrained(Type::Float, &[Maximum(Float(f32::INFINITY))])],
-        &[constrained(Type::Float, &[Maximum(Float(0.)), Positive])],
-        &[constrained(Type::Int, &[Minimum(Int(4)), Maximum(Int(3))])],
-        &[constrained(
-            Type::Float,
-            &[BoxHalfExtent, Maximum(Float(f32::from_bits(1)))],
-        )],
+    const INVALID: &[(&str, &[Parameter])] = &[
+        ("positive vector", &[constrained(Type::Vec3, &[Positive])]),
+        (
+            "vector minimum",
+            &[constrained(Type::Vec3, &[Minimum(Vec3([0.; 3]))])],
+        ),
+        (
+            "Float minimum for Int",
+            &[constrained(Type::Int, &[Minimum(Float(1.))])],
+        ),
+        (
+            "Int maximum for Float",
+            &[constrained(Type::Float, &[Maximum(Int(1))])],
+        ),
+        (
+            "integer half-extent",
+            &[constrained(Type::Int, &[BoxHalfExtent])],
+        ),
+        (
+            "NaN minimum",
+            &[constrained(Type::Float, &[Minimum(Float(f32::NAN))])],
+        ),
+        (
+            "infinite maximum",
+            &[constrained(Type::Float, &[Maximum(Float(f32::INFINITY))])],
+        ),
+        (
+            "positive with zero maximum",
+            &[constrained(Type::Float, &[Maximum(Float(0.)), Positive])],
+        ),
+        (
+            "minimum exceeds maximum",
+            &[constrained(Type::Int, &[Minimum(Int(4)), Maximum(Int(3))])],
+        ),
+        (
+            "maximum rounds to zero when halved",
+            &[constrained(
+                Type::Float,
+                &[BoxHalfExtent, Maximum(Float(f32::from_bits(1)))],
+            )],
+        ),
     ];
-    for &parameters in INVALID {
+    for &(case, parameters) in INVALID {
         assert_eq!(
             ClassRegistry::new(&[DERIVED, Class { parameters, ..BASE }]).err(),
-            Some(RegistryError::InvalidConstraints("Base", "offset"))
+            Some(RegistryError::InvalidConstraints("Base", "offset")),
+            "invalid constraints: {case}"
         );
     }
     const SINGLETON: Class = Class {

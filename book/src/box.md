@@ -62,7 +62,13 @@ The smallest positive value is about 1.4 × 10⁻⁴⁵. Puppet reports
 to zero. You can write an exact zero as `0`, `0.0` or `-0.0` in a position.
 
 Each box face sits half a dimension from the center. That half-length must
-stay positive after rounding so opposite faces remain distinct.
+stay positive after rounding so opposite faces remain distinct. The smallest
+usable stored dimension is about 2.8 × 10⁻⁴⁵ meters.
+
+Older versions rounded numbers twice. For a dimension just below the
+rounding boundary of about 2.1 × 10⁻⁴⁵ meters, that could allow a box
+that now produces `P005`. If this happens, increase the dimension or
+rescale the model.
 
 Each box becomes a separate top-level node in the GLB file, in source order.
 It keeps its name, if supplied, and its position. Overlapping boxes stay

@@ -371,3 +371,32 @@ fn distinguishes_underflow_from_a_nonzero_subnormal_at_the_rounding_boundary() {
     assert!(diagnostics[0].message.contains("underflow"));
     assert_eq!(&source[diagnostics[0].span.into_range()], below);
 }
+
+#[test]
+fn box_width_must_survive_halving_after_a_single_rounding() {
+    // The midpoint between the two smallest positive f32 values is 3 × 2^-150.
+    // Rounding through f64 would move the lower literal onto the midpoint.
+    let prefix = format!("0.{}2101947696487225", "0".repeat(44));
+    let below = format!("{prefix}6");
+    let above = format!("{prefix}7");
+    let midpoint = format!("{:.150}", f64::from(f32::from_bits(3)) * 0.5);
+    let source = format!("Box {{width:{below} height:1 depth:1}}");
+    let diagnostics = errors(&source);
+    assert_eq!(diagnostics.len(), 1);
+    let error = &diagnostics[0];
+    assert_eq!(error.code, InvalidValue);
+    assert_eq!(&source[error.span.into_range()], below);
+    assert!(error.label.contains("half"), "{error:?}");
+
+    for width in [midpoint, above] {
+        let source = format!("Box {{width:{width} height:1 depth:1}}");
+        let scene = analyze(&parse(&source).unwrap()).unwrap();
+        assert_eq!(
+            scene.nodes()[0].geometry,
+            Primitive::Box {
+                size: [f32::from_bits(2), 1., 1.]
+            },
+            "{width}"
+        );
+    }
+}

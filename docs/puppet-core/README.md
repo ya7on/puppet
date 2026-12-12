@@ -47,6 +47,14 @@ type. All constraints must hold. The first violation explains the failure.
 The Float-only `BoxHalfExtent` rule checks that multiplying by 0.5 still
 gives a positive length before mesh construction.
 
+**Compatibility at the Box size limit.** The smallest usable stored dimension
+is 2 × 2⁻¹⁴⁹. An input exactly at the midpoint 3 × 2⁻¹⁵⁰ rounds up to that
+value by the ties-to-even rule. A decimal just below the midpoint can round
+to the midpoint in `f64`, then up in `f32`. Earlier builds accepted such
+dimensions. Direct conversion rounds them down to 2⁻¹⁴⁹, whose half rounds
+to zero, so validation reports `P005`. This also explains why the same input
+remains valid as a position component.
+
 A required parameter must be supplied. An omitted optional parameter has no
 value. A defaulted parameter uses its declared value on omission. Defaults
 already have a runtime type and must match it exactly, contain only finite
