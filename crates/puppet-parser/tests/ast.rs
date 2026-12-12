@@ -13,6 +13,27 @@ fn accepts_empty_documents() {
 }
 
 #[test]
+fn comments_end_at_every_line_break_recognized_by_diagnostics() {
+    for end in [
+        "\n", "\r", "\r\n", "\x0b", "\x0c", "\u{85}", "\u{2028}", "\u{2029}",
+    ] {
+        let source = format!("box a {{}} // ignored\u{2003}text{end}box b {{}}");
+        let doc = parse(&source).unwrap();
+        assert_eq!(doc.blocks.len(), 2, "line break {end:?}");
+        let name = doc.blocks[1].name.as_ref().unwrap();
+        assert_eq!(name.inner, "b");
+        assert_eq!(&source[name.span.into_range()], "b");
+
+        let invalid = format!("// comment{end}@");
+        let errors = parse(&invalid).unwrap_err();
+        let mut output = Vec::new();
+        write_error(&mut output, "lines.puppet", &invalid, &errors[0]).unwrap();
+        let report = String::from_utf8(output).unwrap();
+        assert!(report.contains("lines.puppet:2:1"), "{end:?} {report}");
+    }
+}
+
+#[test]
 fn preserves_order_nesting_and_byte_spans_without_knowing_the_schema() {
     let source = "// \u{1f4e6}\nmodel body { x: [2, -3.25, 0,] part { a: ref_name } x: 4 }\nbox {}";
     let doc = parse_source(SourceId(7), source).unwrap();

@@ -36,7 +36,13 @@ pub(crate) fn lex(id: SourceId, source: &str) -> Result<Vec<(Token<'_>, Span)>, 
         one_of("{}[]:,").map(Token::Punct),
     ));
 
-    let comment = just("//").then(none_of("\r\n").repeated()).ignored();
+    let comment = just("//")
+        .then(
+            any()
+                .filter(|c: &char| !text::Char::is_newline(c))
+                .repeated(),
+        )
+        .ignored();
     let trivia = choice((
         any().filter(|c: &char| c.is_whitespace()).ignored(),
         comment,

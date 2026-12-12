@@ -41,7 +41,8 @@ box tower {
 
 Use one or more top-level `box` blocks. Boxes cannot contain other blocks.
 Names are optional and must be unique. Use letters A–Z or a–z, digits and
-underscores. A name cannot start with a digit. Use `//` for line comments.
+underscores. A name cannot start with a digit. A `//` comment ends at the
+next line break, including Unicode line and paragraph separators.
 
 Both properties use `[x, y, z]` in meters, with Y pointing up.
 Each component must fit a finite 32-bit float. Nonzero values must stay nonzero.
