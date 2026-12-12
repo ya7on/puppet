@@ -14,7 +14,8 @@ Names are optional and must be unique. Boxes cannot contain child blocks.
 | `size` | Yes | Three positive dimensions along X, Y and Z in meters |
 | `position` | No | Center in meters, default `[0, 0, 0]` |
 
-Coordinates must fit finite 32-bit floats. Half of each dimension must remain
+Coordinates must fit finite 32-bit floats. A nonzero decimal that rounds to zero
+during parsing or conversion to `f32` produces `P0408`. Half of each dimension must remain
 positive. Duplicate declarations reference the first occurrence. Name errors
 use code `P0300`. Schema and value errors use `P0400` through `P0409`.
 

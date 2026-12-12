@@ -20,6 +20,8 @@ The [AST](../../crates/puppet-parser/src/ast.rs) keeps blocks, properties and ar
 elements in source order, including duplicates. Names, values and individual array
 elements carry half-open UTF-8 byte spans. Parsing accepts unknown block names,
 nested blocks and empty documents. The semantic stage decides which are valid.
+The AST distinguishes a nonzero decimal that rounds to zero at `f64` precision
+(`Value::NumberUnderflow`) from an exact zero (`Value::Number(0.0)`).
 
 ## Diagnostics
 

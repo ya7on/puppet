@@ -44,6 +44,7 @@ Names are optional and must be unique. Use letters A–Z or a–z, digits and
 underscores. A name cannot start with a digit. Use `//` for line comments.
 
 Both properties use `[x, y, z]` in meters, with Y pointing up.
+Each component must fit a finite 32-bit float. Nonzero values must stay nonzero.
 
 | Property | Meaning | Default |
 | --- | --- | --- |
