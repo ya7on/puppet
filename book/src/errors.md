@@ -9,7 +9,7 @@ a class of problems. Read the message and the help line for the specific fix.
 | --- | --- | --- |
 | [`P001`](#p001) | Invalid syntax | Unexpected character, missing delimiter, excessive nesting |
 | [`P002`](#p002) | Duplicate declaration | Repeated name or property |
-| [`P003`](#p003) | Invalid structure | Unknown or nested block, unknown property |
+| [`P003`](#p003) | Invalid structure | Unknown or abstract class, nested block, unknown property |
 | [`P004`](#p004) | Missing declaration | Empty model or missing size |
 | [`P005`](#p005) | Invalid value | Wrong vector length, invalid coordinate or dimension |
 | [`P006`](#p006) | File error | Input, output or path conflict |
@@ -81,7 +81,7 @@ can each declare their own `size` and `position`.
 
 **Invalid structure**
 
-Puppet found an unknown block, a nested block or an unknown property.
+Puppet found an unknown or abstract class, a nested block or an unknown property.
 
 **Example**
 
@@ -104,6 +104,10 @@ Box tower { size: [1, 2, 1] }
 
 Class and property names are case-sensitive. Write `Box` with a capital B
 and use lowercase for `size` and `position`.
+
+Puppet reports [abstract classes](object.md#reading-the-class-tree) as
+unknown block types. For example, to move a box, put `position` inside
+the `Box` block. You don't need a separate `Spatial` block.
 
 <a id="P004"></a>
 

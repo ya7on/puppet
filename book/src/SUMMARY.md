@@ -8,6 +8,12 @@
 # Reference
 
 - [Language syntax](syntax.md)
-- [The Box block](box.md)
 - [The bake command](bake.md)
 - [Troubleshooting](errors.md)
+
+# Built-in classes
+
+- [Object](object.md)
+    - [Spatial](spatial.md)
+        - [Primitive](primitive.md)
+            - [Box](box.md)

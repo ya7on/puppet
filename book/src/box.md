@@ -1,7 +1,21 @@
-# The Box block
+# Box
+
+**Concrete class** · Extends [`Primitive`](primitive.md)
 
 A `Box` is a solid rectangular shape with edges parallel to the coordinate
 axes. Use one block per part. For a cube, give all three axes the same size.
+
+## Properties
+
+| Property | Value in meters | Default | Defined by |
+| --- | --- | --- | --- |
+| [`size`](#size) | `[width, height, depth]` | Required | `Box` |
+| [`position`](#position) | `[x, y, z]` | `[0, 0, 0]` | [`Spatial`](spatial.md#position) |
+
+Write each `Box` at the top level. The optional [name](syntax.md#names)
+goes between `Box` and `{`. Boxes cannot contain child blocks.
+
+## Example
 
 ```puppet
 Box shelf {
@@ -10,25 +24,19 @@ Box shelf {
 }
 ```
 
-The optional [name](syntax.md#names) goes between `Box` and `{`. Inside
-the braces you can set two properties. Boxes cannot contain child blocks.
-
-| Property | Components in meters | Default | Constraints |
-| --- | --- | --- | --- |
-| [`size`](#size) | `[width, height, depth]` | Required | All three numbers must be positive. |
-| [`position`](#position) | `[x, y, z]` | `[0, 0, 0]` | Negative, zero and positive coordinates are allowed. |
-
 ## size
 
-Each number gives the full length along one axis. X controls width, Y
-controls height and Z controls depth. The shelf above is 1.2 m wide, 4 cm
+Supply [three positive numbers](syntax.md#numbers-and-vectors). Each gives
+the full length along one axis. X controls width, Y controls height and Z
+controls depth. The shelf above is 1.2 m wide, 4 cm
 thick and 30 cm deep. Doubling its thickness adds 2 cm above and 2 cm below
 its center.
 
 ## position
 
-The vector locates the **center** in the same coordinate system for every
-box. Y points up. For each axis, subtract half the size to find one face
+The [position inherited from `Spatial`](spatial.md#position) locates the
+**center** of the box. Y points up. Negative, zero and positive coordinates
+are allowed. For each axis, subtract half the size to find one face
 and add half to find the opposite face.
 
 | Shelf axis | Center | Half of size | Extent in meters |
