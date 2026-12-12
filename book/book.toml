@@ -11,5 +11,3 @@ create-missing = false
 site-url = "/puppet/"
 no-section-label = true
 git-repository-url = "https://github.com/ya7on/puppet"
-additional-css = ["theme/reference.css"]
-additional-js = ["theme/puppet.js"]

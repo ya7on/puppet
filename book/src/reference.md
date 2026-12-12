@@ -19,12 +19,16 @@ touches Y = 0. The name `jade` [refers to the material](names.md#references) bel
 
 ## Built-in classes
 
-- [![](shapes/box.svg)Box](box.md)
-- [![](shapes/plane.svg)Plane](plane.md)
-- [![](shapes/cylinder.svg)Cylinder](cylinder.md)
-- [![](shapes/sphere.svg)Sphere](sphere.md)
-- [![](shapes/capsule.svg)Capsule](capsule.md)
-- [![](shapes/material.svg)Material](material.md)
+A model needs at least one shape. Materials are optional.
+
+| Class | Use for | Required properties |
+| --- | --- | --- |
+| [Box](box.md) | A solid block or cube | [`width`](box.md#width), [`height`](box.md#height), [`depth`](box.md#depth) |
+| [Plane](plane.md) | A one-sided surface without thickness | [`width`](plane.md#width), [`depth`](plane.md#depth) |
+| [Cylinder](cylinder.md) | A column, cone or prism | [`radius_top`](cylinder.md#radius_top), [`radius_bottom`](cylinder.md#radius_bottom), [`height`](cylinder.md#height) |
+| [Sphere](sphere.md) | A ball | [`radius`](sphere.md#radius) |
+| [Capsule](capsule.md) | A cylinder with rounded ends | [`radius`](capsule.md#radius), [`height`](capsule.md#height) |
+| [Material](material.md) | A shared surface color | None |
 
 [Browse all properties](properties.md) · [Read the class tree](object.md#reading-the-class-tree)
 
