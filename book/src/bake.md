@@ -38,9 +38,13 @@ In a POSIX shell you can supply both paths for a single invocation.
 PUPPET_INPUT=examples/cube.puppet PUPPET_OUTPUT=output/cube.glb cargo run -- bake
 ```
 
-Puppet creates missing output directories. A successful bake **replaces an
-existing output file**. Puppet refuses to overwrite the source itself.
-If the bake fails, any previous output remains in place.
+Puppet creates missing output directories before checking whether the output
+path points to the source. For example, if the input is `input.puppet` and
+the output is `new/../input.puppet`, Puppet exits with code `1` and leaves
+the source unchanged. The `new` directory may remain on disk.
+
+A successful bake **replaces an existing output file**. If the bake fails,
+any previous output remains in place.
 
 ## Open the model after baking
 
