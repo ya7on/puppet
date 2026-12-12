@@ -66,9 +66,13 @@ wrong application, set your preferred glTF viewer as the default for `.glb` file
 
 | Exit code | Meaning |
 | --- | --- |
-| `0` | Success. A bake prints the output path to standard output. |
+| `0` | Success. Puppet saved the model and tried to print its path to standard output. |
 | `1` | A [source, file or export error](errors.md) prevented the bake. |
 | `2` | Invalid or missing command-line arguments. |
+
+If the receiving program closes its pipe early, Puppet finishes silently.
+Other errors printing the path produce a warning. In either case the saved
+model, the success status and any `--open` request are preserved.
 
 Errors go to standard error. For command help or the installed version, run
 one of the following commands.

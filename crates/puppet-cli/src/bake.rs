@@ -1,5 +1,6 @@
 use std::{
-    fs, io,
+    fs,
+    io::{self, Write},
     path::{Path, PathBuf, absolute},
     process::ExitCode,
 };
@@ -28,7 +29,15 @@ pub fn run(
     save(&scene.into_meshes(), input, output).map_err(|error| {
         io::Error::other(format!("Cannot write '{}': {error}", output.display()))
     })?;
-    println!("{}", output.display());
+    // The model is already published. A downstream reader may have exited early.
+    if let Err(error) = writeln!(io::stdout().lock(), "{}", output.display())
+        && error.kind() != io::ErrorKind::BrokenPipe
+    {
+        let _ = writeln!(
+            io::stderr().lock(),
+            "warning: Could not print the output path: {error}"
+        );
+    }
     if let Some(open) = open
         && let Err(error) = absolute(output).and_then(open)
     {
