@@ -2,6 +2,7 @@ mod bake;
 mod error;
 
 use std::{
+    fmt::Display,
     fs,
     io::{self, Write},
     path::{Path, PathBuf},
@@ -68,7 +69,7 @@ fn run(command: Command) -> Result<(), ExitCode> {
     match command {
         Command::Check { input } => {
             compile(&input)?;
-            let _ = writeln!(io::stdout().lock(), "OK");
+            print_success("check result", "OK");
             Ok(())
         }
         Command::Bake {
@@ -96,6 +97,17 @@ fn compile(input: &Path) -> Result<Scene, ExitCode> {
             );
             ExitCode::FAILURE
         })
+}
+
+fn print_success(description: &str, value: impl Display) {
+    if let Err(error) = writeln!(io::stdout().lock(), "{value}")
+        && error.kind() != io::ErrorKind::BrokenPipe
+    {
+        let _ = writeln!(
+            io::stderr().lock(),
+            "warning: Could not print the {description}: {error}"
+        );
+    }
 }
 
 fn report(error: CliError<'_>) -> ExitCode {

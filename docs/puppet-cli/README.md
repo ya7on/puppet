@@ -38,8 +38,8 @@ directory creation. If the paths match, the command exits with code `1`.
 Otherwise, it writes a temporary file in the destination directory and
 replaces the destination only after a successful export.
 
-After saving, the CLI writes the path to stdout. It ignores a broken pipe and
-warns on other stdout errors. With `--open`, it then calls `open::that_detached`
+After saving, the CLI writes the path to stdout.
+With `--open`, it then calls `open::that_detached`
 even if printing failed. The operating system chooses the application. A launch error produces
 a warning on stderr and leaves the successful exit code unchanged.
 
@@ -50,6 +50,10 @@ a warning on stderr and leaves the successful exit code unchanged.
 | `2` | Invalid command-line arguments. |
 
 ## Diagnostics
+
+Both commands call `print_success` to write their result to stdout. It
+ignores a broken pipe and warns on stderr for other write errors. Neither
+case changes the successful exit status.
 
 [`CliError`](../../crates/puppet-cli/src/error.rs) maps file failures,
 including writer failures during export, to `P006`. Encoding and size

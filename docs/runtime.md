@@ -55,12 +55,14 @@
    The exporter serializes the document, checks the padded GLB size, and
    writes both chunks to the temporary file.
 6. The CLI renames the temporary file to the requested output path and tries
-   to print that path. A broken pipe is ignored. Other stdout failures produce
-   a warning. Neither interrupts the successful bake.
+   to print that path.
 7. With `--open`, the CLI passes the absolute output path to the system's default
    application without waiting for the viewer to close.
 
 ## Failure behavior
+
+When printing a successful result, both `check` and `bake` ignore a broken
+pipe and warn on stderr for other stdout errors. The exit code stays at `0`.
 
 Invalid arguments stop processing before file access. Lexical and syntax errors
 stop processing before semantic analysis. The semantic stage collects independent

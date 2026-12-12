@@ -57,6 +57,57 @@ fn uses_input_from_environment_and_preserves_existing_model() {
 }
 
 #[test]
+fn closed_stdout_pipe_keeps_a_successful_check_silent() {
+    let tmp = tempdir().unwrap();
+    fs::write(
+        tmp.path().join("input.puppet"),
+        include_str!("../../../examples/cube.puppet"),
+    )
+    .unwrap();
+    let (reader, writer) = std::io::pipe().unwrap();
+    drop(reader);
+
+    let output = check(tmp.path())
+        .arg("input.puppet")
+        .stdout(writer)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    assert!(output.stderr.is_empty(), "{output:?}");
+}
+
+#[cfg(unix)]
+#[test]
+fn both_commands_warn_on_other_stdout_errors_and_keep_success() {
+    use std::os::{fd::OwnedFd, unix::net::UnixDatagram};
+
+    let tmp = tempdir().unwrap();
+    fs::write(
+        tmp.path().join("input.puppet"),
+        include_str!("../../../examples/cube.puppet"),
+    )
+    .unwrap();
+    for (command, description) in [("check", "check result"), ("bake", "output path")] {
+        // A datagram socket with no destination rejects writes without a broken pipe.
+        let stdout = OwnedFd::from(UnixDatagram::unbound().unwrap());
+        let output = Command::new(env!("CARGO_BIN_EXE_puppet"))
+            .current_dir(tmp.path())
+            .args([command, "input.puppet"])
+            .env_remove("PUPPET_INPUT")
+            .env_remove("PUPPET_OUTPUT")
+            .stdout(stdout)
+            .output()
+            .unwrap();
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(output.status.success(), "{command}: {output:?}");
+        assert!(
+            stderr.starts_with(&format!("warning: Could not print the {description}: ")),
+            "{command}: {stderr}"
+        );
+    }
+}
+
+#[test]
 fn reports_the_same_input_errors_as_bake() {
     let tmp = tempdir().unwrap();
     let dir = tmp.path();
@@ -80,11 +131,16 @@ fn reports_the_same_input_errors_as_bake() {
             .output()
             .unwrap();
 
-        assert_eq!(output.status.code(), Some(1));
-        assert!(output.stdout.is_empty());
-        assert!(String::from_utf8_lossy(&output.stderr).contains(&format!("error[{code}]")));
-        assert_eq!(output.stderr, bake.stderr);
-        assert!(!dir.join("input.glb").exists());
+        let case = format!("{code} for {source:?}");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.code(), Some(1), "{case}: {stderr}");
+        assert!(output.stdout.is_empty(), "{case}: {output:?}");
+        assert!(
+            stderr.contains(&format!("error[{code}]")),
+            "{case}: {stderr}"
+        );
+        assert_eq!(output.stderr, bake.stderr, "{case}");
+        assert!(!dir.join("input.glb").exists(), "{case}");
     }
 }
 
@@ -99,7 +155,10 @@ fn requires_one_input_and_rejects_bake_options() {
     ] {
         let output = check(tmp.path()).args(args).output().unwrap();
         assert_eq!(output.status.code(), Some(2), "{args:?}");
-        assert!(output.stdout.is_empty());
-        assert!(String::from_utf8_lossy(&output.stderr).contains("Usage:"));
+        assert!(output.stdout.is_empty(), "{args:?}: {output:?}");
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains("Usage:"),
+            "{args:?}: {output:?}"
+        );
     }
 }

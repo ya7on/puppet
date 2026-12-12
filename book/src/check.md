@@ -22,6 +22,10 @@ when you omit the argument. An explicit path takes precedence.
 | `1` | Puppet could not read the file or found [source errors](errors.md). |
 | `2` | The input path is missing or the arguments are invalid. |
 
+If the receiving program closes its pipe early, Puppet finishes silently.
+Other errors printing `OK` produce a warning on standard error. In both
+cases the check still exits with code `0`.
+
 On failure, read the messages on standard error. Standard output stays empty.
 You get the same checks for syntax, properties, material references and shape
 dimensions as with [`bake`](bake.md). Only `bake` checks the output path,

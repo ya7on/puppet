@@ -8,7 +8,7 @@ use puppet_core::Scene;
 use puppet_gltf::ExportError;
 use tempfile::NamedTempFile;
 
-use crate::error::CliError;
+use crate::{error::CliError, print_success};
 
 pub fn run<'a>(
     scene: Scene,
@@ -18,15 +18,7 @@ pub fn run<'a>(
 ) -> Result<(), CliError<'a>> {
     let meshes = scene.into_meshes();
     save(input, output, |file| puppet_gltf::write_glb(&meshes, file))?;
-    // The model is already published. A downstream reader may have exited early.
-    if let Err(error) = writeln!(io::stdout().lock(), "{}", output.display())
-        && error.kind() != io::ErrorKind::BrokenPipe
-    {
-        let _ = writeln!(
-            io::stderr().lock(),
-            "warning: Could not print the output path: {error}"
-        );
-    }
+    print_success("output path", output.display());
     if let Some(open) = open
         && let Err(error) = absolute(output).and_then(open)
     {
