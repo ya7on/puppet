@@ -16,7 +16,7 @@ See the [UV layout](uv.md#cylinder) for placing an image on this shape.
 | `height` | [Float](types.md) | Positive length along Y in meters | Required | `Cylinder` |
 | [`segments`](#shape) | [Int](types.md) | Number of sides, 3 through 256 | `32` | `Cylinder` |
 {{#include spatial-properties.md}}
-| `material` | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | None | [`Primitive`](primitive.md#properties) |
+| `material` | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | Shared [default material](material.md#properties) | [`Primitive`](primitive.md#properties) |
 
 Write each `Cylinder` at the top level. The optional [name](syntax.md#names)
 goes between `Cylinder` and `{`. Cylinders cannot contain child blocks.

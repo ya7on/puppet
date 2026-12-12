@@ -13,7 +13,7 @@ See the [UV layout](uv.md#sphere-and-capsule) for placing an image on this shape
 | `radius` | [Float](types.md) | Positive radius in meters | Required | `Sphere` |
 | `segments` | [Int](types.md) | Segments around the circumference, 3 through 256 | `32` | `Sphere` |
 {{#include spatial-properties.md}}
-| `material` | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | None | [`Primitive`](primitive.md#properties) |
+| `material` | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | Shared [default material](material.md#properties) | [`Primitive`](primitive.md#properties) |
 
 Write `Sphere` at the top level with an optional [name](syntax.md#names).
 Child blocks are forbidden.

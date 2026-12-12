@@ -13,7 +13,7 @@ The [class declarations](../../crates/puppet-core/src/classes.rs) define a
 single-inheritance hierarchy. The abstract root `Object` has no properties.
 `Spatial` introduces position, rotation and scale. `Primitive` adds `material`. Both
 are abstract. The concrete classes `Box`, `Plane`, `Cylinder`, `Sphere` and `Capsule` extend `Primitive`.
-`Material` extends `Object` directly and defines `albedo_color`.
+`Material` extends `Object` directly and defines `albedo_color`, `metallic` and `roughness`.
 Built-in class names use PascalCase and lookup is case-sensitive. A document
 requires at least one top-level concrete primitive. Instance names are
 optional and must be unique across classes. All built-in child lists are empty.
@@ -31,6 +31,8 @@ optional and must be unique across classes. All built-in child lists are empty.
 | `scale_x`, `scale_y`, `scale_z` | Float | Default `1` per axis | Positive local scale factors |
 | `material` | `Ref<Material>` | Optional | Surface shared by primitives |
 | `albedo_color` | Color | Default `#FFFFFF` | Opaque sRGB color |
+| `metallic` | Float | Default `0` | Nonmetal to metal, 0 through 1 |
+| `roughness` | Float | Default `1` | Smooth to rough, 0 through 1 |
 
 ## Parameter types and constraints
 
@@ -124,7 +126,8 @@ Each plan checks the geometry roles of
 its own slots. The cylinder plan tests the allowed intervals for radii and
 segment counts at their boundaries, so equivalent constraints bind regardless
 of declaration order. All shapes bind the inherited material reference.
-The material plan binds the color slot. Binding records the
+The material plan binds the color and both factor slots by name, checking
+their types, defaults and constraints. Binding records the
 property slots and rejects additional properties, including inherited and
 optional ones. An unsupported class or an incompatible layout
 produces a `BindingError` during initialization.
@@ -201,9 +204,11 @@ segment count as `u32`. `Primitive::Sphere` and `Primitive::Capsule` store
 one radius and the segment count. Only the capsule also stores a height.
 Classes can share a
 conversion plan while retaining distinct identities in the HIR.
-A referenced material receives one scene-local `MaterialId` on first use.
-Use `scene.materials()[id.index()]` to look it up. Unused and anonymous
-materials never create nodes or entries in this table.
+Every node has a scene-local `MaterialId`. Use `scene.materials()[node.material.index()]`
+to look up its material. Each referenced declaration receives a distinct ID
+on first use. Unused and anonymous declarations stay out of the table.
+Nodes without a reference share one unnamed `Material::DEFAULT`, allocated
+on first use. Its values also define the property defaults in the registry.
 
 To add a primitive using existing parameter types, declare and register its
 class, implement lowering and mesh generation for its geometry, and test it.

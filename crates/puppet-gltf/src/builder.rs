@@ -58,10 +58,7 @@ impl GltfBuilder {
         node: &Node<Mesh>,
         materials: &[Index<json::Material>],
     ) -> Index<json::Node> {
-        let mesh = self.mesh(
-            &node.geometry,
-            node.material.map(|id| materials[id.index()]),
-        );
+        let mesh = self.mesh(&node.geometry, materials[node.material.index()]);
         self.root.push(json::Node {
             name: node.name.clone(),
             translation: Some(node.transform.position),
@@ -72,7 +69,7 @@ impl GltfBuilder {
         })
     }
 
-    fn mesh(&mut self, mesh: &Mesh, material: Option<Index<json::Material>>) -> Index<json::Mesh> {
+    fn mesh(&mut self, mesh: &Mesh, material: Index<json::Material>) -> Index<json::Mesh> {
         let positions = self.positions(&mesh.positions);
         let normals = self.normals(&mesh.normals);
         let uvs = self.uvs(&mesh.uvs);
@@ -86,7 +83,7 @@ impl GltfBuilder {
             .into(),
             indices: Some(indices),
             mode: Valid(Mode::Triangles),
-            material,
+            material: Some(material),
             targets: None,
             extensions: None,
             extras: Default::default(),

@@ -2,7 +2,7 @@
 
 A `.puppet` file is UTF-8 text. Write one top-level [primitive](primitive.md)
 block per part and optional [`Material`](material.md) blocks
-for colors. This model places two posts
+for surface properties. This model places two posts
 one meter to either side of the origin. Both stand on the ground.
 
 ```puppet
@@ -35,7 +35,7 @@ ends. These three shapes accept an optional integer `segments` from 3 to 256
 All shapes share the [position, rotation and scale properties](spatial.md).
 Angles use degrees and scale factors are positive multipliers.
 Each shape accepts `material: name`. The named material accepts
-`albedo_color: #RRGGBB`. See [colors and references](types.md#colors).
+`albedo_color: #RRGGBB`, `metallic` and `roughness`. See [material properties](material.md#properties).
 
 - Write each property at most once, in any order. You may omit a coordinate
   whose value is zero. Each block has its own defaults.

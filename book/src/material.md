@@ -2,7 +2,7 @@
 
 **Concrete class** · Extends [`Object`](object.md)
 
-A material gives a shape a solid, opaque color. To color a cube, give the
+A material controls color and reflections. To color a cube, give the
 material a name and use it in the [`material` property](primitive.md#properties)
 of the cube.
 
@@ -22,6 +22,13 @@ lighter or darker depending on the lighting.
 | Property | Type | Meaning | Default | Defined by |
 | --- | --- | --- | --- | --- |
 | `albedo_color` | [Color](types.md#colors) | Base color of the surface in sRGB | `#FFFFFF` (white) | `Material` |
+| `metallic` | [Float](types.md#numeric-types) | Nonmetal (`0`) to metal (`1`) | `0` | `Material` |
+| `roughness` | [Float](types.md#numeric-types) | Smooth (`0`) to rough (`1`) | `1` | `Material` |
+
+Both numbers accept values from 0 to 1 inclusive. Values outside this
+range produce [P005](errors.md#p005). A shape without a `material` uses
+the same white, rough, nonmetallic surface as `Material plain {}`. All
+such shapes share one unnamed material in the GLB.
 
 A material has no dimensions, transforms or child blocks. Declare it at the
 top level, anywhere in the file. The model must include at least one
@@ -37,9 +44,24 @@ Material ocean { albedo_color: #3498DB }
 ```
 
 Change the color once to repaint both shapes. Puppet exports one shared
-material. With `Material ocean {}`, both shapes use white. If you omit the
-`material` property on a shape, the viewer uses the default glTF material.
+material. Separately named materials stay independent, even when their
+properties match.
 
 Names are optional. Only named materials can be referenced. Puppet checks
 every declaration. If no shape references a material, both `check` and `bake`
 report [`W001`](errors.md#w001). Puppet leaves unused materials out of the GLB.
+
+## Compare reflections
+
+View these spheres from the front (+Z) with an environment map in your
+viewer. The top row is metal. The bottom row is nonmetal. From left to
+right, roughness increases from 0.1 to 0.5 to 1, blurring the reflections.
+The last sphere uses the shared default material.
+
+```puppet
+{{#include ../../examples/materials.puppet}}
+```
+
+```sh
+cargo run -- bake examples/materials.puppet -o output/materials.glb
+```

@@ -7,11 +7,11 @@ use puppet_core::Material;
 pub(super) fn encode(material: &Material) -> json::Material {
     let [r, g, b] = material.albedo_color.0.map(linear);
     json::Material {
-        name: Some(material.name.clone()),
+        name: material.name.clone(),
         pbr_metallic_roughness: PbrMetallicRoughness {
             base_color_factor: PbrBaseColorFactor([r, g, b, 1.0]),
-            // glTF defaults to metal. Puppet's solid colors are nonmetallic.
-            metallic_factor: StrengthFactor(0.0),
+            metallic_factor: StrengthFactor(material.metallic),
+            roughness_factor: StrengthFactor(material.roughness),
             ..Default::default()
         },
         ..Default::default()

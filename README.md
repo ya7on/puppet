@@ -85,7 +85,7 @@ positive when halved.
 | `width` | Positive length along X | Required |
 | `height` | Positive length along Y | Required |
 | `depth` | Positive length along Z | Required |
-| `material` | Name of a `Material` | None |
+| `material` | Name of a `Material` | Shared default material |
 
 ## Describe a plane
 
@@ -186,7 +186,7 @@ Build the figure with a shared material.
 cargo run -- bake examples/figure.puppet -o output/figure.glb
 ```
 
-## Color a box
+## Set a material
 
 ```puppet
 Material red { albedo_color: #FF0000 }
@@ -195,8 +195,19 @@ Box cube { width: 1 height: 1 depth: 1 material: red }
 ```
 
 Use six hexadecimal digits (`#RRGGBB`) for an sRGB color. A [material](https://ya7on.github.io/puppet/material.html)
-defaults to white (`#FFFFFF`). Give it a unique name to reuse it on any number
-of shapes. Declare it at the top level in any order.
+can be shared by any number of shapes. Give it a unique name and declare
+it at the top level in any order.
+
+| Property | Meaning | Default |
+| --- | --- | --- |
+| `albedo_color` | Opaque sRGB color | `#FFFFFF` (white) |
+| `metallic` | From nonmetal (`0`) to metal (`1`) | `0` |
+| `roughness` | From smooth (`0`) to rough (`1`) | `1` |
+
+Both numbers accept decimals from 0 to 1 inclusive. Shapes without a
+`material` share one material with these defaults. For polished metal,
+try `Material steel { metallic: 1 roughness: 0.15 }` and set `material: steel`
+on the shape.
 
 Both `check` and `bake` print [`warning[W001]`](https://ya7on.github.io/puppet/errors.html#w001)
 to standard error for each unused material, including unnamed ones. Assign
@@ -205,6 +216,7 @@ exit code at `0` on success. Unused materials stay out of the GLB.
 
 ```sh
 cargo run -- bake examples/red_cube.puppet -o output/red_cube.glb
+cargo run -- bake examples/materials.puppet -o output/materials.glb
 ```
 
 ## Apply an image in a 3D editor

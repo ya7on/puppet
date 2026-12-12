@@ -65,7 +65,7 @@ fn multiple_meshes_round_trip_through_the_binary_container() {
         let material = primitive.material();
         assert_eq!(
             material.index(),
-            expected.material.map(|id| id.index()),
+            Some(expected.material.index()),
             "material on {:?}",
             node.name()
         );

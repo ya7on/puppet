@@ -534,16 +534,42 @@ fn missing_geometry_lists_concrete_primitives_in_both_diagnostics() {
 
 #[test]
 fn rejects_incompatible_material_slots_before_lowering() {
-    use crate::classes::{ALBEDO_COLOR, MATERIAL, MATERIAL_REF};
+    use crate::classes::{ALBEDO_COLOR, MATERIAL, MATERIAL_REF, METALLIC, ROUGHNESS};
 
     for (scenario, parameters) in [
-        ("missing albedo_color", &[][..]),
+        ("missing albedo_color", &[METALLIC, ROUGHNESS][..]),
         (
             "optional albedo_color without a default",
-            &[Parameter {
-                requirement: Requirement::Optional,
-                ..ALBEDO_COLOR
-            }],
+            &[
+                Parameter {
+                    requirement: Requirement::Optional,
+                    ..ALBEDO_COLOR
+                },
+                METALLIC,
+                ROUGHNESS,
+            ],
+        ),
+        (
+            "unbounded metallic",
+            &[
+                ALBEDO_COLOR,
+                Parameter {
+                    constraints: &[],
+                    ..METALLIC
+                },
+                ROUGHNESS,
+            ],
+        ),
+        (
+            "wrong roughness default",
+            &[
+                ALBEDO_COLOR,
+                METALLIC,
+                Parameter {
+                    requirement: METALLIC.requirement,
+                    ..ROUGHNESS
+                },
+            ],
         ),
     ] {
         let registry = ClassRegistry::new(&[Class {

@@ -1,6 +1,6 @@
 //! Built-in declarations. All source spellings live here.
 use crate::{
-    Color,
+    Material,
     constraints::Constraint,
     parameter::{Parameter, Requirement},
     registry::{Class, ClassKind},
@@ -54,15 +54,30 @@ pub(crate) const SPATIAL: Class = Class {
 pub(crate) const ALBEDO_COLOR: Parameter = Parameter {
     name: "albedo_color",
     kind: Type::Color,
-    requirement: Requirement::Default(Value::Color(Color::WHITE)),
+    requirement: Requirement::Default(Value::Color(Material::DEFAULT.albedo_color)),
     constraints: &[],
 };
+
+const fn unit_float(name: &'static str, default: f32) -> Parameter {
+    Parameter {
+        name,
+        kind: Type::Float,
+        requirement: Requirement::Default(Value::Float(default)),
+        constraints: &[
+            Constraint::Gte(Value::Float(0.)),
+            Constraint::Lte(Value::Float(1.)),
+        ],
+    }
+}
+
+pub(crate) const METALLIC: Parameter = unit_float("metallic", Material::DEFAULT.metallic);
+pub(crate) const ROUGHNESS: Parameter = unit_float("roughness", Material::DEFAULT.roughness);
 
 pub(crate) const MATERIAL: Class = Class {
     name: "Material",
     parent: Some(OBJECT.name),
     kind: ClassKind::Concrete,
-    parameters: &[ALBEDO_COLOR],
+    parameters: &[ALBEDO_COLOR, METALLIC, ROUGHNESS],
     children: &[],
 };
 

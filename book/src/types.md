@@ -8,7 +8,7 @@ Write just the value. Puppet has no type annotations in model files.
 
 | Type | Accepted literals | Storage | Used by |
 | --- | --- | --- | --- |
-| `Float` | Integer or decimal, e.g. `2`, `-1.25` | Finite 32-bit floating point | Lengths, radii, positions, angles and scale factors |
+| `Float` | Integer or decimal, e.g. `2`, `-1.25` | Finite 32-bit floating point | Lengths, radii, positions, angles, scale factors, metallic and roughness |
 | `Int` | Integer only, e.g. `2` | Exact signed 64-bit integer | `segments` on cylinders, spheres and capsules |
 
 Use a period for fractions and put digits on both sides. A minus sign
@@ -43,7 +43,8 @@ Box step { width: 1 height: 0.2 depth: 0.4 position_y: 0.1 }
 
 - **Required** properties must appear once. Omitting `depth` here gives
   [P004](errors.md#p004).
-- **Optional** properties can stay unset. The step has no assigned `material`.
+- **Optional** properties can stay unset. The step uses the shared
+  [default material](material.md#properties).
 - **Defaulted** properties use their own default when omitted. This step
   has the same center as a step with `position_x: 0 position_y: 0.1 position_z: 0`. Writing `position_y: high` gives
   [P005](errors.md#p005). An invalid value never triggers a default.

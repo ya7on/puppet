@@ -21,8 +21,8 @@ fn floor_and_wall_keep_their_sizes_and_share_one_material() {
     assert_eq!(wall.transform.rotation, [90., 0., 0.], "wall faces +Z");
     assert_eq!(wall.material, meshes.nodes()[0].material, "shared material");
     assert_eq!(
-        meshes.materials()[wall.material.unwrap().index()].name,
-        "sand"
+        meshes.materials()[wall.material.index()].name.as_deref(),
+        Some("sand")
     );
 }
 

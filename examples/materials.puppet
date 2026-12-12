@@ -1,0 +1,16 @@
+// Top row. Metal with increasingly blurred reflections.
+Material polished { metallic: 1 roughness: 0.1 }
+Material satin    { metallic: 1 roughness: 0.5 }
+Material matte    { metallic: 1 }
+
+Sphere { radius: 0.5 position_x: -1.2 position_y: 1.7 material: polished }
+Sphere { radius: 0.5                  position_y: 1.7 material: satin }
+Sphere { radius: 0.5 position_x:  1.2 position_y: 1.7 material: matte }
+
+// Bottom row. Nonmetals at the same roughness values.
+Material glossy { roughness: 0.1 }
+Material soft   { roughness: 0.5 }
+
+Sphere { radius: 0.5 position_x: -1.2 position_y: 0.5 material: glossy }
+Sphere { radius: 0.5                  position_y: 0.5 material: soft }
+Sphere { radius: 0.5 position_x:  1.2 position_y: 0.5 }

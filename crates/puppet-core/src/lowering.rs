@@ -127,7 +127,7 @@ impl Lowering {
             return Err(RegistryMismatch);
         }
         let mut nodes = Vec::with_capacity(tree.roots.len());
-        // Allocate one scene material per referenced declaration, in first-use order.
+        // None is the shared default. Named materials keep their declaration identity.
         let mut materials = Vec::new();
         let mut ids = HashMap::new();
         for &id in &tree.roots {
@@ -139,19 +139,23 @@ impl Lowering {
             };
             let geometry = geometry.lower(value);
             debug_assert!(instance.children.is_empty());
-            let material = slots
+            let target = slots
                 .material
                 .and_then(|slot| properties[slot])
                 .map(|argument| {
-                    let Value::Ref(target) = argument.value() else {
+                    let Value::Ref(id) = argument.value() else {
                         unreachable!("bound material reference")
                     };
-                    *ids.entry(target).or_insert_with(|| {
-                        let index = MaterialId(materials.len());
-                        materials.push(self.material(tree, target));
-                        index
-                    })
+                    id
                 });
+            let material = *ids.entry(target).or_insert_with(|| {
+                let index = MaterialId(materials.len());
+                materials.push(match target {
+                    Some(id) => self.material(tree, id),
+                    None => Material::DEFAULT,
+                });
+                index
+            });
             let component = |index| value(index).float();
             nodes.push(Node {
                 material,
@@ -169,19 +173,24 @@ impl Lowering {
 
     fn material(&self, tree: &ObjectTree, id: InstanceId) -> Material {
         let instance = &tree[id];
-        let Plan::Material { albedo } = self.plan(instance.class_id) else {
+        let Plan::Material {
+            albedo,
+            metallic,
+            roughness,
+        } = self.plan(instance.class_id)
+        else {
             unreachable!("validated material target")
         };
-        let Value::Color(albedo_color) = tree.properties(id)[*albedo].expect("bound color").value()
-        else {
+        let properties = tree.properties(id);
+        let value = |slot: &usize| properties[*slot].expect("bound material property").value();
+        let Value::Color(albedo_color) = value(albedo) else {
             unreachable!("bound color type")
         };
         Material {
-            name: instance
-                .name
-                .expect("references target named objects")
-                .to_owned(),
+            name: instance.name.map(str::to_owned),
             albedo_color,
+            metallic: value(metallic).float(),
+            roughness: value(roughness).float(),
         }
     }
 }
