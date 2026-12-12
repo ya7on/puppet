@@ -1,36 +1,39 @@
 # Object
 
-**Abstract class** · Root of the hierarchy
+**Root class**
 
-`Object` is the base class of every object in a Puppet model. Each block
-creates a separate object, even when two blocks have identical properties.
+Use `Object` to group declarations in the source. It has no properties
+and creates no GLB node. Any block can contain [child blocks](syntax.md#nesting).
+Each child keeps its own properties and [file-wide name](names.md#scope).
+
+```puppet
+Object palette {
+    Material blue { albedo_color: #2463EB }
+}
+Object parts {
+    Box base { width: 1 height: 1 depth: 1 material: blue }
+}
+```
+
+The box uses blue because it sets `material: blue`. Moving the declaration
+into `parts` has no effect. Use [Spatial](spatial.md) to move parts together.
 
 ## Reading the class tree
 
-Each class inherits all the properties of its parent. The **Defined by**
-column in each property table links inherited properties to their source.
-Read a class path from left to right. For example, follow the path to a box.
+Every registered class can start a block. Classes inherit the properties
+of their parent class. For example, follow the path to a box.
 
-[Object](object.md) → [Spatial](spatial.md) → [Primitive](primitive.md) → [Box](box.md)
+[Object](object.md) → [Spatial](spatial.md) → [Box](box.md)
 
 | Property on the box | Defined by | What it controls |
 | --- | --- | --- |
-| [`position_y`](spatial.md#position_y) | Spatial | Center along world Y |
-| [`material`](primitive.md#material) | Primitive | Surface material |
+| [`position_y`](spatial.md#position_y) | Spatial | Position along the parent Y axis |
+| [`material`](box.md#material) | Box | Surface material |
 | [`height`](box.md#height) | Box | Length along local Y |
-
-Set all three inside a single `Box` block. The diagram in the sidebar shows
-how classes inherit properties. The [objects in a file](names.md) are independent.
-
-Only **concrete** classes can start a block.
-Using an **abstract** class such as `Object` in a model or nesting one
-block inside another produces [`P003`](errors.md#p003).
 
 ## Properties
 
-`Object` defines no properties and allows no child blocks. An optional
-[name](syntax.md#names) goes after the class name, outside the braces.
-Each name must be unique [across the file](names.md#scope).
+`Object` accepts no properties. An unknown property gives [P003](errors.md#p003).
 
 ## Object identity {#example}
 

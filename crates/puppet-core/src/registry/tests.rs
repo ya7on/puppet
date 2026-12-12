@@ -9,9 +9,7 @@ use crate::{
 const BASE: Class = Class {
     name: "Base",
     parent: None,
-    kind: ClassKind::Abstract,
     parameters: &[],
-    children: &[],
 };
 
 const DERIVED: Class = Class {
@@ -32,9 +30,9 @@ fn builtins_have_reflexive_direct_and_transitive_ancestry() {
     let registry = ClassRegistry::new(BUILTINS).unwrap();
     let object = registry.get("Object").unwrap();
     let spatial = registry.get("Spatial").unwrap();
-    let primitive = registry.get("Primitive").unwrap();
-    let cuboid = registry.concrete("Box").unwrap();
-    let cylinder = registry.concrete("Cylinder").unwrap();
+    assert!(registry.get("Primitive").is_none());
+    let cuboid = registry.get("Box").unwrap();
+    let cylinder = registry.get("Cylinder").unwrap();
     assert!(object.parameters.is_empty());
     for axis in [
         "position_x",
@@ -51,27 +49,17 @@ fn builtins_have_reflexive_direct_and_transitive_ancestry() {
         assert_eq!(cuboid.slot(axis), spatial.slot(axis));
         assert_eq!(cylinder.slot(axis), spatial.slot(axis));
     }
-    let material = registry.concrete("Material").unwrap();
+    let material = registry.get("Material").unwrap();
     assert!(material.is_a("Object"));
     assert!(!material.is_a("Spatial"));
     assert!(spatial.slot("material").is_none());
-    let slot = primitive.slot("material").unwrap();
-    assert_eq!(cuboid.slot("material"), Some(slot));
-    assert_eq!(cylinder.slot("material"), Some(slot));
-    assert_eq!(cuboid.parameters[slot].kind, Type::Ref(material.name));
-    assert!(matches!(
-        cuboid.parameters[slot].requirement,
-        Requirement::Optional
-    ));
-    assert!(primitive.is_a("Spatial"));
     assert!(spatial.is_a("Object"));
     assert!(!object.is_a("Spatial"));
-    assert!(!primitive.is_a("Box"));
+    assert!(!spatial.is_a("Box"));
     assert!(!cuboid.is_a("unknown"));
-    for name in ["Object", "Spatial", "Primitive"] {
+    for name in ["Object", "Spatial"] {
         assert!(cuboid.is_a(name), "Box inherits {name}");
         assert!(cylinder.is_a(name), "Cylinder inherits {name}");
-        assert!(registry.concrete(name).is_none(), "{name} is abstract");
     }
     assert!(cuboid.is_a("Box"));
 }
@@ -85,14 +73,6 @@ fn rejects_duplicate_classes_and_unknown_references() {
     assert_eq!(
         ClassRegistry::new(&[DERIVED]).err(),
         Some(RegistryError::UnknownParent("Derived", "Base"))
-    );
-    let parent = Class {
-        children: &["Absent"],
-        ..BASE
-    };
-    assert_eq!(
-        ClassRegistry::new(&[parent]).err(),
-        Some(RegistryError::UnknownChild("Base", "Absent"))
     );
 }
 
@@ -131,7 +111,6 @@ fn rejects_local_duplicates_and_inherited_redefinitions() {
             requirement: Requirement::Default(Value::Float(1.)),
             ..REQUIRED
         }],
-        ..BASE
     };
     assert_eq!(
         ClassRegistry::new(&[descendant, DERIVED, ancestor]).err(),

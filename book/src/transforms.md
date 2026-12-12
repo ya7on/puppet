@@ -1,19 +1,35 @@
 # Transforms
 
-Every shape has its own **local axes** for dimensions, scale and rotation.
-All shapes share the same **world axes** for position. Puppet scales a shape,
-rotates it about its local origin, then places that origin in the world.
+Every shape and [Spatial](spatial.md) group has its own **local axes**.
+Puppet applies scale, rotation and translation relative to its spatial parent.
 
 ## Local and world axes
 
-The [world axes](coordinates.md) give every shape a common frame of
-reference. Lengths and coordinates use meters. Each shape starts at the
-origin with its local axes aligned to the world axes.
+The nearest enclosing shape or `Spatial` is the spatial parent.
+`Object` and `Material` have no transform, so you can group declarations
+inside them without changing the coordinate system. If there is no
+spatial parent, position uses the [world axes](coordinates.md).
+
+```puppet
+Spatial pivot {
+    position_x: 10
+    scale_x: 2
+    rotation_z: 90
+    Object parts {
+        Sphere ball { radius: 0.5 position_x: 1 }
+    }
+}
+```
+
+The ball starts 1 m along the pivot's X axis. Scaling doubles that offset,
+rotation turns it toward +Y and translation moves the pivot 10 m along
+world X. The ball's world center is (10, 2, 0). Scaling also stretches
+the ball. Changing a parent shape's dimensions alone leaves children in place.
 
 The [`Box`](box.md) dimensions `width`, `height` and `depth` follow local X,
 Y and Z respectively. If you turn a tall box on its side, increasing
 `height` makes it longer horizontally. Increasing `position_y` still
-moves the center upward.
+moves the center along the parent Y axis.
 
 ## Transform order
 
@@ -24,7 +40,7 @@ Each omitted axis takes its own default.
 | --- | --- | --- | --- |
 | 1. Scale | [`scale_x`, `scale_y`, `scale_z`](spatial.md#scale) | Multiply lengths along local axes | `1` |
 | 2. Rotate | [`rotation_x`, `rotation_y`, `rotation_z`](spatial.md#rotation) | Turn about the local origin in degrees | `0` |
-| 3. Translate | [`position_x`, `position_y`, `position_z`](spatial.md#position) | Place the local origin in world coordinates | `0` |
+| 3. Translate | [`position_x`, `position_y`, `position_z`](spatial.md#position) | Place the local origin in parent coordinates | `0` |
 
 ## Rotation order
 
@@ -65,6 +81,7 @@ the bottom at Y = 0 and the top at Y = 0.2 m.
 
 ## Placing a shape on a surface
 
+Measure both heights in the same parent coordinate system.
 For a shape that extends equally above and below its center, use half its
 **final vertical span**. For an upright box this span is `height × scale_y`.
 For the rotated beam above it is `width × scale_x`.

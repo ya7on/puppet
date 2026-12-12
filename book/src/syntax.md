@@ -3,7 +3,7 @@
 <a id="language-syntax"></a>
 
 A `.puppet` file describes one model in UTF-8 text. Each block declares one
-[object](names.md). Put all blocks at the top level, with no enclosing scene.
+[object](names.md). Blocks can appear at the top level or inside other blocks.
 
 ```puppet
 Sphere ball {
@@ -21,17 +21,36 @@ in this example.
 
 | Part | Rule |
 | --- | --- |
-| Class | Use a concrete built-in class, spelled exactly as shown below. |
+| Class | Use a built-in class, spelled exactly as shown below. |
 | Name | If present, put it between the class and the opening brace. |
-| Body | Enclose the properties in `{` and `}`. Keep the braces even for an empty body such as `Material paint {}`. |
+| Body | Enclose properties and child blocks in `{` and `}`. Keep the braces even for an empty body such as `Material paint {}`. |
 | Property | Write `name: value` once per [property](values.md), in any order. |
 
 A model needs at least one shape. Choose a [`Box`](box.md), [`Prism`](prism.md), [`Plane`](plane.md),
 [`Cylinder`](cylinder.md), [`Sphere`](sphere.md), [`Capsule`](capsule.md), [`Torus`](torus.md)
 or [`ExtrudedPolygon`](extruded-polygon.md).
 Optional [`Material` blocks](material.md#properties) set `albedo_color`,
-`metallic` and `roughness`. An empty file or a file with only materials
-gives [P004](errors.md#p004). A nested block gives [P003](errors.md#p003).
+`metallic` and `roughness`. A file without a shape at any depth gives
+[P004](errors.md#p004).
+
+## Nesting
+
+Any block can contain blocks of any class. Properties and child blocks
+can appear in any order. Each block keeps its own properties. Together,
+blocks and arrays can nest up to 32 levels, counting the outermost block
+as level 1. Exceeding the limit gives [P001](errors.md#p001).
+
+```puppet
+Box base {
+    width: 2
+    Sphere ball { radius: 0.5 position_y: 1 }
+    height: 1
+    depth: 2
+}
+```
+
+The sphere's position is relative to the center of the box.
+See [local and world axes](transforms.md#local-and-world-axes).
 
 ## Names
 
@@ -64,8 +83,9 @@ The grammar shows the form of a model. The class determines which
 
 ```text
 model    = block+
-block    = class name? "{" property* "}"
-class    = "Box" | "Prism" | "Plane" | "Cylinder" | "Sphere" | "Capsule" | "Torus" | "ExtrudedPolygon" | "Material"
+block    = class name? "{" item* "}"
+item     = property | block
+class    = "Object" | "Spatial" | "Box" | "Prism" | "Plane" | "Cylinder" | "Sphere" | "Capsule" | "Torus" | "ExtrudedPolygon" | "Material"
 property = name ":" value
 value    = number | color | name | array
 array    = "[" value* "]"

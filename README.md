@@ -58,8 +58,8 @@ the base is at 0.1 + 0.1 = 0.2 m. The bottom of the ball is at
 
 ## Choose a shape
 
-A UTF-8 `.puppet` file needs at least one shape. Write each shape or
-material in its own top-level block. Names are optional, case-sensitive
+A UTF-8 `.puppet` file needs at least one shape. Write one block per object.
+Blocks can nest inside any other block. Names are optional, case-sensitive
 and unique across the file. Write each property once, in any order.
 Use `//` for comments. See [files and blocks](https://ya7on.github.io/puppet/syntax.html).
 
@@ -89,6 +89,28 @@ like `2` or `0.5` without units or exponents. Round shapes accept an
 integer `segments` from 3 to 256 (default `32`). See
 [numeric limits](https://ya7on.github.io/puppet/types.html#bounds-and-precision).
 
+## Group parts
+
+Use `Object` to organize declarations and `Spatial` to move several parts together.
+Shapes can also have children. In this model the sphere rests on the box.
+
+```puppet
+Spatial stand {
+    position_y: 1
+    Box base { width: 1 height: 0.2 depth: 1 }
+    Sphere ball { radius: 0.3 position_y: 0.4 }
+}
+```
+
+The ball's center is 1.4 m above the ground. Each shape or `Spatial` uses
+the local axes of its nearest enclosing shape or `Spatial`. Without one it
+uses world coordinates. The GLB preserves this hierarchy. `Object` and
+`Material` add no scene nodes. Assign materials explicitly with `material`.
+Blocks and arrays together can nest up to 32 levels.
+
+Try the [character example](examples/hierarchy.puppet) or
+[turn the head and eyes together](https://ya7on.github.io/puppet/hierarchy.html).
+
 ## Position, rotation and scale
 
 [Coordinates](https://ya7on.github.io/puppet/coordinates.html) use +X for
@@ -100,7 +122,7 @@ Set only the axes you need.
 | --- | --- | --- |
 | Scale along local axes | `scale_x`, `scale_y`, `scale_z` | `1` (positive multipliers only) |
 | Rotate about the local origin in Y, X, Z order | `rotation_y`, `rotation_x`, `rotation_z` | `0` degrees |
-| Move the local origin in world coordinates | `position_x`, `position_y`, `position_z` | `0` meters |
+| Move the local origin along parent axes (world axes at the root) | `position_x`, `position_y`, `position_z` | `0` meters |
 
 ## Materials and UVs
 

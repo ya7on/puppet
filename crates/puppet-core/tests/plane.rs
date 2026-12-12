@@ -13,15 +13,29 @@ fn floor_and_wall_keep_their_sizes_and_share_one_material() {
     let [floor, wall] = scene.nodes() else {
         panic!("expected two planes")
     };
-    assert_eq!(floor.geometry, Primitive::Plane { size: [6., 4.] }, "floor");
-    assert_eq!(wall.geometry, Primitive::Plane { size: [6., 3.] }, "wall");
+    assert_eq!(
+        *floor.geometry().unwrap(),
+        Primitive::Plane { size: [6., 4.] },
+        "floor"
+    );
+    assert_eq!(
+        *wall.geometry().unwrap(),
+        Primitive::Plane { size: [6., 3.] },
+        "wall"
+    );
     let meshes = scene.into_meshes();
     let wall = &meshes.nodes()[1];
     assert_eq!(wall.name.as_deref(), Some("wall"), "second plane");
     assert_eq!(wall.transform.rotation, [90., 0., 0.], "wall faces +Z");
-    assert_eq!(wall.material, meshes.nodes()[0].material, "shared material");
     assert_eq!(
-        meshes.materials()[wall.material.index()].name.as_deref(),
+        wall.material().unwrap(),
+        meshes.nodes()[0].material().unwrap(),
+        "shared material"
+    );
+    assert_eq!(
+        meshes.materials()[wall.material().unwrap().index()]
+            .name
+            .as_deref(),
         Some("sand")
     );
 }

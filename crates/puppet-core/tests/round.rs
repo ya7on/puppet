@@ -21,7 +21,7 @@ fn figure_keeps_dimensions_default_segments_and_shared_material() {
         panic!("expected body and head")
     };
     assert_eq!(
-        body.geometry,
+        *body.geometry().unwrap(),
         Primitive::Capsule {
             radius: 0.3,
             height: 1.4,
@@ -30,7 +30,7 @@ fn figure_keeps_dimensions_default_segments_and_shared_material() {
         "body"
     );
     assert_eq!(
-        head.geometry,
+        *head.geometry().unwrap(),
         Primitive::Sphere {
             radius: 0.25,
             segments: 32
@@ -45,9 +45,15 @@ fn figure_keeps_dimensions_default_segments_and_shared_material() {
     assert_eq!(head.name.as_deref(), Some("head"), "second node");
     assert_eq!(body.transform.position, [0., 0.7, 0.], "body center");
     assert_eq!(head.transform.position, [0., 1.65, 0.], "head center");
-    assert_eq!(body.material, head.material, "shared paint");
     assert_eq!(
-        meshes.materials()[head.material.index()].name.as_deref(),
+        body.material().unwrap(),
+        head.material().unwrap(),
+        "shared paint"
+    );
+    assert_eq!(
+        meshes.materials()[head.material().unwrap().index()]
+            .name
+            .as_deref(),
         Some("jade"),
         "paint name"
     );
@@ -183,7 +189,7 @@ fn torus_preserves_a_small_hole_at_the_largest_outer_radius() {
     let source = format!("Torus {{radius_outer:{} radius_inner:1}}", f32::MAX);
     let scene = scene(&source);
     assert_eq!(
-        scene.nodes()[0].geometry,
+        *scene.nodes()[0].geometry().unwrap(),
         Primitive::Torus {
             radius_inner: 1.,
             radius_outer: f32::MAX,
@@ -192,7 +198,7 @@ fn torus_preserves_a_small_hole_at_the_largest_outer_radius() {
         "defaults"
     );
     let meshes = scene.into_meshes();
-    let mesh = &meshes.nodes()[0].geometry;
+    let mesh = meshes.nodes()[0].geometry().unwrap();
     assert!(
         mesh.positions.iter().flatten().all(|v| v.is_finite()),
         "finite tube"
@@ -210,7 +216,7 @@ fn torus_is_closed_with_smooth_normals_pointing_away_from_the_tube_center() {
     for (segments, sides) in [(3, 4), (9, 8), (16, 8), (256, 128)] {
         let source = format!("Torus {{radius_inner:1 radius_outer:3 segments:{segments}}}");
         let meshes = scene(&source).into_meshes();
-        let mesh = &meshes.nodes()[0].geometry;
+        let mesh = meshes.nodes()[0].geometry().unwrap();
         assert_eq!(mesh.positions.len(), mesh.normals.len(), "{source}");
         for (&[x, y, z], normal) in mesh.positions.iter().zip(&mesh.normals) {
             // The tube center is two meters from Y and its radius is one meter.
@@ -255,7 +261,11 @@ fn capsule_cannot_lose_its_straight_section_to_rounding() {
     for sign in [-1., 1.] {
         let rim = [radius, sign * f32::from_bits(1), 0.];
         assert!(
-            meshes.nodes()[0].geometry.positions.contains(&rim),
+            meshes.nodes()[0]
+                .geometry()
+                .unwrap()
+                .positions
+                .contains(&rim),
             "{taller}: {rim:?}"
         );
     }
@@ -270,8 +280,8 @@ fn capsule_at_diameter_has_identical_mesh_to_sphere() {
                               Capsule {{height:{height} segments:4 radius:{radius}}}"
         );
         let meshes = scene(&source).into_meshes();
-        let sphere = &meshes.nodes()[0].geometry;
-        assert_eq!(*sphere, meshes.nodes()[1].geometry, "{source}");
+        let sphere = meshes.nodes()[0].geometry().unwrap();
+        assert_eq!(*sphere, *meshes.nodes()[1].geometry().unwrap(), "{source}");
         assert!(sphere.positions.contains(&[0., radius, 0.]), "{source}");
         assert!(sphere.positions.contains(&[radius, 0., 0.]), "{source}");
     }
@@ -288,7 +298,7 @@ fn smooth_closed_mesh_follows_radius_total_height_and_segment_count() {
             let meshes = scene(&source).into_meshes();
             let node = &meshes.nodes()[0];
             assert_eq!(node.transform.position, [2., 0., -1.], "{source}");
-            let mesh = &node.geometry;
+            let mesh = node.geometry().unwrap();
             for sign in [-1., 1.] {
                 assert!(
                     mesh.positions.contains(&[0., sign * (offset + 0.5), 0.]),

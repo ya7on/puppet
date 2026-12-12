@@ -21,15 +21,14 @@
 - [Object](object.md)
     - [Material](material.md)
     - [Spatial](spatial.md)
-        - [Primitive](primitive.md)
-            - [Box](box.md)
-            - [Prism](prism.md)
-            - [Plane](plane.md)
-            - [Cylinder](cylinder.md)
-            - [Sphere](sphere.md)
-            - [Capsule](capsule.md)
-            - [Torus](torus.md)
-            - [ExtrudedPolygon](extruded-polygon.md)
+        - [Box](box.md)
+        - [Prism](prism.md)
+        - [Plane](plane.md)
+        - [Cylinder](cylinder.md)
+        - [Sphere](sphere.md)
+        - [Capsule](capsule.md)
+        - [Torus](torus.md)
+        - [ExtrudedPolygon](extruded-polygon.md)
 
 # Commands and diagnostics
 
@@ -41,3 +40,4 @@
 
 - [Bake your first model](first-model.md)
 - [Stack boxes into a tower](tower.md)
+- [Turn a character’s head](hierarchy.md)

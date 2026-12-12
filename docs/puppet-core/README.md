@@ -3,20 +3,22 @@
 `analyze(&document)` validates and lints an ordered Puppet AST. It returns
 `Result<Analysis<'_>, Vec<Diagnostic>>`. The analysis borrows the document.
 Inspect `analysis.warnings()` for non-fatal diagnostics. To build a typed
-`Scene<Primitive>`, call `analysis.into_scene()` and inspect `scene.nodes()`
+`Scene<Primitive>`, call `analysis.into_scene()` and inspect `scene.roots()`, `scene.nodes()`
 and `scene.materials()`. Callers that only check a document can stop before
 constructing the scene.
 
 ## Built-in classes
 
 The [class declarations](../../crates/puppet-core/src/classes.rs) define a
-single-inheritance hierarchy. The abstract root `Object` has no properties.
-`Spatial` introduces position, rotation and scale. `Primitive` adds `material`. Both
-are abstract. The concrete classes `Box`, `Plane`, `Cylinder`, `Sphere`, `Capsule`, `Torus`, `Prism` and `ExtrudedPolygon` extend `Primitive`.
+single-inheritance hierarchy. All classes can start blocks. `Object` groups
+declarations and defines no properties. `Spatial` extends `Object` with
+position, rotation and scale. `Box`, `Plane`, `Cylinder`, `Sphere`, `Capsule`,
+`Torus`, `Prism` and `ExtrudedPolygon` extend `Spatial` directly. Each declares
+the shared `material` parameter alongside its shape parameters.
 `Material` extends `Object` directly and defines `albedo_color`, `metallic` and `roughness`.
-Built-in class names use PascalCase and lookup is case-sensitive. A document
-requires at least one top-level concrete primitive. Instance names are
-optional and must be unique across classes. All built-in child lists are empty.
+Lookup is case-sensitive. Any block can contain any class. Nesting does
+not supply property values. The document must contain at least one shape
+at any depth. Optional instance names are unique across the document.
 
 | Parameter | Type | Omission | Meaning |
 | --- | --- | --- | --- |
@@ -51,7 +53,7 @@ let values identify an instance independently of the tree's storage layout.
 | `Array<T>` | Whitespace-separated elements in square brackets | Tree-local index into spanned, converted elements |
 | Float | Integer or decimal literal | Finite IEEE 754 binary32 (`f32`) |
 | Color | `#RRGGBB` | `Color([u8; 3])` in sRGB |
-| `Ref<T>` | Top-level identifier | Tree-local `InstanceId` |
+| `Ref<T>` | File-wide identifier | Tree-local `InstanceId` |
 | Int | Integer literal only, so `1.0` is invalid | Exact signed `i64`, −9223372036854775808 through 9223372036854775807 |
 
 Float conversion rounds once to the nearest representable value, breaking
@@ -81,16 +83,15 @@ cannot have registry defaults because their indices belong to one document.
 
 [Source diagnostics](../../crates/puppet-core/src/diagnostics.rs) keep the
 wording and help for built-in classes separate from the validation algorithm.
-When several concrete classes are available, unknown block diagnostics list
+When several classes are available, unknown block diagnostics list
 their names. A model needs at least one primitive.
 
 - `P002` marks a duplicate name or property and references its first declaration.
-- `P003` covers unknown blocks, nested blocks and unknown properties. Property
+- `P003` covers unknown classes and properties at any depth. Property
   hints use the resolved class's ordered parameters, including inherited ones.
 - `P004` covers a model without geometry or a missing required property.
-  Empty and materials-only models share a list of concrete `Primitive`
-  descendants from the registry. For materials alone, the diagnostic marks
-  the first `Material` keyword.
+  When no shape exists, the diagnostic lists classes whose conversion
+  plan emits geometry and points to the first block or the start of an empty file.
 - `P005` covers missing targets, type mismatches, numeric range errors and constraint failures.
   Each failing property points to its own literal. A reference to an object of
   the wrong class also marks the declaration with its class name. Underflow during conversion
@@ -98,7 +99,7 @@ their names. A model needs at least one primitive.
 
 ## Lint rules
 
-After validation confirms at least one primitive root, each rule in
+After validation confirms at least one shape in the tree, each rule in
 [`lint::RULES`](../../crates/puppet-core/src/lint/mod.rs) reads the same
 immutable tree and appends warnings. The runner orders warnings by source
 position. To add a rule, implement a `check` function in its own module,
@@ -112,24 +113,22 @@ class keyword. Forward and shared references count as uses.
 
 The [registry](../../crates/puppet-core/src/registry.rs) resolves parents
 before their descendants, regardless of registration order. Each resolved class
-has a registry-local `ClassId` and stores its ancestry, ordered parameters and
-inherited child permissions. The order assigns each property a numeric slot.
-`is_a` includes the class itself. A child must be concrete and satisfy
-`is_a` for at least one permitted class.
-Duplicate classes, unknown parents, children or reference targets, cycles, repeated or shadowed
+has a registry-local `ClassId` and stores its ancestry and ordered parameters.
+The order assigns each property a numeric slot. `is_a` includes the class itself.
+Duplicate classes, unknown parents or reference targets, cycles, repeated or shadowed
 parameters, incompatible constraints, contradictory bounds and invalid
 defaults produce a `RegistryError`. These are programming
 errors in the built-ins and fail registry initialization independently of
 source diagnostics. During the same initialization, [lowering](../../crates/puppet-core/src/lowering.rs)
-binds each concrete class explicitly to a conversion plan. A subclass must
+binds each class explicitly to a conversion plan. A subclass must
 select a conversion even if its parent already has one. All primitive plans require
 the nine Float transform parameters with their declared defaults and
-constraints and no permitted children. Widths, heights and depths must be
+constraints. Widths, heights and depths must be
 required positive Floats whose bounds allow a representable positive half-extent.
 Each plan checks the geometry roles of
 its own slots. The cylinder plan tests the allowed intervals for radii and
 segment counts at their boundaries, so equivalent constraints bind regardless
-of declaration order. All shapes bind the inherited material reference.
+of declaration order. All shapes bind the shared material reference.
 The material plan binds the color and both factor slots by name, checking
 their types, defaults and constraints. Binding records the
 property slots and rejects additional properties, including inherited and
@@ -182,16 +181,15 @@ An invalid explicit value counts as present, so it never triggers a missing
 property diagnostic or falls back to a default.
 
 The [validator](../../crates/puppet-core/src/semantic.rs) checks each block
-against its resolved class. Abstract top-level classes, unknown classes
-and forbidden child blocks produce `P003`. For known properties the
+against its resolved class. Unknown classes produce `P003`. For known properties the
 validator reuses slot storage across sibling blocks. It tracks unknown names
 separately so repeated misspellings still point to the first occurrence.
 
 The [symbol table](../../crates/puppet-core/src/symbols.rs) records each named
-root before any body is checked. Duplicate names across classes produce
+object before any body is checked. Duplicate names across classes produce
 `P002` before body errors. Unresolved or ambiguous declarations suppress
 secondary reference errors. The target class must satisfy `is_a` for the
-declared reference type. Anonymous roots have identities but no symbol.
+declared reference type. Anonymous objects have identities but no symbol.
 
 The resulting [object tree](../../crates/puppet-core/src/hir.rs) is the
 high-level intermediate representation (HIR). Each instance has a tree-local
@@ -202,8 +200,17 @@ The tree borrows the registry used for validation. Lowering returns
 `RegistryMismatch` if the tree came from another registry, before reading any
 class ID or property slot. This is an internal error independent of source diagnostics.
 
-Lowering reads the plan for each root's class. All primitive plans assemble
-`Node::transform` from the inherited properties regardless of source or registry order.
+The [scene builder](../../crates/puppet-core/src/lowering/scene.rs) visits
+the HIR in depth-first source order. It skips `Object` and `Material` while
+passing the nearest spatial ancestor down both kinds of declaration.
+`Spatial` creates a node with `NodeContent::Empty`. Shapes create
+`NodeContent::Geometry` with both geometry and a material ID.
+The `Primitive` Rust enum describes geometry only.
+
+Use `scene.roots()` to start a traversal. For each `NodeId`, read
+`scene.nodes()[id.index()]` and follow `node.children` in order.
+`node.geometry()` and `node.material()` each return `None` for an empty group.
+Each node's transform is relative to its spatial parent. Roots use world coordinates.
 `Transform::position`, `rotation` and `scale` each store `[f32; 3]` in XYZ order.
 Scale acts first, followed by rotation around the local origin and translation.
 `Primitive::Box` stores `size` in width, height, depth order.
@@ -216,10 +223,10 @@ one radius and the segment count. Only the capsule also stores a height.
 `Primitive::Torus` stores both radii and the segment count.
 Classes can share a
 conversion plan while retaining distinct identities in the HIR.
-Every node has a scene-local `MaterialId`. Use `scene.materials()[node.material.index()]`
-to look up its material. Each referenced declaration receives a distinct ID
+For a shape, use the `MaterialId` from `node.material()` to read
+`scene.materials()[id.index()]`. Each referenced declaration receives a distinct ID
 on first use. Unused and anonymous declarations stay out of the table.
-Nodes without a reference share one unnamed `Material::DEFAULT`, allocated
+Shapes without a reference share one unnamed `Material::DEFAULT`, allocated
 on first use. Its values also define the property defaults in the registry.
 
 To add a primitive using existing parameter types, declare and register its
@@ -229,7 +236,7 @@ The parser and exporter remain independent of the class hierarchy.
 ## Geometry
 
 `scene.into_meshes()` returns a `Scene<Mesh>` with the same names,
-transforms, material IDs and material table.
+root IDs, child links, local transforms, material IDs and material table.
 Local +X points right, +Y up and +Z forward. Cylinders, spheres, capsules and tori
 share the same ring order in XZ, starting at −Z and advancing toward −X.
 The cross product of consecutive radius vectors points along +Y. Validation

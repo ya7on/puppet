@@ -71,7 +71,7 @@ fn multiple_meshes_round_trip_through_the_binary_container() {
         let material = primitive.material();
         assert_eq!(
             material.index(),
-            Some(expected.material.index()),
+            Some(expected.material().unwrap().index()),
             "material on {:?}",
             node.name()
         );
@@ -81,7 +81,7 @@ fn multiple_meshes_round_trip_through_the_binary_container() {
             node.name()
         );
         let reader = primitive.reader(|_| Some(bin));
-        let data = &expected.geometry;
+        let data = expected.geometry().unwrap();
         assert!(
             reader
                 .read_positions()

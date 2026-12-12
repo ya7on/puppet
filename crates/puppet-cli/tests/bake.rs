@@ -179,7 +179,7 @@ fn invalid_sources_never_replace_the_previous_model() {
         ("Box {}", "P004", "1:1"),
         ("box {width:1 height:2 depth:3}", "P003", "1:1"),
         ("Box {width:1 width:4 height:2 depth:3}", "P002", "1:14"),
-        ("Box {width:1 height:2 depth:3\n Box {}}", "P003", "2:2"),
+        ("Box {width:1 height:2 depth:3\n Unknown {}}", "P003", "2:2"),
         ("Box {\n height: -2 width:1 depth:3}", "P005", "2:10"),
         ("Box {position:[1,2,3]}", "P001", "1:17"),
         ("Box {width:1height:2depth:3}", "P001", "1:12"),
@@ -419,4 +419,48 @@ fn diagnostic_links_target_unique_book_headings() {
         );
         assert!(catalog.contains(&format!("<a id=\"{code}\"></a>")));
     }
+}
+
+#[test]
+fn deepest_polygon_bakes_with_its_ancestors_and_one_more_level_preserves_the_file() {
+    let tmp = tempdir().unwrap();
+    let dir = tmp.path();
+    let path = dir.join("deep.puppet");
+    let output = dir.join("deep.glb");
+    // Each point consumes two array levels inside the polygon block.
+    let source = |groups| {
+        format!(
+            "{}ExtrudedPolygon step {{ points:[[0 0][2 0][0 1]] height:1 }}{}",
+            "Spatial { position_y:1 ".repeat(groups),
+            "}".repeat(groups)
+        )
+    };
+    fs::write(&path, source(29)).unwrap();
+    let baked = bake(dir).arg(&path).output().unwrap();
+    assert!(baked.status.success(), "{baked:?}");
+    let bytes = fs::read(&output).unwrap();
+    let glb = Gltf::from_slice(&bytes).unwrap();
+    let scene = glb.default_scene().unwrap();
+    assert_eq!(scene.nodes().len(), 1, "single chain");
+    let mut node = scene.nodes().next().unwrap();
+    for level in 1..=29 {
+        assert_eq!(node.children().len(), 1, "one child at level {level}");
+        assert_eq!(
+            node.transform().decomposed().0,
+            [0., 1., 0.],
+            "level {level}"
+        );
+        node = node.children().next().unwrap();
+    }
+    assert_eq!(node.name(), Some("step"), "polygon at level 30");
+    assert!(node.mesh().is_some(), "polygon mesh");
+
+    fs::write(&path, source(30)).unwrap();
+    let failed = bake(dir).arg(&path).output().unwrap();
+    assert_eq!(failed.status.code(), Some(1), "{failed:?}");
+    assert!(
+        String::from_utf8_lossy(&failed.stderr).contains("P001"),
+        "{failed:?}"
+    );
+    assert_eq!(fs::read(output).unwrap(), bytes, "previous GLB preserved");
 }

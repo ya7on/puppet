@@ -55,11 +55,11 @@ on the rendered examples. The unused material example produces an expected
 
 Under **Built-in classes**, give each [class](../crates/puppet-core/src/classes.rs)
 its own page and nest it under its direct parent in the summary. State its
-purpose and whether it is abstract or concrete. Link to its direct parent
+purpose and how it affects the exported scene. Link to its direct parent
 if it has one. Omit lists of subclasses from class pages.
 List all accepted properties, including inherited ones,
 with their values, units, defaults or required status and defining class.
-Describe child block rules and show a working example using a concrete class.
+Describe child block rules and show a working example using that class.
 See [Box](../book/src/box.md) and [Spatial](../book/src/spatial.md).
 
 Keep the [property index](../book/src/properties.md) in sync with the
@@ -118,6 +118,7 @@ cargo run -- bake examples/cube.puppet -o output/cube.glb
 cargo run -- bake examples/cylinder.puppet -o output/cylinder.glb
 cargo run -- bake examples/extruded_polygon.puppet -o output/extruded_polygon.glb
 cargo run -- bake examples/figure.puppet -o output/figure.glb
+cargo run -- bake examples/hierarchy.puppet -o output/hierarchy.glb
 cargo run -- bake examples/materials.puppet -o output/materials.glb
 cargo run -- bake examples/plane.puppet -o output/plane.glb
 cargo run -- bake examples/prism.puppet -o output/prism.glb
@@ -129,6 +130,7 @@ gltf_validator output/cube.glb
 gltf_validator output/cylinder.glb
 gltf_validator output/extruded_polygon.glb
 gltf_validator output/figure.glb
+gltf_validator output/hierarchy.glb
 gltf_validator output/materials.glb
 gltf_validator output/plane.glb
 gltf_validator output/prism.glb

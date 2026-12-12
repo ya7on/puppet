@@ -1,6 +1,6 @@
 # Sphere
 
-**Concrete class** · [Object](object.md) → [Spatial](spatial.md) → [Primitive](primitive.md) → **Sphere**
+[Object](object.md) → [Spatial](spatial.md) → **Sphere**
 
 A round shape with a smooth-shaded surface. Its radius sets the distance
 from the center to each vertex before scaling.
@@ -9,7 +9,7 @@ from the center to each vertex before scaling.
 Sphere ball { radius: 0.25 }
 ```
 
-Top level · Optional [name](names.md) · No child blocks
+Optional [name](names.md) · Any [child blocks](syntax.md#nesting)
 
 ## Properties
 
@@ -17,6 +17,7 @@ Top level · Optional [name](names.md) · No child blocks
 | --- | --- | --- | --- | --- |
 | <a id="radius"></a>[`radius`](properties.md#radius) | [Float](types.md#numeric-types) | Positive radius in meters | Required | `Sphere` |
 | <a id="segments"></a>[`segments`](properties.md#segments) | [Int](types.md#numeric-types) | Divisions around the equator, 3 to 256 inclusive | `32` | `Sphere` |
+| <a id="material"></a>[`material`](properties.md#material) | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | Shared [default material](material.md#default-material) | `Sphere` |
 
 {{#include inherited.md}}
 

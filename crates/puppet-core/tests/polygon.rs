@@ -21,7 +21,7 @@ fn local_points_stay_relative_to_the_authored_origin() {
         "translation stays on the node"
     );
     assert_eq!(
-        step.geometry,
+        *step.geometry().unwrap(),
         Primitive::ExtrudedPolygon {
             height: 0.2,
             points: vec![[0., 0.], [2., 0.], [0., 1.5]]
@@ -86,7 +86,7 @@ fn concave_caps_cover_only_the_l_shape_and_share_a_closed_rim_in_either_order() 
         meshes("[0 0][0 2][1 2][1 1][2 1][2 0]"),
         "reversing winding"
     );
-    let shape = &scene.nodes()[0].geometry;
+    let shape = scene.nodes()[0].geometry().unwrap();
     assert_surface(shape, 3.);
     assert_eq!(
         shape.indices.len(),
@@ -111,8 +111,13 @@ fn concave_caps_cover_only_the_l_shape_and_share_a_closed_rim_in_either_order() 
 
 #[test]
 fn triangular_and_collinear_rims_have_no_degenerate_faces() {
-    assert_surface(&meshes("[0 0][2 0][0 2]").nodes()[0].geometry, 2.);
-    assert_surface(&meshes("[0 0][1 0][2 0][2 1][0 1]").nodes()[0].geometry, 2.);
+    assert_surface(meshes("[0 0][2 0][0 2]").nodes()[0].geometry().unwrap(), 2.);
+    assert_surface(
+        meshes("[0 0][1 0][2 0][2 1][0 1]").nodes()[0]
+            .geometry()
+            .unwrap(),
+        2.,
+    );
 }
 
 fn assert_surface(mesh: &Mesh, expected_area: f32) {
@@ -153,7 +158,7 @@ fn assert_surface(mesh: &Mesh, expected_area: f32) {
 fn wide_contours_keep_finite_normals_and_uvs() {
     let max = f32::MAX;
     let scene = meshes(&format!("[-{max} 0][{max} 0][0 1]"));
-    let mesh = &scene.nodes()[0].geometry;
+    let mesh = scene.nodes()[0].geometry().unwrap();
     assert!(
         mesh.normals.iter().flatten().all(|x| x.is_finite()),
         "wide wall normals"

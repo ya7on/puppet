@@ -1,14 +1,13 @@
 //! Lower resolved objects into scene nodes and their shared resources.
 mod plan;
-
-use std::collections::HashMap;
+mod scene;
 
 use crate::{
-    Material, MaterialId, Node, Primitive, Scene, Transform, diagnostics, geometry,
+    Primitive, Scene, diagnostics, geometry,
     hir::ObjectTree,
-    ids::{ClassId, InstanceId},
+    ids::ClassId,
     lint,
-    registry::{ClassKind, ClassRegistry, ResolvedClass},
+    registry::{ClassRegistry, ResolvedClass},
     semantic,
     types::Value,
 };
@@ -20,7 +19,7 @@ struct RegistryMismatch;
 
 pub(crate) struct Lowering {
     registry: ClassRegistry,
-    plans: Vec<Option<Plan>>,
+    plans: Vec<Plan>,
 }
 
 /// A validated document and its non-fatal diagnostics.
@@ -62,19 +61,16 @@ impl Lowering {
         registry: ClassRegistry,
         bind_plan: fn(&ResolvedClass) -> Result<Plan, BindingError>,
     ) -> Result<Self, BindingError> {
-        let mut plans = Vec::with_capacity(registry.classes().len());
-        for class in registry.classes() {
-            let plan = match class.kind {
-                ClassKind::Abstract => None,
-                ClassKind::Concrete => Some(bind_plan(class)?),
-            };
-            plans.push(plan);
-        }
+        let plans = registry
+            .classes()
+            .iter()
+            .map(bind_plan)
+            .collect::<Result<_, _>>()?;
         Ok(Self { registry, plans })
     }
 
     fn plan(&self, id: ClassId) -> &Plan {
-        self.plans[id.0].as_ref().expect("concrete class")
+        &self.plans[id.0]
     }
 
     pub fn analyze<'doc>(
@@ -83,14 +79,17 @@ impl Lowering {
     ) -> Result<Analysis<'doc>, Vec<Diagnostic>> {
         let tree = self.validate(document)?;
         if !tree
-            .roots
-            .iter()
-            .any(|&id| matches!(self.plan(tree[id].class_id), Plan::Primitive { .. }))
+            .ids()
+            .any(|id| self.plan(tree[id].class_id).has_geometry())
         {
-            return Err(vec![diagnostics::missing_geometry(
-                document,
-                &self.registry,
-            )]);
+            let names: Vec<_> = self
+                .registry
+                .classes()
+                .iter()
+                .filter(|class| self.plan(class.id).has_geometry())
+                .map(|class| class.name)
+                .collect();
+            return Err(vec![diagnostics::missing_geometry(document, &names)]);
         }
         let warnings = lint::run(&tree);
         Ok(Analysis {
@@ -126,72 +125,7 @@ impl Lowering {
         if !std::ptr::eq(tree.registry(), &self.registry) {
             return Err(RegistryMismatch);
         }
-        let mut nodes = Vec::with_capacity(tree.roots.len());
-        // None is the shared default. Named materials keep their declaration identity.
-        let mut materials = Vec::new();
-        let mut ids = HashMap::new();
-        for &id in &tree.roots {
-            let instance = &tree[id];
-            let properties = tree.properties(id);
-            let value = |index: usize| properties[index].expect("bound property").value();
-            let Plan::Primitive { slots, geometry } = self.plan(instance.class_id) else {
-                continue;
-            };
-            let geometry = geometry.lower(value, tree);
-            debug_assert!(instance.children.is_empty());
-            let target = slots
-                .material
-                .and_then(|slot| properties[slot])
-                .map(|argument| {
-                    let Value::Ref(id) = argument.value() else {
-                        unreachable!("bound material reference")
-                    };
-                    id
-                });
-            let material = *ids.entry(target).or_insert_with(|| {
-                let index = MaterialId(materials.len());
-                materials.push(match target {
-                    Some(id) => self.material(tree, id),
-                    None => Material::DEFAULT,
-                });
-                index
-            });
-            let component = |index| value(index).float();
-            nodes.push(Node {
-                material,
-                name: instance.name.map(str::to_owned),
-                transform: Transform {
-                    position: slots.position.map(component),
-                    rotation: slots.rotation.map(component),
-                    scale: slots.scale.map(component),
-                },
-                geometry,
-            });
-        }
-        Ok(Scene { nodes, materials })
-    }
-
-    fn material(&self, tree: &ObjectTree, id: InstanceId) -> Material {
-        let instance = &tree[id];
-        let Plan::Material {
-            albedo,
-            metallic,
-            roughness,
-        } = self.plan(instance.class_id)
-        else {
-            unreachable!("validated material target")
-        };
-        let properties = tree.properties(id);
-        let value = |slot: &usize| properties[*slot].expect("bound material property").value();
-        let Value::Color(albedo_color) = value(albedo) else {
-            unreachable!("bound color type")
-        };
-        Material {
-            name: instance.name.map(str::to_owned),
-            albedo_color,
-            metallic: value(metallic).float(),
-            roughness: value(roughness).float(),
-        }
+        Ok(scene::build(self, tree))
     }
 }
 

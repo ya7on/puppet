@@ -24,14 +24,14 @@ fn references_preserve_identity_across_declaration_order_and_meshing() {
     };
     assert_eq!(a.name.as_deref(), Some("first"));
     assert_eq!(
-        scene.materials()[plain.material.index()].name,
+        scene.materials()[plain.material().unwrap().index()].name,
         None,
         "implicit material"
     );
     assert_eq!(b.name.as_deref(), Some("second"));
-    assert_eq!(c.material, a.material);
-    let paint = a.material;
-    let white = b.material;
+    assert_eq!(c.material().unwrap(), a.material().unwrap());
+    let paint = a.material().unwrap();
+    let white = b.material().unwrap();
     assert_ne!(paint, white);
     assert_eq!(scene.materials().len(), 3);
     assert_eq!(
@@ -44,7 +44,7 @@ fn references_preserve_identity_across_declaration_order_and_meshing() {
     );
     assert_eq!(scene.materials()[white.index()].albedo_color, Color::WHITE);
     let scene = scene.into_meshes();
-    assert_eq!(scene.nodes()[3].material, paint);
+    assert_eq!(scene.nodes()[3].material().unwrap(), paint);
     assert_eq!(
         scene.materials()[white.index()].name.as_deref(),
         Some("white")
@@ -138,10 +138,10 @@ fn material_and_primitive_properties_are_distinct() {
         );
     }
     check_error(
-        "Material { Box {} }",
+        "Material { Unknown {} }",
         InvalidStructure,
-        "Box",
-        "cannot contain",
+        "Unknown",
+        "Unknown block",
     );
     check_error(
         "Box {width:1 height:1 depth:1 albedo_color:#FF0000}",
@@ -274,4 +274,128 @@ fn forward_and_shared_material_references_are_uses() {
     .unwrap();
     let analysis = analyze(&doc).unwrap();
     assert!(analysis.warnings().is_empty(), "{analysis:?}");
+}
+
+#[test]
+fn nested_materials_resolve_forward_and_across_branches() {
+    let doc = parse(
+        "Sphere first { radius:1 material:paint }
+        Object { Sphere second { radius:2 material:paint } }
+        Object { Material paint { albedo_color:#123456 } }
+        Sphere last { radius:3 material:paint }",
+    )
+    .unwrap();
+    let analysis = analyze(&doc).unwrap();
+    assert!(analysis.warnings().is_empty(), "paint is referenced");
+    let scene = analysis.into_scene();
+    let names: Vec<_> = scene
+        .nodes()
+        .iter()
+        .map(|node| node.name.as_deref())
+        .collect();
+    assert_eq!(
+        names,
+        [Some("first"), Some("second"), Some("last")],
+        "source order"
+    );
+    let [material] = scene.materials() else {
+        panic!("expected a single shared material")
+    };
+    assert_eq!(
+        material.albedo_color,
+        Color([0x12, 0x34, 0x56]),
+        "paint color"
+    );
+}
+
+#[test]
+fn duplicate_nested_names_point_to_the_first_declaration_without_reference_cascades() {
+    let source = "Object { Material paint {} } Sphere { radius:2 material:paint Object { Spatial paint {} } }";
+    let error = one_error(source, DuplicateDeclaration);
+    assert_eq!(
+        error.previous.unwrap().start,
+        source.find("paint").unwrap(),
+        "first declaration"
+    );
+    assert_eq!(
+        error.span.start,
+        source.rfind("paint").unwrap(),
+        "duplicate"
+    );
+}
+
+#[test]
+fn nested_references_keep_the_target_type() {
+    let source = "Object { Sphere { radius:1 material:pivot } } Object { Spatial pivot {} }";
+    let error = one_error(source, InvalidValue);
+    assert!(error.message.contains("Spatial 'pivot'"), "{error:?}");
+}
+
+#[test]
+fn unknown_parent_does_not_hide_nested_names_or_shift_later_references() {
+    let source = "Unknown { Material paint {} } Sphere { radius:1 material:paint }";
+    let error = one_error(source, InvalidStructure);
+    assert_eq!(&source[error.span.into_range()], "Unknown");
+}
+
+#[test]
+fn nested_materials_only_count_as_used_by_explicit_reference() {
+    let source = "Object {
+        Material ignored { Sphere { radius:1 Material {} } }
+        Material used {}
+        Box { width:1 height:2 depth:3 material:used }
+    } Material last {}";
+    let doc = parse(source).unwrap();
+    let analysis = analyze(&doc).unwrap();
+    let warnings: Vec<_> = analysis
+        .warnings()
+        .iter()
+        .map(|w| (w.code, &source[w.span.into_range()]))
+        .collect();
+    assert_eq!(
+        warnings,
+        [
+            (UnusedMaterial, "ignored"),
+            (UnusedMaterial, "Material"),
+            (UnusedMaterial, "last")
+        ],
+        "source order"
+    );
+    let scene = analysis.into_scene();
+    let materials: Vec<_> = scene
+        .materials()
+        .iter()
+        .map(|m| m.name.as_deref())
+        .collect();
+    assert_eq!(
+        materials,
+        [None, Some("used")],
+        "implicit default and explicit reference"
+    );
+}
+
+#[test]
+fn a_material_declared_inside_a_shape_needs_an_explicit_reference() {
+    for (property, expected, warnings) in [
+        ("", Color::WHITE, 1),
+        ("material:red", Color([255, 0, 0]), 0),
+    ] {
+        let doc = parse(&format!(
+            "Box {{ width:1 height:1 depth:1 {property} Material red {{ albedo_color:#ff0000 }} }}"
+        ))
+        .unwrap();
+        let analysis = analyze(&doc).unwrap();
+        assert_eq!(
+            analysis.warnings().len(),
+            warnings,
+            "unused material with {property:?}"
+        );
+        let scene = analysis.into_scene();
+        let paint = scene.nodes()[0].material().unwrap();
+        assert_eq!(
+            scene.materials()[paint.index()].albedo_color,
+            expected,
+            "box color with {property:?}"
+        );
+    }
 }

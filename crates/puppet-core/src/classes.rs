@@ -3,16 +3,14 @@ use crate::{
     Material,
     constraints::Constraint,
     parameter::{Parameter, Requirement},
-    registry::{Class, ClassKind},
+    registry::Class,
     types::{Type, Value},
 };
 
-const OBJECT: Class = Class {
+pub(crate) const OBJECT: Class = Class {
     name: "Object",
     parent: None,
-    kind: ClassKind::Abstract,
     parameters: &[],
-    children: &[],
 };
 
 const fn zero_default(name: &'static str) -> Parameter {
@@ -46,9 +44,7 @@ pub(crate) const SCALE: [Parameter; 3] = [scale("scale_x"), scale("scale_y"), sc
 pub(crate) const SPATIAL: Class = Class {
     name: "Spatial",
     parent: Some(OBJECT.name),
-    kind: ClassKind::Abstract,
     parameters: [POSITION, ROTATION, SCALE].as_flattened(),
-    children: &[],
 };
 
 pub(crate) const ALBEDO_COLOR: Parameter = Parameter {
@@ -76,9 +72,7 @@ pub(crate) const ROUGHNESS: Parameter = unit_float("roughness", Material::DEFAUL
 pub(crate) const MATERIAL: Class = Class {
     name: "Material",
     parent: Some(OBJECT.name),
-    kind: ClassKind::Concrete,
     parameters: &[ALBEDO_COLOR, METALLIC, ROUGHNESS],
-    children: &[],
 };
 
 pub(crate) const MATERIAL_REF: Parameter = Parameter {
@@ -86,14 +80,6 @@ pub(crate) const MATERIAL_REF: Parameter = Parameter {
     kind: Type::Ref(MATERIAL.name),
     requirement: Requirement::Optional,
     constraints: &[],
-};
-
-pub(crate) const PRIMITIVE: Class = Class {
-    name: "Primitive",
-    parent: Some(SPATIAL.name),
-    kind: ClassKind::Abstract,
-    parameters: &[MATERIAL_REF],
-    children: &[],
 };
 
 const fn dimension(name: &'static str) -> Parameter {
@@ -111,28 +97,22 @@ pub(crate) const DEPTH: Parameter = dimension("depth");
 
 pub(crate) const BOX: Class = Class {
     name: "Box",
-    parent: Some(PRIMITIVE.name),
-    kind: ClassKind::Concrete,
-    parameters: &[WIDTH, HEIGHT, DEPTH],
-    children: &[],
+    parent: Some(SPATIAL.name),
+    parameters: &[MATERIAL_REF, WIDTH, HEIGHT, DEPTH],
 };
 
 pub(crate) const LEFT_TO_RIGHT: Parameter = unit_float("left_to_right", 0.5);
 
 pub(crate) const PRISM: Class = Class {
     name: "Prism",
-    parent: Some(PRIMITIVE.name),
-    kind: ClassKind::Concrete,
-    parameters: &[WIDTH, HEIGHT, DEPTH, LEFT_TO_RIGHT],
-    children: &[],
+    parent: Some(SPATIAL.name),
+    parameters: &[MATERIAL_REF, WIDTH, HEIGHT, DEPTH, LEFT_TO_RIGHT],
 };
 
 pub(crate) const PLANE: Class = Class {
     name: "Plane",
-    parent: Some(PRIMITIVE.name),
-    kind: ClassKind::Concrete,
-    parameters: &[WIDTH, DEPTH],
-    children: &[],
+    parent: Some(SPATIAL.name),
+    parameters: &[MATERIAL_REF, WIDTH, DEPTH],
 };
 
 const fn cylinder_radius(name: &'static str) -> Parameter {
@@ -158,28 +138,22 @@ pub(crate) const SEGMENTS: Parameter = Parameter {
 
 pub(crate) const CYLINDER: Class = Class {
     name: "Cylinder",
-    parent: Some(PRIMITIVE.name),
-    kind: ClassKind::Concrete,
-    parameters: &[RADIUS_TOP, RADIUS_BOTTOM, HEIGHT, SEGMENTS],
-    children: &[],
+    parent: Some(SPATIAL.name),
+    parameters: &[MATERIAL_REF, RADIUS_TOP, RADIUS_BOTTOM, HEIGHT, SEGMENTS],
 };
 
 pub(crate) const RADIUS: Parameter = dimension("radius");
 
 pub(crate) const SPHERE: Class = Class {
     name: "Sphere",
-    parent: Some(PRIMITIVE.name),
-    kind: ClassKind::Concrete,
-    parameters: &[RADIUS, SEGMENTS],
-    children: &[],
+    parent: Some(SPATIAL.name),
+    parameters: &[MATERIAL_REF, RADIUS, SEGMENTS],
 };
 
 pub(crate) const CAPSULE: Class = Class {
     name: "Capsule",
-    parent: Some(PRIMITIVE.name),
-    kind: ClassKind::Concrete,
-    parameters: &[RADIUS, HEIGHT, SEGMENTS],
-    children: &[],
+    parent: Some(SPATIAL.name),
+    parameters: &[MATERIAL_REF, RADIUS, HEIGHT, SEGMENTS],
 };
 
 pub(crate) const RADIUS_INNER: Parameter = dimension("radius_inner");
@@ -187,10 +161,8 @@ pub(crate) const RADIUS_OUTER: Parameter = dimension("radius_outer");
 
 pub(crate) const TORUS: Class = Class {
     name: "Torus",
-    parent: Some(PRIMITIVE.name),
-    kind: ClassKind::Concrete,
-    parameters: &[RADIUS_INNER, RADIUS_OUTER, SEGMENTS],
-    children: &[],
+    parent: Some(SPATIAL.name),
+    parameters: &[MATERIAL_REF, RADIUS_INNER, RADIUS_OUTER, SEGMENTS],
 };
 
 pub(crate) const POINTS: Parameter = Parameter {
@@ -202,16 +174,13 @@ pub(crate) const POINTS: Parameter = Parameter {
 
 pub(crate) const EXTRUDED_POLYGON: Class = Class {
     name: "ExtrudedPolygon",
-    parent: Some(PRIMITIVE.name),
-    kind: ClassKind::Concrete,
-    parameters: &[POINTS, HEIGHT],
-    children: &[],
+    parent: Some(SPATIAL.name),
+    parameters: &[MATERIAL_REF, POINTS, HEIGHT],
 };
 
 pub(crate) const BUILTINS: &[Class] = &[
     OBJECT,
     SPATIAL,
-    PRIMITIVE,
     BOX,
     PLANE,
     CYLINDER,
@@ -224,8 +193,7 @@ pub(crate) const BUILTINS: &[Class] = &[
 ];
 
 pub(crate) mod box_help {
-    pub const EMPTY: &str = "Add a top-level block such as Box { width: 1 height: 1 depth: 1 }.";
+    pub const EMPTY: &str = "Add a shape such as Box { width: 1 height: 1 depth: 1 }.";
     pub const DUPLICATE: &str = "Keep only one declaration of this property in the box.";
-    pub const NESTED: &str = "Move the inner block outside the box.";
     pub const MISSING_DIMENSION: &str = "Give the missing dimension a positive value in meters.";
 }

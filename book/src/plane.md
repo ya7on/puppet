@@ -1,6 +1,6 @@
 # Plane
 
-**Concrete class** · [Object](object.md) → [Spatial](spatial.md) → [Primitive](primitive.md) → **Plane**
+[Object](object.md) → [Spatial](spatial.md) → **Plane**
 
 A one-sided rectangle with no thickness. It lies in the local XZ plane,
 centered on the origin, with its front facing +Y.
@@ -9,7 +9,7 @@ centered on the origin, with its front facing +Y.
 Plane floor { width: 6 depth: 4 }
 ```
 
-Top level · Optional [name](names.md) · No child blocks
+Optional [name](names.md) · Any [child blocks](syntax.md#nesting)
 
 ## Properties
 
@@ -17,6 +17,7 @@ Top level · Optional [name](names.md) · No child blocks
 | --- | --- | --- | --- | --- |
 | <a id="width"></a>[`width`](properties.md#width) | [Float](types.md#numeric-types) | Positive length along local X in meters | Required | `Plane` |
 | <a id="depth"></a>[`depth`](properties.md#depth) | [Float](types.md#numeric-types) | Positive length along local Z in meters | Required | `Plane` |
+| <a id="material"></a>[`material`](properties.md#material) | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | Shared [default material](material.md#default-material) | `Plane` |
 
 {{#include inherited.md}}
 
