@@ -6,7 +6,8 @@ a single binary glTF file (`.glb`) you can open in a viewer or import into a
 3D editor.
 
 Already writing a model? Jump to the [syntax](syntax.md), [types](types.md),
-[boxes](box.md), [cylinders](cylinder.md), [command options](bake.md) or [error codes](errors.md).
+[boxes](box.md), [cylinders](cylinder.md), [check](check.md), [bake](bake.md)
+or [error codes](errors.md).
 
 ## Set up Puppet
 
@@ -34,6 +35,14 @@ Open `examples/cube.puppet` in a text editor. It contains one block.
 The class `Box` selects the shape. The name `cube` identifies the part in your
 viewer. The cube has `width`, `height` and `depth` set to `1`, so each edge
 is one meter long.
+
+To check the source before writing a model, run the following command.
+
+```sh
+cargo run -- check examples/cube.puppet
+```
+
+If Puppet prints `OK`, bake the cube.
 
 ```sh
 cargo run -- bake examples/cube.puppet -o output/cube.glb

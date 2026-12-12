@@ -1,6 +1,7 @@
 # Troubleshooting
 
-Each bake diagnostic links to its section on this page. The code identifies
+Each coded diagnostic from [`check`](check.md) or [`bake`](bake.md)
+links to its section on this page. The code identifies
 a class of problems. Read the message and the help line for the specific fix.
 
 ## Look up a code

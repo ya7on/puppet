@@ -1,7 +1,9 @@
 # The bake command
 
 `bake` reads one UTF-8 source file and writes a self-contained binary glTF
-2.0 model. The commands below use Cargo from the repository root. If the
+2.0 model. To validate the source without writing a file, use [`check`](check.md).
+
+The commands below use Cargo from the repository root. If the
 `puppet` executable is on your path, replace `cargo run --` with `puppet`.
 
 ```text

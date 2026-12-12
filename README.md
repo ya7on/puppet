@@ -32,6 +32,19 @@ and keeps the successful build.
 cargo run -- bake --open examples/box.puppet -o output/box.glb
 ```
 
+## Check a source file
+
+Use `puppet check <INPUT>` to run the same source checks as `bake` without
+writing a model. The input path defaults to `PUPPET_INPUT`.
+
+```sh
+cargo run -- check examples/box.puppet
+```
+
+Puppet prints `OK` and exits with code `0` on success. A read or validation
+error produces diagnostics on standard error and exit code `1`. Invalid
+arguments give exit code `2`. The check skips GLB export and output paths.
+
 ## Describe a box
 
 ```puppet
@@ -129,8 +142,9 @@ the extension changed to `.glb`. It creates missing directories and replaces
 the output on success. If the output path resolves to the source file,
 Puppet reports `P006`, exits with code `1` and leaves the source unchanged.
 
-Puppet prints the saved path to standard output. A closed pipe leaves the
-model in place and the exit code at `0`.
+On success, `bake` prints the saved path and `check` prints `OK` to standard
+output. Both commands ignore a closed pipe and warn on other printing errors.
+The exit code stays at `0`.
 
 You can also set `PUPPET_INPUT` and `PUPPET_OUTPUT`. Command-line paths take
 precedence over environment variables.
@@ -141,12 +155,12 @@ PUPPET_INPUT=examples/cube.puppet PUPPET_OUTPUT=output/cube.glb cargo run -- bak
 
 ## Troubleshooting
 
-Puppet groups bake errors into [seven classes](https://ya7on.github.io/puppet/errors.html).
+Puppet groups errors into [seven classes](https://ya7on.github.io/puppet/errors.html).
 For example, `error[P005]` means a value is invalid. If `material` names a
 shape, Puppet highlights both the reference and the shape's declaration.
 For an unknown property (`P003`), check the list of accepted properties.
 The help line suggests a fix
 and links to the [matching section](https://ya7on.github.io/puppet/errors.html#p005).
-Use `puppet --help` or `puppet bake --help` for the full catalog link.
+Use `puppet --help`, `puppet check --help` or `puppet bake --help` for the full catalog link.
 File errors (`P006`) and GLB export errors (`P007`) show the affected path
 and any underlying cause.

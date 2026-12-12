@@ -42,7 +42,9 @@ A node can reference one scene-local `MaterialId`. Only referenced materials
 enter the scene, in first-use order. The registry, HIR and
 lowering stay private to `puppet-core` behind `analyze`.
 
-Only validated scenes can be converted to meshes. The exporter maps `Scene<Mesh>`
+Both CLI commands share source compilation through `analyze`. The `check`
+command stops at the validated scene. Only `bake` converts it to meshes.
+The exporter maps `Scene<Mesh>`
 to a typed `gltf::json::Root` and an embedded buffer. It converts sRGB colors
 to linear factors and assigns material indices to mesh primitives. It writes the GLB to a
 caller-supplied stream without interpreting Puppet block types. Only the CLI
@@ -57,6 +59,6 @@ in diagnostics. It labels reference targets with their declared class.
 The parser renders the labels in source order.
 The exporter returns `ExportError` to distinguish encoding, size and writer
 failures. The CLI maps these and filesystem errors to diagnostic codes in
-[`BakeError`](../crates/puppet-cli/src/error.rs) and adds the relevant paths.
+[`CliError`](../crates/puppet-cli/src/error.rs) and adds the relevant paths.
 
 See [runtime behavior](runtime.md) for the execution order.

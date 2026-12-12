@@ -2,7 +2,7 @@
 
 ## Compiling a model
 
-1. [puppet-cli](puppet-cli/README.md) resolves input and output paths, then reads the
+1. [puppet-cli](puppet-cli/README.md) resolves the input path, then reads the
    source as UTF-8. Explicit arguments override environment variables.
 2. [puppet-parser](puppet-parser/README.md) tokenizes the text, attaches byte ranges,
    rejects malformed numbers such as `1height` and malformed colors such as
@@ -41,9 +41,11 @@
    `P004` at the first `Material` keyword before file creation. An empty
    document reports `P004` at the start of the file. Both diagnostics list
    the available shapes in registry order.
-   The mesh stage converts primitives to local-space triangles while preserving
-   names, translations and material IDs.
-4. The CLI creates missing output directories, then rejects an output path
+   At this point `check` prints `OK` to stdout and exits successfully.
+   It ignores `PUPPET_OUTPUT` and leaves the filesystem unchanged.
+4. Only `bake` continues. It chooses the output path and converts primitives to
+   local-space triangles while preserving names, translations and material IDs.
+   The CLI creates missing output directories, then rejects an output path
    that resolves to the source file. It creates a temporary file alongside
    the destination only after this check passes.
 5. [puppet-gltf](puppet-gltf/README.md) builds a typed glTF document and packs
@@ -53,12 +55,14 @@
    The exporter serializes the document, checks the padded GLB size, and
    writes both chunks to the temporary file.
 6. The CLI renames the temporary file to the requested output path and tries
-   to print that path. A broken pipe is ignored. Other stdout failures produce
-   a warning. Neither interrupts the successful bake.
+   to print that path.
 7. With `--open`, the CLI passes the absolute output path to the system's default
    application without waiting for the viewer to close.
 
 ## Failure behavior
+
+When printing a successful result, both `check` and `bake` ignore a broken
+pipe and warn on stderr for other stdout errors. The exit code stays at `0`.
 
 Invalid arguments stop processing before file access. Lexical and syntax errors
 stop processing before semantic analysis. The semantic stage collects independent
@@ -79,7 +83,7 @@ Encoding failures and the GLB size limit share `P007` with distinct messages.
 On failure, the CLI drops the temporary file, leaves any
 previous output intact, prints no path to stdout and never opens the viewer.
 Each coded diagnostic prints its Puppet Book link below the suggested fix.
-The CLI constructs the URL locally and preserves the bake status even if
+The CLI constructs the URL locally and preserves the command status even if
 writing to stderr fails.
 
 If the system reports a launch error, the CLI warns on stderr and still exits

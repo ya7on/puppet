@@ -9,6 +9,7 @@
 
 - [Language syntax](syntax.md)
 - [Types and values](types.md)
+- [The check command](check.md)
 - [The bake command](bake.md)
 - [Troubleshooting](errors.md)
 

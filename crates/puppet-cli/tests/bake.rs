@@ -368,7 +368,7 @@ fn invalid_values_share_a_code_but_explain_each_problem() {
 
 #[test]
 fn command_help_links_to_the_error_catalog() {
-    for args in [&["--help"][..], &["bake", "--help"]] {
+    for args in [&["--help"][..], &["bake", "--help"], &["check", "--help"]] {
         let output = Command::new(env!("CARGO_BIN_EXE_puppet"))
             .args(args)
             .output()
