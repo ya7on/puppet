@@ -5,16 +5,21 @@
 1. [puppet-cli](puppet-cli/README.md) resolves input and output paths, then reads the
    source as UTF-8. Explicit arguments override environment variables.
 2. [puppet-parser](puppet-parser/README.md) tokenizes the text, attaches byte ranges,
-   and builds an ordered AST of blocks, properties and values.
+   rejects malformed numbers such as `1height` and builds an ordered AST of
+   blocks, properties and values. Numeric literals retain their exact spelling.
 3. [puppet-core](puppet-core/README.md) resolves built-in inheritance on first
-   use and checks that each concrete class has a conversion that handles all
-   its properties. Later compilations reuse the registry and conversions.
+   use, validates constraints and typed defaults, and checks that each concrete
+   class has a conversion that handles all its properties. Later compilations
+   reuse the registry and conversions.
    Validation rejects empty documents, collects top-level names, and checks
    each block's class, properties and child permissions in source order.
    Lookup is case-sensitive. An unrecognized spelling such as `box` produces
-   `P003`. The validator reports missing required properties and applies
-   defaults to omitted optional properties. Only a valid object tree proceeds
-   to lowering. Each root box becomes a scene node.
+   `P003`. The validator converts explicit values to the declared type, then
+   applies constraints in declaration order. Box dimensions must remain
+   positive when halved. Omission of a required property produces `P004`.
+   An omitted optional slot stays empty and a defaulted slot takes its
+   declared value. Invalid explicit values produce `P005` and count as present.
+   Only a valid object tree proceeds to lowering. Each root box becomes a scene node.
    The mesh stage converts primitives to local-space triangles while preserving
    names and translations.
 4. The CLI creates missing output directories, then rejects an output path

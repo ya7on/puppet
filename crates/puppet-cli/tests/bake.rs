@@ -181,6 +181,12 @@ fn invalid_sources_never_replace_the_previous_model() {
         ("Box {width:1 height:2 depth:3\n Box {}}", "P003", "2:2"),
         ("Box {\n height: -2 width:1 depth:3}", "P005", "2:10"),
         ("Box {position:[1,2,3}", "P001", "1:21"),
+        ("Box {width:1height:2depth:3}", "P001", "1:12"),
+        (
+            "Box {width:1 height:2 depth:3 position:[1,x,3]}",
+            "P005",
+            "1:43",
+        ),
         ("// hello\n@", "P001", "2:1"),
     ] {
         fs::write(dir.join("bad.puppet"), source).unwrap();

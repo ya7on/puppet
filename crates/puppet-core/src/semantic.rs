@@ -9,8 +9,8 @@ use puppet_parser::{
 
 use crate::{
     diagnostics::{self, Declaration},
-    hir::{InstanceId, ObjectTree},
-    parameter::{Argument, Requirement},
+    hir::{Argument, InstanceId, ObjectTree},
+    parameter::Requirement,
     registry::{ClassRegistry, ResolvedClass},
 };
 
@@ -124,7 +124,7 @@ impl<'doc> Validator<'doc> {
                 class.id,
                 block.name.as_ref().map(|name| name.inner.as_str()),
                 children,
-                slots.map(|slot| slot.value.expect("validated property")),
+                slots.map(|slot| slot.value),
             )
         })
     }
@@ -153,10 +153,25 @@ impl<'doc> Validator<'doc> {
         if let Some(first) = slot.first {
             self.errors
                 .push(Declaration::Property(class.name).duplicate(&prop.name, first));
-        } else {
-            slot.first = Some(prop.name.span);
-            slot.value = class.parameters[index].parse(&prop.value, &mut self.errors);
+            return;
         }
+        slot.first = Some(prop.name.span);
+        let parameter = &class.parameters[index];
+        let Some(value) = parameter
+            .kind
+            .convert(parameter.name, &prop.value, &mut self.errors)
+        else {
+            return;
+        };
+        if let Some(rule) = parameter.violation(value) {
+            self.errors
+                .push(rule.diagnostic(parameter.name, prop.value.span));
+            return;
+        }
+        slot.value = Some(Argument::Explicit {
+            value,
+            span: &prop.value.span,
+        });
     }
 
     fn apply_defaults(&mut self, class: &ResolvedClass, start: usize, span: Span) {
@@ -171,7 +186,8 @@ impl<'doc> Validator<'doc> {
                     parameter.name,
                     span,
                 )),
-                Requirement::Optional(default) => slot.value = Some(Argument::Default(default)),
+                Requirement::Optional => {}
+                Requirement::Default(default) => slot.value = Some(Argument::Default(default)),
             }
         }
     }

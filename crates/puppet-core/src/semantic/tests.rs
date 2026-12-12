@@ -1,7 +1,11 @@
+mod numeric;
+
 use super::*;
 use crate::{
-    parameter::{Parameter, ParameterType, ParameterValue},
+    constraints::Constraint,
+    parameter::Parameter,
     registry::{Class, ClassKind},
+    types::{Type, Value},
 };
 use puppet_parser::{
     DiagnosticCode::{DuplicateDeclaration, InvalidStructure, InvalidValue, MissingDeclaration},
@@ -15,7 +19,8 @@ const BASE: Class = Class {
     kind: ClassKind::Abstract,
     parameters: &[Parameter {
         name: "extent",
-        kind: ParameterType::PositiveNumber,
+        kind: Type::Float,
+        constraints: &[Constraint::Positive],
         requirement: Requirement::Required,
     }],
     children: &["Item"],
@@ -27,8 +32,9 @@ const MIDDLE: Class = Class {
     kind: ClassKind::Abstract,
     parameters: &[Parameter {
         name: "offset",
-        kind: ParameterType::Vec3,
-        requirement: Requirement::Optional(ParameterValue::Vec3([1., 2., 3.])),
+        kind: Type::Vec3,
+        constraints: &[],
+        requirement: Requirement::Default(Value::Vec3([1., 2., 3.])),
     }],
     children: &[],
 };
@@ -98,12 +104,12 @@ fn inherited_defaults_yield_to_explicit_values_with_source_spans() {
     let offset = class.slot("offset").unwrap();
     assert!(matches!(
         tree.properties(a)[offset],
-        Argument::Default(ParameterValue::Vec3([1., 2., 3.]))
+        Some(Argument::Default(Value::Vec3([1., 2., 3.])))
     ));
-    let Argument::Explicit { value, span } = &tree.properties(b)[offset] else {
+    let Some(Argument::Explicit { value, span }) = &tree.properties(b)[offset] else {
         panic!("expected explicit offset");
     };
-    assert_eq!(*value, ParameterValue::Vec3([-4., 5., 0.]));
+    assert_eq!(*value, Value::Vec3([-4., 5., 0.]));
     assert_eq!(span.context, SourceId(42));
     assert_eq!(&source[span.into_range()], "[-4,5,0]");
 }
@@ -133,11 +139,17 @@ fn inherited_child_permissions_keep_identity_order_and_parent_properties() {
     assert_ne!(parent.id, leaf.id);
     assert_eq!(tree[root].class_id, parent.id);
     assert_eq!(
-        tree.properties(root)[parent.slot("extent").unwrap()].number(),
+        tree.properties(root)[parent.slot("extent").unwrap()]
+            .unwrap()
+            .value()
+            .float(),
         2.
     );
     assert_eq!(
-        tree.properties(root)[parent.slot("offset").unwrap()].vec3(),
+        tree.properties(root)[parent.slot("offset").unwrap()]
+            .unwrap()
+            .value()
+            .vec3(),
         [1., 0., 0.]
     );
 }
@@ -202,9 +214,18 @@ fn nested_property_slots_are_isolated_from_parents_and_siblings() {
         panic!("expected two branches")
     };
     let offset = registry.get("Container").unwrap().slot("offset").unwrap();
-    assert_eq!(tree.properties(parent)[offset].vec3(), [4., 5., 6.]);
-    assert_eq!(tree.properties(first)[0].vec3(), [7., 8., 9.]);
-    assert_eq!(tree.properties(second)[0].vec3(), [1., 2., 3.]);
+    assert_eq!(
+        tree.properties(parent)[offset].unwrap().value().vec3(),
+        [4., 5., 6.]
+    );
+    assert_eq!(
+        tree.properties(first)[0].unwrap().value().vec3(),
+        [7., 8., 9.]
+    );
+    assert_eq!(
+        tree.properties(second)[0].unwrap().value().vec3(),
+        [1., 2., 3.]
+    );
 
     let invalid = parse("Container { Branch { offset:bad } extent:bad }").unwrap();
     let errors = validate(&invalid, &registry)

@@ -1,6 +1,6 @@
 use std::fmt;
 
-use chumsky::prelude::*;
+use chumsky::{error::RichReason, prelude::*};
 
 use crate::{
     Diagnostic, DiagnosticCode,
@@ -24,12 +24,31 @@ impl fmt::Display for Token<'_> {
 }
 
 pub(crate) fn lex(id: SourceId, source: &str) -> Result<Vec<(Token<'_>, Span)>, Vec<Diagnostic>> {
+    // Consume a glued suffix as part of one bad literal and keep lexing.
+    let suffix = any()
+        .filter(|c: &char| c.is_ascii_alphanumeric() || matches!(c, '_' | '.'))
+        .repeated()
+        .to_slice();
     let number = just::<_, _, extra::Err<Rich<'_, char, Span>>>('-')
         .or_not()
         .then(text::digits(10))
         .then(just('.').then(text::digits(10)).or_not())
         .to_slice()
-        .map(Token::Number);
+        .then(suffix)
+        .validate(|(literal, suffix): (&str, &str), extra, emitter| {
+            if !suffix.is_empty() {
+                let reason = if suffix.starts_with('.') {
+                    "use one decimal point with digits on both sides"
+                } else {
+                    "unexpected suffix"
+                };
+                emitter.emit(Rich::custom(
+                    extra.span(),
+                    format!("Malformed numeric literal '{literal}{suffix}' ({reason})"),
+                ));
+            }
+            Token::Number(literal)
+        });
     let token = choice((
         text::ascii::ident().map(Token::Ident),
         number,
@@ -63,6 +82,11 @@ pub(crate) fn lex(id: SourceId, source: &str) -> Result<Vec<(Token<'_>, Span)>, 
                 .into_iter()
                 .map(|error| {
                     let span = *error.span();
+                    if let RichReason::Custom(message) = error.reason() {
+                        return Diagnostic::new(DiagnosticCode::InvalidSyntax, span, message)
+                            .with_label("expected a number like 1 or -0.5")
+                            .with_help("Omit units and exponents. Separate the next property with whitespace.");
+                    }
                     if error.expected().len() > 1
                         && let Some(found) = error.found()
                     {

@@ -52,7 +52,7 @@ fn preserves_order_nesting_and_byte_spans_without_knowing_the_schema() {
         panic!()
     };
     assert_eq!(values.len(), 3);
-    assert_eq!(values[1].inner, Value::Number(-3.25));
+    assert_eq!(values[1].inner, Value::Float("-3.25".into()));
     assert_eq!(values[1].span.context, SourceId(7));
     assert_eq!(&source[values[1].span.into_range()], "-3.25");
     let Item::Block(child) = &model.body[1].inner else {
@@ -189,4 +189,61 @@ fn batch_propagates_write_failures() {
     let errors = parse("?").unwrap_err();
     let error = write_errors(&mut [0u8; 1][..], "bad.puppet", "?", &errors).unwrap_err();
     assert_eq!(error.kind(), std::io::ErrorKind::WriteZero);
+}
+
+#[test]
+fn preserves_literal_kinds_and_exact_spellings_beyond_machine_ranges() {
+    let huge = "9".repeat(400);
+    let small = format!("-0.{}1", "0".repeat(400));
+    let source = format!("Box{{a:[-0001,1,1.0,-0.00,{huge},{small}]}}");
+    let doc = parse(&source).unwrap();
+    let Item::Property(prop) = &doc.blocks[0].body[0].inner else {
+        panic!()
+    };
+    let Value::Array(items) = &prop.value.inner else {
+        panic!()
+    };
+    assert_eq!(
+        items.iter().map(|v| v.inner.clone()).collect::<Vec<_>>(),
+        [
+            Value::Integer("-0001".into()),
+            Value::Integer("1".into()),
+            Value::Float("1.0".into()),
+            Value::Float("-0.00".into()),
+            Value::Integer(huge),
+            Value::Float(small),
+        ]
+    );
+}
+
+#[test]
+fn malformed_numbers_have_independent_literal_spans() {
+    for (body, literals) in [
+        ("width:1height:2depth:3", &["1height", "2depth"][..]),
+        (
+            "position:[10cm,1e3,12abc,1.2.3]",
+            &["10cm", "1e3", "12abc", "1.2.3"],
+        ),
+        ("width:-2.0_name height:3..4", &["-2.0_name", "3..4"]),
+    ] {
+        let source = format!("// 📦\nBox{{{body}}}");
+        let errors = parse_source(SourceId(12), &source).unwrap_err();
+        assert_eq!(errors.len(), literals.len());
+        for (error, literal) in errors.iter().zip(literals) {
+            assert_eq!(error.code, DiagnosticCode::InvalidSyntax);
+            assert!(error.message.contains("Malformed numeric literal"));
+            assert!(error.message.contains(literal));
+            assert_eq!(error.span.context, SourceId(12));
+            assert_eq!(&source[error.span.into_range()], *literal);
+            assert!(error.help.unwrap().contains("whitespace"));
+        }
+    }
+}
+
+#[test]
+fn numbers_can_touch_comments_and_delimiters() {
+    let source = "Box{position:[1,-2.5,0,]width:1// hi\nheight:2\u{2003}depth:3}Box{}";
+    let doc = parse(source).unwrap();
+    assert_eq!(doc.blocks.len(), 2);
+    assert_eq!(doc.blocks[0].body.len(), 4);
 }

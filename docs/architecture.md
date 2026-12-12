@@ -9,12 +9,18 @@ The root [Cargo.toml](../Cargo.toml) defines the Rust workspace and dependency v
 | [puppet-core](puppet-core/README.md) | Resolves built-in classes, validates names and instances, builds a typed scene, and generates triangle meshes. |
 | [puppet-gltf](puppet-gltf/README.md) | Encodes meshed scenes as self-contained GLB files. |
 
-The CLI calls each stage through its typed API. The parser owns source spans and preserves syntax, including duplicate properties.
+The CLI calls each stage through its typed API. The parser owns source spans,
+keeps duplicate properties and preserves integer and decimal spellings.
+
 The core crate matches block types exactly against the PascalCase names of
 built-in classes. Its immutable class registry resolves single inheritance for
-parameters and child permissions. The validator builds an `ObjectTree`, the
-high-level intermediate representation (HIR). Each object keeps its own
-identity and its declared class. The registry and HIR have no dependency on geometry.
+parameters and child permissions. It checks parameter types, constraints and
+defaults once. The [type system](../crates/puppet-core/src/types.rs) converts
+literals to typed values. [Constraints](../crates/puppet-core/src/constraints.rs)
+check those values, including the separate half-extent rule on Box dimensions.
+The validator resolves each argument by slot and builds an `ObjectTree`, the
+high-level intermediate representation (HIR). It preserves each object's
+identity, class and argument origins without constructing geometry.
 
 Lowering owns the registry and binds a conversion explicitly for each concrete
 class. The HIR borrows that registry so lowering can check its identity before

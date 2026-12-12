@@ -65,6 +65,19 @@ A final comma is optional, so `[1, 2, 3,]` and `[1, 2, 3]` mean the same thing.
 | A negative coordinate | `-1.25` | `- 1.25` |
 | One millimeter | `0.001` | `1e-3` |
 
-Use a decimal point with digits on both sides for fractions. Write literal
-numbers throughout. You cannot refer to another box, a variable or a formula
-in a property value.
+Use a decimal point with digits on both sides for fractions. Dimensions and
+coordinates accept both `1` and `1.0`. Puppet rounds each number directly to
+a [32-bit floating-point value](box.md#limits-and-export).
+
+Leave a space or line break between a number and the next property.
+For example, write `width:1 height:2`. Running the two together as
+`width:1height:2` produces [P001](errors.md#p001). A comment can start
+right after a number.
+
+```puppet
+Box{width:1// meters
+    height:2 depth:3 position:[0,1,0]}
+```
+
+Write literal numbers throughout. You cannot refer to another box, a
+variable or a formula in a property value.

@@ -16,14 +16,22 @@ document = block*
 block    = identifier identifier? "{" item* "}"
 item     = block | identifier ":" value
 value    = number | identifier | "[" (value ("," value)* ","?)? "]"
+number   = "-"? digit+ ("." digit+)?
+digit    = "0" … "9"
 ```
 
 The [AST](../../crates/puppet-parser/src/ast.rs) keeps blocks, properties and array
 elements in source order, including duplicates. Names, values and individual array
 elements carry half-open UTF-8 byte spans. Parsing accepts unknown block names,
 nested blocks and empty documents. The semantic stage decides which are valid.
-The AST distinguishes a nonzero decimal that rounds to zero at `f64` precision
-(`Value::NumberUnderflow`) from an exact zero (`Value::Number(0.0)`).
+`Value::Integer(String)` and `Value::Float(String)` keep the original spelling,
+including the sign and all digits. A decimal point distinguishes `1.0` from
+`1`. Only the semantic stage converts these strings to machine numbers.
+
+The lexer reports `P001` on the entire malformed literal when a letter,
+underscore or extra decimal point follows a number, as in `1height`, `10cm`,
+`1e3` or `1.2.3`. Whitespace, comments and delimiters can end numbers.
+Adjacent punctuation still works in compact forms such as `[1,-2,3]`.
 
 ## Diagnostics
 

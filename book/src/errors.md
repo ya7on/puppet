@@ -7,7 +7,7 @@ a class of problems. Read the message and the help line for the specific fix.
 
 | Code | Class | Examples |
 | --- | --- | --- |
-| [`P001`](#p001) | Invalid syntax | Unexpected character, missing delimiter, excessive nesting |
+| [`P001`](#p001) | Invalid syntax | Malformed number, unexpected character, missing delimiter, excessive nesting |
 | [`P002`](#p002) | Duplicate declaration | Repeated name or property |
 | [`P003`](#p003) | Invalid structure | Unknown or abstract class, nested block, unknown property |
 | [`P004`](#p004) | Missing declaration | Empty model or missing dimension |
@@ -39,6 +39,11 @@ Separate vector components with commas.
 ```puppet
 Box { width: 1 height: 2 depth: 3 position: [1, 2, 3] }
 ```
+
+If Puppet marks a malformed number, check where it ends. Change
+`1height:2` to `1 height:2`. Convert units and write out powers of ten.
+For example, write `0.1` for `10cm` and `1000` for `1e3`. A number can
+contain at most one decimal point.
 
 For other syntax errors, check the marked character and the text just
 before it. Match braces and brackets, put a colon after each property
@@ -170,7 +175,7 @@ error[P005]: 'height' must be positive
    │             ─┬
    │              ╰── expected a positive number
    │
-   │ Help: Use a positive length in meters.
+   │ Help: Use a value greater than zero.
    │       https://ya7on.github.io/puppet/errors.html#p005
 ───╯
 ```
@@ -191,6 +196,13 @@ Box post {
 
 A two-component position such as `[1, 2]` also produces `P005`. In that case the
 label says `expected 3 components, found 2`. Supply the missing Z coordinate.
+If one component is invalid, the diagnostic points to that component and
+counts from 1 for X through 3 for Z.
+
+An overflow means the magnitude is too large. An underflow means a nonzero
+value rounds to zero. A dimension that survives rounding can still be too
+small to halve. In these cases, rescale the model to keep its coordinates
+and half-lengths in range.
 
 <a id="check-files-and-paths"></a>
 <a id="P006"></a>

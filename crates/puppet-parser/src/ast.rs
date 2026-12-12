@@ -29,9 +29,9 @@ pub struct Property {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Value {
-    Number(f64),
-    /// A nonzero decimal literal that rounded to zero during parsing.
-    NumberUnderflow,
+    /// Numeric literals retain the complete signed spelling until type conversion.
+    Integer(String),
+    Float(String),
     Identifier(String),
     Array(Vec<Spanned<Value>>),
 }

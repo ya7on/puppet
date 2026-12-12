@@ -1,7 +1,7 @@
 //! Resolve single inheritance before processing any source blocks.
 use std::collections::{HashMap, HashSet};
 
-use crate::parameter::Parameter;
+use crate::{constraints, parameter::Parameter};
 
 /// Index into one immutable registry, independent of the class's geometry.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -28,6 +28,7 @@ pub(crate) enum RegistryError {
     UnknownChild(&'static str, &'static str),
     InheritanceCycle(&'static str),
     DuplicateParameter(&'static str, &'static str),
+    InvalidConstraints(&'static str, &'static str),
     InvalidDefault(&'static str, &'static str),
 }
 
@@ -130,6 +131,9 @@ impl ClassRegistry {
         for &parameter in class.parameters {
             if resolved.slot(parameter.name).is_some() {
                 return Err(RegistryError::DuplicateParameter(name, parameter.name));
+            }
+            if !constraints::compatible(parameter.kind, parameter.constraints) {
+                return Err(RegistryError::InvalidConstraints(name, parameter.name));
             }
             if !parameter.has_valid_default() {
                 return Err(RegistryError::InvalidDefault(name, parameter.name));

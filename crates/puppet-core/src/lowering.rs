@@ -2,9 +2,11 @@
 use crate::{
     Node, Primitive, Scene,
     classes::{BOX, DEPTH, HEIGHT, POSITION, WIDTH},
+    constraints::Constraint,
     hir::ObjectTree,
-    parameter::{ParameterType, Requirement},
+    parameter::Requirement,
     registry::{ClassKind, ClassRegistry, ResolvedClass},
+    types::Type,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -37,14 +39,20 @@ impl Plan {
         let invalid = BindingError::IncompatibleBox(class.name);
         let position = class.slot(POSITION.name).ok_or(invalid)?;
         if class.allows_children()
-            || !matches!(class.parameters[position].kind, ParameterType::Vec3)
+            || class.parameters[position].kind != Type::Vec3
+            || matches!(
+                class.parameters[position].requirement,
+                Requirement::Optional
+            )
         {
             return Err(invalid);
         }
         let dimension = |name| {
             let index = class.slot(name).ok_or(invalid)?;
             let parameter = &class.parameters[index];
-            if !matches!(parameter.kind, ParameterType::PositiveNumber)
+            if parameter.kind != Type::Float
+                || !parameter.constraints.contains(&Constraint::Positive)
+                || !parameter.constraints.contains(&Constraint::BoxHalfExtent)
                 || !matches!(parameter.requirement, Requirement::Required)
             {
                 return Err(invalid);
@@ -112,6 +120,7 @@ impl Lowering {
         for &id in &tree.roots {
             let instance = &tree[id];
             let properties = tree.properties(id);
+            let value = |index: usize| properties[index].expect("bound property").value();
             // Validation admits only concrete classes from the bound registry.
             match self.plans[instance.class_id.0]
                 .as_ref()
@@ -124,9 +133,9 @@ impl Lowering {
                     debug_assert!(instance.children.is_empty());
                     nodes.push(Node {
                         name: instance.name.map(str::to_owned),
-                        position: properties[*position].vec3(),
+                        position: value(*position).vec3(),
                         geometry: Primitive::Box {
-                            size: dimensions.map(|index| properties[index].number()),
+                            size: dimensions.map(|index| value(index).float()),
                         },
                     });
                 }

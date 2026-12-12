@@ -7,17 +7,6 @@ use crate::{
     span::{Span, Spanned},
 };
 
-fn number(literal: &str) -> Value {
-    let value = literal
-        .parse::<f64>()
-        .expect("lexer checked decimal syntax");
-    if value == 0.0 && literal.bytes().any(|b| matches!(b, b'1'..=b'9')) {
-        Value::NumberUnderflow
-    } else {
-        Value::Number(value)
-    }
-}
-
 fn grammar<'tokens, 'src: 'tokens, I>()
 -> impl Parser<'tokens, I, Vec<Spanned<Block>>, extra::Err<Rich<'tokens, Token<'src>, Span>>>
 where
@@ -35,7 +24,11 @@ where
             .delimited_by(just(Token::Punct('[')), just(Token::Punct(']')))
             .map(Value::Array);
         choice((
-            select! { Token::Number(literal) => number(literal) },
+            select! { Token::Number(literal) => if literal.contains('.') {
+                Value::Float(literal.to_owned())
+            } else {
+                Value::Integer(literal.to_owned())
+            } },
             select! { Token::Ident(name) => Value::Identifier(name.to_owned()) },
             array,
         ))
