@@ -44,6 +44,8 @@ To place another part on this shelf, use 1.42 m as the surface height in
 
 Puppet stores coordinates as 32-bit floating-point numbers. They must be
 finite, and nonzero values must survive conversion without rounding to zero.
+If even a very long decimal fraction rounds to zero, Puppet reports `P0408`.
+You can write an exact zero as `0`, `0.0` or `-0.0` in a position.
 Each dimension must still be positive when halved.
 
 Each box becomes a separate top-level node in the GLB file, in source order.
