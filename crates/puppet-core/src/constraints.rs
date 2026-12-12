@@ -52,6 +52,7 @@ impl Constraint {
         let limit = match self.bound() {
             Value::Float(n) => n.to_string(),
             Value::Int(n) => n.to_string(),
+            _ => unreachable!("bounds are numeric"),
         };
         invalid(format!("'{name}' must be {relation} {limit}"))
             .with_label(format!("expected {relation} {limit}"))
@@ -65,9 +66,10 @@ pub(crate) fn maximum(kind: Type, rules: &[Constraint]) -> Option<Value> {
     let mut max = match kind {
         Type::Float => Value::Float(f32::MAX),
         Type::Int => Value::Int(i64::MAX),
+        Type::Color | Type::Ref(_) => return None,
     };
     for &rule in rules {
-        if !rule.bound().valid_for(kind) {
+        if !rule.bound().valid_constant_for(kind) {
             return None;
         }
         if !rule.accepts(max) {
@@ -75,9 +77,9 @@ pub(crate) fn maximum(kind: Type, rules: &[Constraint]) -> Option<Value> {
                 Constraint::Lte(n) => n,
                 Constraint::Lt(Value::Int(n)) => Value::Int(n.checked_sub(1)?),
                 Constraint::Lt(Value::Float(n)) => Value::Float(n.next_down()),
-                Constraint::Gt(_) | Constraint::Gte(_) => return None,
+                _ => return None,
             };
         }
     }
-    (max.valid_for(kind) && rules.iter().all(|rule| rule.accepts(max))).then_some(max)
+    (max.valid_constant_for(kind) && rules.iter().all(|rule| rule.accepts(max))).then_some(max)
 }

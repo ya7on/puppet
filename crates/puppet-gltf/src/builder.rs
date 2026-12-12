@@ -1,4 +1,5 @@
 mod buffer;
+mod material;
 
 use gltf::json::{
     self, Index,
@@ -32,7 +33,16 @@ impl GltfBuilder {
     }
 
     pub(super) fn build(mut self, scene: &Scene<Mesh>) -> (json::Root, Vec<u8>) {
-        let nodes = scene.nodes().iter().map(|node| self.node(node)).collect();
+        let materials: Vec<_> = scene
+            .materials()
+            .iter()
+            .map(|source| self.root.push(material::encode(source)))
+            .collect();
+        let nodes = scene
+            .nodes()
+            .iter()
+            .map(|node| self.node(node, &materials))
+            .collect();
         self.root.scene = Some(self.root.push(json::Scene {
             nodes,
             name: None,
@@ -43,8 +53,15 @@ impl GltfBuilder {
         (self.root, self.bytes)
     }
 
-    fn node(&mut self, node: &Node<Mesh>) -> Index<json::Node> {
-        let mesh = self.mesh(&node.geometry);
+    fn node(
+        &mut self,
+        node: &Node<Mesh>,
+        materials: &[Index<json::Material>],
+    ) -> Index<json::Node> {
+        let mesh = self.mesh(
+            &node.geometry,
+            node.material.map(|id| materials[id.index()]),
+        );
         self.root.push(json::Node {
             name: node.name.clone(),
             translation: Some(node.position),
@@ -53,7 +70,7 @@ impl GltfBuilder {
         })
     }
 
-    fn mesh(&mut self, mesh: &Mesh) -> Index<json::Mesh> {
+    fn mesh(&mut self, mesh: &Mesh, material: Option<Index<json::Material>>) -> Index<json::Mesh> {
         let positions = self.positions(&mesh.positions);
         let normals = self.normals(&mesh.normals);
         let indices = self.indices(&mesh.indices);
@@ -65,7 +82,7 @@ impl GltfBuilder {
             .into(),
             indices: Some(indices),
             mode: Valid(Mode::Triangles),
-            material: None,
+            material,
             targets: None,
             extensions: None,
             extras: Default::default(),

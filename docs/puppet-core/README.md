@@ -1,14 +1,16 @@
 # puppet-core
 
 `analyze(&document)` checks an ordered Puppet AST and returns either a typed
-`Scene<Primitive>` or a list of diagnostics. Call `scene.nodes()` to inspect it.
+`Scene<Primitive>` or a list of diagnostics. Inspect `scene.nodes()` and
+`scene.materials()` to see the geometry and referenced resources.
 
 ## Built-in classes
 
 The [class declarations](../../crates/puppet-core/src/classes.rs) define a
 single-inheritance hierarchy. The abstract root `Object` has no properties.
-`Spatial` introduces `x`, `y` and `z`. `Primitive` inherits all three. Both
+`Spatial` introduces `x`, `y` and `z`. `Primitive` adds `material`. Both
 are abstract. The concrete classes `Box` and `Cylinder` extend `Primitive`.
+`Material` extends `Object` directly and defines `albedo_color`.
 Built-in class names use PascalCase and lookup is case-sensitive. A document
 requires at least one top-level `Box` or `Cylinder`. Instance names are
 optional and must be unique across classes. All built-in child lists are empty.
@@ -21,17 +23,23 @@ optional and must be unique across classes. All built-in child lists are empty.
 | `radius_top`, `radius_bottom` | Float | Required | Nonnegative cylinder radii in meters, at least one positive |
 | `segments` | Int | Default `32` | Cylinder side count from 3 through 256 |
 | `x`, `y`, `z` | Float | Default `0` per axis | Center in meters |
+| `material` | `Ref<Material>` | Optional | Surface shared by primitives |
+| `albedo_color` | Color | Default `#FFFFFF` | Opaque sRGB color |
 
 ## Parameter types and constraints
 
 Each [parameter](../../crates/puppet-core/src/parameter.rs) declares a name,
 a semantic `Type`, a `Requirement` and a list of constraints.
-[Conversion](../../crates/puppet-core/src/types.rs) uses the literal spelling
-to construct a separate runtime `Value`.
+The validator selects a [literal conversion](../../crates/puppet-core/src/types.rs)
+for numbers and colors. Only `Ref<T>` requires a symbol lookup. Both paths
+produce a typed `Value`. The [ID types](../../crates/puppet-core/src/ids.rs)
+let values identify an instance independently of the tree's storage layout.
 
 | Type | Accepted syntax | Representation |
 | --- | --- | --- |
 | Float | Integer or decimal literal | Finite IEEE 754 binary32 (`f32`) |
+| Color | `#RRGGBB` | `Color([u8; 3])` in sRGB |
+| `Ref<T>` | Top-level identifier | Tree-local `InstanceId` |
 | Int | Integer literal only, so `1.0` is invalid | Exact signed `i64`, −9223372036854775808 through 9223372036854775807 |
 
 Float conversion rounds once to the nearest representable value, breaking
@@ -54,20 +62,26 @@ value. A defaulted parameter uses its declared value on omission. Defaults
 already have a runtime type and must match it exactly, contain only finite
 numbers and pass every constraint. For example, `Cylinder.segments` takes an Int with a
 default of 32. Writing `32.0` produces `P005`.
+Color and reference parameters cannot have numeric bounds. A reference
+cannot have a registry default because instance IDs belong to one document.
 
 ## Diagnostics
 
 [Source diagnostics](../../crates/puppet-core/src/diagnostics.rs) keep the
 wording and help for built-in classes separate from the validation algorithm.
 When several concrete classes are available, unknown block diagnostics list
-their names. Empty documents and duplicate names get box-specific help when
-`Box` is the sole concrete class.
+their names. A model needs at least one box or cylinder.
 
 - `P002` marks a duplicate name or property and references its first declaration.
-- `P003` covers unknown blocks, nested blocks and unknown properties.
-- `P004` covers an empty document or a missing required property.
-- `P005` covers type mismatches, numeric range errors and constraint failures.
-  Each failing property points to its own literal. Underflow during conversion
+- `P003` covers unknown blocks, nested blocks and unknown properties. Property
+  hints use the resolved class's ordered parameters, including inherited ones.
+- `P004` covers a model without geometry or a missing required property.
+  Empty and materials-only models share a list of concrete `Primitive`
+  descendants from the registry. For materials alone, the diagnostic marks
+  the first `Material` keyword.
+- `P005` covers missing targets, type mismatches, numeric range errors and constraint failures.
+  Each failing property points to its own literal. A reference to an object of
+  the wrong class also marks the declaration with its class name. Underflow during conversion
   and during halving have distinct diagnostics.
 
 ## Class resolution
@@ -78,19 +92,20 @@ has a registry-local `ClassId` and stores its ancestry, ordered parameters and
 inherited child permissions. The order assigns each property a numeric slot.
 `is_a` includes the class itself. A child must be concrete and satisfy
 `is_a` for at least one permitted class.
-Duplicate classes, unknown parents or children, cycles, repeated or shadowed
+Duplicate classes, unknown parents, children or reference targets, cycles, repeated or shadowed
 parameters, incompatible constraints, contradictory bounds and invalid
 defaults produce a `RegistryError`. These are programming
 errors in the built-ins and fail registry initialization independently of
 source diagnostics. During the same initialization, [lowering](../../crates/puppet-core/src/lowering.rs)
 binds each concrete class explicitly to a conversion plan. A subclass must
-select a conversion even if its parent already has one. Both plans require
+select a conversion even if its parent already has one. Both primitive plans require
 three guaranteed Float coordinates and no permitted children. Box dimensions
 and cylinder height must be required positive Floats whose bounds allow a
 representable positive half-extent. Each plan checks the geometry roles of
 its own slots. The cylinder plan tests the allowed intervals for radii and
 segment counts at their boundaries, so equivalent constraints bind regardless
-of declaration order. Binding records the
+of declaration order. Both shapes bind the inherited material reference.
+The material plan binds the color slot. Binding records the
 property slots and rejects additional properties, including inherited and
 optional ones. An unsupported class or an incompatible layout
 produces a `BindingError` during initialization.
@@ -135,6 +150,12 @@ and forbidden child blocks produce `P003`. For known properties the
 validator reuses slot storage across sibling blocks. It tracks unknown names
 separately so repeated misspellings still point to the first occurrence.
 
+The [symbol table](../../crates/puppet-core/src/symbols.rs) records each named
+root before any body is checked. Duplicate names across classes produce
+`P002` before body errors. Unresolved or ambiguous declarations suppress
+secondary reference errors. The target class must satisfy `is_a` for the
+declared reference type. Anonymous roots have identities but no symbol.
+
 The resulting [object tree](../../crates/puppet-core/src/hir.rs) is the
 high-level intermediate representation (HIR). Each instance has a tree-local
 `InstanceId`, its original `ClassId`, an optional name borrowed from the AST,
@@ -144,19 +165,24 @@ The tree borrows the registry used for validation. Lowering returns
 `RegistryMismatch` if the tree came from another registry, before reading any
 class ID or property slot. This is an internal error independent of source diagnostics.
 
-Lowering reads the plan for each root's class. Both plans assemble
+Lowering reads the plan for each root's class. Both primitive plans assemble
 `Node::position` from `[x, y, z]` regardless of source or registry order.
 `Primitive::Box` stores `size` in width, height, depth order.
 `Primitive::Cylinder` stores both radii and height as `f32` and the bounded
 segment count as `u32`. Classes can share a
 conversion plan while retaining distinct identities in the HIR.
+A referenced material receives one scene-local `MaterialId` on first use.
+Use `scene.materials()[id.index()]` to look it up. Unused and anonymous
+materials never create nodes or entries in this table.
+
 To add a primitive using existing parameter types, declare and register its
 class, implement lowering and mesh generation for its geometry, and test it.
 The parser and exporter remain independent of the class hierarchy.
 
 ## Geometry
 
-`scene.into_meshes()` returns a `Scene<Mesh>` with the same names and positions.
+`scene.into_meshes()` returns a `Scene<Mesh>` with the same names,
+positions, material IDs and material table.
 Each box is centered on its local origin. Its six faces have four independent
 vertices each, flat outward normals, and two counterclockwise triangles as
 viewed from outside. Translation stays on the node.

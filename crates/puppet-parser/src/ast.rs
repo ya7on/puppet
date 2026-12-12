@@ -33,4 +33,6 @@ pub enum Value {
     Integer(String),
     Float(String),
     Identifier(String),
+    /// Three sRGB bytes decoded from a six-digit color literal.
+    Color([u8; 3]),
 }

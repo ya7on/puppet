@@ -5,18 +5,23 @@
 1. [puppet-cli](puppet-cli/README.md) resolves input and output paths, then reads the
    source as UTF-8. Explicit arguments override environment variables.
 2. [puppet-parser](puppet-parser/README.md) tokenizes the text, attaches byte ranges,
-   rejects malformed numbers such as `1height` and builds an ordered AST of
+   rejects malformed numbers such as `1height` and malformed colors such as
+   `#FFF` with `P001`, then builds an ordered AST of
    blocks and scalar properties. Numeric literals retain their exact spelling.
    Brackets and commas produce `P001`.
 3. [puppet-core](puppet-core/README.md) resolves built-in inheritance on first
    use, validates constraints and typed defaults, and checks that each concrete
    class has a conversion that handles all its properties. Later compilations
    reuse the registry and conversions.
-   Validation rejects empty documents, collects top-level names, and checks
+   Validation rejects empty documents, assigns instance IDs to concrete roots,
+   collects names in a shared table for shapes and materials, and checks
    each block's class, properties and child permissions in source order.
    Lookup is case-sensitive. An unrecognized spelling such as `box` produces
-   `P003`. The validator converts explicit values to the declared type, then
-   applies general constraints in declaration order. For each argument that
+   `P003`. The validator converts numeric and color literals directly and
+   consults the symbol table for references. A reference resolves to an
+   instance ID when the target has the declared type or a subclass. Missing
+   targets and type mismatches produce `P005`. The validator applies general
+   constraints in declaration order to each converted value. For each argument that
    passes, the bound class plan runs its geometry checks before HIR insertion.
    Box dimensions and cylinder heights must remain positive when halved.
    Argument errors keep their source order alongside other property errors.
@@ -28,17 +33,25 @@
    each positive radius must preserve the requested number of sectors.
    Each ring is checked independently when its radius and segment count
    are valid, even if the other radius is missing or invalid.
-   Only a valid object tree proceeds to lowering. Each root becomes a scene node.
+   Only a valid object tree proceeds to lowering. Each shape becomes a scene node.
    Lowering reads `x`, `y` and `z` independently, using zero for each omitted
-   coordinate, and assembles the translation in axis order.
+   coordinate, and assembles the translation in axis order. A material defaults
+   to white. Each referenced material enters the scene once. Unreferenced
+   blocks still undergo validation. A model with only materials fails with
+   `P004` at the first `Material` keyword before file creation. An empty
+   document reports `P004` at the start of the file. Both diagnostics list
+   the available shapes in registry order.
    The mesh stage converts primitives to local-space triangles while preserving
-   names and translations.
+   names, translations and material IDs.
 4. The CLI creates missing output directories, then rejects an output path
    that resolves to the source file. It creates a temporary file alongside
    the destination only after this check passes.
 5. [puppet-gltf](puppet-gltf/README.md) builds a typed glTF document and packs
-   the mesh data into one aligned binary buffer. It serializes the document,
-   checks the padded GLB size, and writes both chunks to the temporary file.
+   the mesh data into one aligned binary buffer. Each painted mesh primitive
+   references its material by index. Opaque albedo uses linear RGB and a
+   metallic factor of zero. Unpainted primitives omit the material field.
+   The exporter serializes the document, checks the padded GLB size, and
+   writes both chunks to the temporary file.
 6. The CLI renames the temporary file to the requested output path and tries
    to print that path. A broken pipe is ignored. Other stdout failures produce
    a warning. Neither interrupts the successful bake.
@@ -55,6 +68,10 @@ The CLI passes all source diagnostics to
 `puppet_parser::write_errors`, which indexes the original text once and renders
 each report in order with Ariadne. The header identifies the class
 (`P001` through `P005`). Labels, help and optional notes explain the failure.
+Unknown properties list the class's inherited and local parameters.
+When a reference has the wrong type, the header points to the use and
+the excerpt labels the target declaration with its actual class, even for
+forward references. Only duplicates use `first declared here`.
 
 File (`P006`) and export (`P007`) diagnostics go to stderr with the affected
 path, any underlying cause and a suggested fix. Writer failures use `P006`.

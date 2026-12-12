@@ -1,50 +1,60 @@
 //! Source diagnostics and help for the currently supported Puppet vocabulary.
 use puppet_parser::{
-    Diagnostic, DiagnosticCode,
-    span::{SourceId, Span, Spanned},
+    Diagnostic, DiagnosticCode, Document,
+    span::{Span, Spanned},
 };
 
 use crate::{
-    classes::{BOX, CYLINDER, box_help},
-    registry::ClassRegistry,
+    classes::{BOX, CYLINDER, PRIMITIVE, box_help},
+    registry::{ClassRegistry, ResolvedClass},
 };
 
-fn box_only(registry: &ClassRegistry) -> bool {
-    registry
+pub(crate) fn missing_geometry(document: &Document, registry: &ClassRegistry) -> Diagnostic {
+    let names = registry
         .concrete_classes()
+        .filter(|class| class.is_a(PRIMITIVE.name))
         .map(|class| class.name)
-        .eq([BOX.name])
-}
-
-pub(crate) fn empty_document(source: SourceId, registry: &ClassRegistry) -> Diagnostic {
-    let span = Span {
-        context: source,
-        start: 0,
-        end: 0,
+        .collect::<Vec<_>>();
+    let required = match names.as_slice() {
+        [] => "block".to_owned(),
+        [_] | [_, _] => names.join(" or "),
+        [others @ .., last] => format!("{}, or {last}", others.join(", ")),
     };
-    let (message, help) = if box_only(registry) {
-        ("Expected at least one box", box_help::EMPTY)
+    let help = if names.contains(&BOX.name) {
+        box_help::EMPTY
     } else {
-        (
-            "Expected at least one block",
-            "Add a top-level block of a supported type.",
-        )
+        "Add a top-level block of a supported type."
+    };
+    let (span, message, label) = match document.blocks.first() {
+        None => (
+            Span {
+                context: document.source,
+                start: 0,
+                end: 0,
+            },
+            format!("Expected at least one {required}"),
+            "no blocks found",
+        ),
+        Some(first) => (
+            first.kind.span,
+            format!("A model needs at least one {required}"),
+            "materials alone provide no geometry",
+        ),
     };
     Diagnostic::new(DiagnosticCode::MissingDeclaration, span, message)
-        .with_label("no blocks found")
+        .with_label(label)
         .with_help(help)
 }
 
-pub(crate) enum Declaration<'a> {
-    Name(&'a ClassRegistry),
+pub(crate) enum Declaration {
+    Name,
     Property(&'static str),
 }
 
-impl Declaration<'_> {
+impl Declaration {
     pub fn duplicate(&self, name: &Spanned<String>, first: Span) -> Diagnostic {
         let (kind, help) = match self {
-            Self::Name(registry) if box_only(registry) => ("name", box_help::RENAME),
-            Self::Name(_) => ("name", "Rename this block or omit its name."),
+            Self::Name => ("name", "Rename this block or omit its name."),
             Self::Property(class) if *class == BOX.name => ("property", box_help::DUPLICATE),
             Self::Property(_) => (
                 "property",
@@ -100,20 +110,31 @@ pub(crate) fn forbidden_child(parent: &str, kind: &Spanned<String>) -> Diagnosti
     })
 }
 
-pub(crate) fn unknown_property(class: &str, name: &Spanned<String>) -> Diagnostic {
+pub(crate) fn unknown_property(class: &ResolvedClass, name: &Spanned<String>) -> Diagnostic {
+    let properties = class
+        .parameters
+        .iter()
+        .map(|param| param.name)
+        .collect::<Vec<_>>();
+    let help = if properties.is_empty() {
+        format!(
+            "Remove this property. '{}' accepts no properties.",
+            class.name
+        )
+    } else {
+        format!(
+            "Available properties for '{}': {}.",
+            class.name,
+            properties.join(", ")
+        )
+    };
     Diagnostic::new(
         DiagnosticCode::InvalidStructure,
         name.span,
-        format!("Unknown property '{}' for '{class}'", name.inner),
+        format!("Unknown property '{}' for '{}'", name.inner, class.name),
     )
     .with_label("unknown property")
-    .with_help(if class == BOX.name {
-        box_help::PROPERTY
-    } else if class == CYLINDER.name {
-        "Use 'radius_top', 'radius_bottom', 'height', 'segments', 'x', 'y' or 'z' for a cylinder."
-    } else {
-        "Use a property declared by this class or its ancestors."
-    })
+    .with_help(help)
 }
 
 pub(crate) fn missing_property(class: &str, name: &str, span: Span) -> Diagnostic {

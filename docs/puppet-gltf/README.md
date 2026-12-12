@@ -17,7 +17,7 @@ The Puppet CLI groups `Encode` and `SizeLimit` under `P007` and reports
 The single default glTF 2.0 scene contains one root node per input mesh, in
 source order. Each node keeps its optional name and translation and references
 one mesh with one indexed triangle primitive. The exporter consumes only
-meshed geometry and node metadata. It has no knowledge of Puppet block types.
+meshed geometry, materials and node metadata. It has no knowledge of Puppet block types.
 
 ## Document and buffer layout
 
@@ -25,6 +25,13 @@ The internal `GltfBuilder` owns a `gltf::json::Root` and one embedded binary
 buffer. It links objects with typed indices returned by `Root::push`. The
 `names` feature preserves node names. Only the position accessor's local
 `min` and `max` bounds require JSON values.
+
+The [material encoder](../../crates/puppet-gltf/src/builder/material.rs)
+converts each sRGB channel to a linear value for `baseColorFactor`. It sets
+alpha to one and `metallicFactor` to zero. Roughness defaults to one.
+The builder preserves material names and maps scene IDs to typed glTF
+indices. Multiple primitives can share an index. An unpainted primitive
+omits `material`. Solid colors need no UVs, textures or extra binary data.
 
 Each mesh contributes three tightly packed, little-endian streams in order.
 Each stream has a separate buffer view with a four-byte-aligned offset.

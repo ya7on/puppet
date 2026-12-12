@@ -22,6 +22,9 @@ where
         } else {
             Value::Integer(literal.to_owned())
         },
+        Token::Color(text) => Value::Color([1, 3, 5].map(|i| {
+            u8::from_str_radix(&text[i..i + 2], 16).expect("lexer validated the color")
+        })),
         Token::Ident(name) => Value::Identifier(name.to_owned()),
     }
     .labelled("value")

@@ -1,0 +1,189 @@
+use puppet_core::{Color, analyze};
+use puppet_parser::{
+    Diagnostic,
+    DiagnosticCode::{self, *},
+    parse, write_error,
+};
+
+#[test]
+fn references_preserve_identity_across_declaration_order_and_meshing() {
+    let doc = parse(
+        "Material unused {}
+         Box first { width:1 height:1 depth:1 material:paint }
+         Material { albedo_color:#112233 }
+         Material white {}
+         Material paint { albedo_color:#34aBCd }
+         Box { width:2 height:1 depth:1 }
+         Box second { material:white width:1 height:1 depth:1 }
+         Box third { width:1 height:1 depth:1 material:paint }",
+    )
+    .unwrap();
+    let scene = analyze(&doc).unwrap();
+    let [a, plain, b, c] = scene.nodes() else {
+        panic!()
+    };
+    assert_eq!(a.name.as_deref(), Some("first"));
+    assert_eq!(plain.material, None);
+    assert_eq!(b.name.as_deref(), Some("second"));
+    assert_eq!(c.material, a.material);
+    let paint = a.material.unwrap();
+    let white = b.material.unwrap();
+    assert_ne!(paint, white);
+    assert_eq!(scene.materials().len(), 2);
+    assert_eq!(scene.materials()[paint.index()].name, "paint");
+    assert_eq!(
+        scene.materials()[paint.index()].albedo_color,
+        Color([52, 171, 205])
+    );
+    assert_eq!(scene.materials()[white.index()].albedo_color, Color::WHITE);
+    let scene = scene.into_meshes();
+    assert_eq!(scene.nodes()[3].material, Some(paint));
+    assert_eq!(scene.materials()[white.index()].name, "white");
+}
+
+#[track_caller]
+fn one_error(source: &str, code: DiagnosticCode) -> Diagnostic {
+    let doc = parse(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
+    let errors = analyze(&doc).expect_err(source);
+    assert_eq!(errors.len(), 1, "{source}: {errors:?}");
+    let error = errors.into_iter().next().unwrap();
+    assert_eq!(error.code, code, "{source}: {error:?}");
+    assert!(error.help.is_some(), "{source}: {error:?}");
+    error
+}
+
+#[test]
+fn materials_alone_point_to_the_first_material_after_comments() {
+    let source = "// Paints\n  Material {} Material red {}";
+    let error = one_error(source, MissingDeclaration);
+    assert_eq!(error.span.start, source.find("Material").unwrap());
+    assert_eq!(&source[error.span.into_range()], "Material");
+    assert!(error.message.contains("Box or Cylinder"));
+    assert!(error.label.contains("no geometry"));
+}
+
+#[track_caller]
+fn check_error(extra: &str, code: DiagnosticCode, literal: &str, detail: &str) {
+    let source = format!("Material red {{}} Box cube {{width:1 height:1 depth:1}} {extra}");
+    let error = one_error(&source, code);
+    assert!(error.message.contains(detail), "{source}: {error:?}");
+    assert_eq!(
+        &source[error.span.into_range()],
+        literal,
+        "{source}: {error:?}"
+    );
+}
+
+#[test]
+fn unused_materials_still_require_valid_colors() {
+    for value in ["123", "red"] {
+        check_error(
+            &format!("Material {{ albedo_color:{value} }}"),
+            InvalidValue,
+            value,
+            "color",
+        );
+    }
+}
+
+#[test]
+fn material_and_primitive_properties_are_distinct() {
+    for name in ["metallic", "x"] {
+        check_error(
+            &format!("Material {{ {name}:1 }}"),
+            InvalidStructure,
+            name,
+            "Unknown property",
+        );
+    }
+    check_error(
+        "Material { Box {} }",
+        InvalidStructure,
+        "Box",
+        "cannot contain",
+    );
+    check_error(
+        "Box {width:1 height:1 depth:1 albedo_color:#FF0000}",
+        InvalidStructure,
+        "albedo_color",
+        "Unknown property",
+    );
+}
+
+#[test]
+fn duplicate_material_properties_and_names_are_rejected() {
+    check_error(
+        "Material { albedo_color:#000000 albedo_color:#ffffff }",
+        DuplicateDeclaration,
+        "albedo_color",
+        "Duplicate",
+    );
+    check_error(
+        "Material cube {}",
+        DuplicateDeclaration,
+        "cube",
+        "Duplicate",
+    );
+}
+
+#[test]
+fn material_references_require_an_exact_material_name() {
+    for (value, detail) in [
+        ("Red", "Unknown Material"),
+        ("cube", "found Box"),
+        ("#FF0000", "requires a Material name"),
+        ("1", "requires a Material name"),
+    ] {
+        check_error(
+            &format!("Box {{width:1 height:1 depth:1 material:{value}}}"),
+            InvalidValue,
+            value,
+            detail,
+        );
+    }
+}
+
+#[test]
+fn invalid_declarations_do_not_cascade_at_reference_sites() {
+    for (declaration, expected) in [
+        (
+            "Material m {} Box m { width:1 height:1 depth:1 }",
+            DuplicateDeclaration,
+        ),
+        ("Unknown m {}", InvalidStructure),
+        ("Material m { albedo_color:1 }", InvalidValue),
+    ] {
+        let source = format!("Box {{width:1 height:1 depth:1 material:m}} {declaration}");
+        one_error(&source, expected);
+    }
+}
+
+#[test]
+fn wrong_reference_types_mark_both_sites_in_source_order() {
+    let usage = "Box {width:1 height:1 depth:1 material:other}";
+    let declaration = "Box other {width:1 height:1 depth:1}";
+    for separator in ["\n", " "] {
+        for forward in [true, false] {
+            let source = if forward {
+                [usage, declaration].join(separator)
+            } else {
+                [declaration, usage].join(separator)
+            };
+            let error = one_error(&source, InvalidValue);
+            let related = error.related.as_ref().expect(&source);
+            assert_eq!(&source[error.span.into_range()], "other", "{source}");
+            assert_eq!(&source[related.span.into_range()], "other", "{source}");
+            assert_eq!(error.span.start < related.span.start, forward, "{source}");
+            assert!(error.previous.is_none(), "{source}");
+            let mut output = Vec::new();
+            write_error(&mut output, "model.puppet", &source, &error).unwrap();
+            let report = String::from_utf8(output).unwrap();
+            assert!(!report.contains("first declared here"), "{report}");
+            let reference = report
+                .find("expected a reference to Material")
+                .expect(&report);
+            let target = report.find("Box declared here").expect(&report);
+            assert_eq!(reference < target, forward, "{report}");
+        }
+    }
+}

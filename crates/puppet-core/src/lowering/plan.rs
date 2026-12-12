@@ -1,0 +1,184 @@
+//! Resolve property slots once for each concrete class.
+use crate::{
+    classes::{
+        ALBEDO_COLOR, BOX, CYLINDER, DEPTH, HEIGHT, MATERIAL, MATERIAL_REF, MAX_SEGMENTS,
+        MIN_SEGMENTS, RADIUS_BOTTOM, RADIUS_TOP, SEGMENTS, WIDTH, X, Y, Z,
+    },
+    geometry,
+    parameter::{Parameter, Requirement},
+    registry::ResolvedClass,
+    types::{Type, Value},
+};
+
+pub(super) struct PrimitiveSlots {
+    pub coordinates: [usize; 3],
+    pub material: Option<usize>,
+}
+
+pub(super) enum Plan {
+    Material {
+        albedo: usize,
+    },
+    Primitive {
+        slots: PrimitiveSlots,
+        geometry: geometry::Plan,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum BindingError {
+    UnsupportedClass(&'static str),
+    UnhandledProperty {
+        class: &'static str,
+        property: &'static str,
+    },
+    IncompatibleMaterial,
+    IncompatiblePrimitive(&'static str),
+}
+
+impl Plan {
+    pub(super) fn bind(class: &ResolvedClass) -> Result<Self, BindingError> {
+        // Sharing a base class does not imply sharing its geometry.
+        if class.name == BOX.name {
+            return Self::bind_box(class);
+        }
+        if class.name == CYLINDER.name {
+            return Self::bind_cylinder(class);
+        }
+        if class.name == MATERIAL.name {
+            let [parameter] = class.parameters.as_slice() else {
+                return Err(BindingError::IncompatibleMaterial);
+            };
+            if class.allows_children()
+                || parameter.name != ALBEDO_COLOR.name
+                || parameter.kind != Type::Color
+                || matches!(parameter.requirement, Requirement::Optional)
+            {
+                return Err(BindingError::IncompatibleMaterial);
+            }
+            return Ok(Self::Material { albedo: 0 });
+        }
+        Err(BindingError::UnsupportedClass(class.name))
+    }
+
+    pub(super) fn bind_box(class: &ResolvedClass) -> Result<Self, BindingError> {
+        let (slots, dimensions) = bind_slots(class, [WIDTH.name, HEIGHT.name, DEPTH.name])?;
+        if !dimensions
+            .iter()
+            .all(|&index| is_length(&class.parameters[index]))
+        {
+            return Err(BindingError::IncompatiblePrimitive(class.name));
+        }
+        Ok(Self::Primitive {
+            slots,
+            geometry: geometry::Plan::Box { dimensions },
+        })
+    }
+
+    fn bind_cylinder(class: &ResolvedClass) -> Result<Self, BindingError> {
+        let (slots, [radius_top, radius_bottom, height, segments]) = bind_slots(
+            class,
+            [
+                RADIUS_TOP.name,
+                RADIUS_BOTTOM.name,
+                HEIGHT.name,
+                SEGMENTS.name,
+            ],
+        )?;
+        if !is_length(&class.parameters[height])
+            || !is_radius(&class.parameters[radius_top])
+            || !is_radius(&class.parameters[radius_bottom])
+            || !is_segment_count(&class.parameters[segments])
+        {
+            return Err(BindingError::IncompatiblePrimitive(class.name));
+        }
+        Ok(Self::Primitive {
+            slots,
+            geometry: geometry::Plan::Cylinder {
+                radius_top,
+                radius_bottom,
+                height,
+                segments,
+            },
+        })
+    }
+}
+
+fn is_length(parameter: &Parameter) -> bool {
+    parameter.kind == Type::Float
+        && matches!(parameter.requirement, Requirement::Required)
+        && geometry::allows_extent(parameter.constraints)
+}
+
+// Numeric bounds describe a single interval. Check its endpoints and the
+// adjacent values so equivalent strict and inclusive bounds bind alike.
+fn is_radius(parameter: &Parameter) -> bool {
+    let accepts = |r| parameter.violation(Value::Float(r)).is_none();
+    parameter.kind == Type::Float
+        && matches!(parameter.requirement, Requirement::Required)
+        && accepts(0.)
+        && accepts(f32::MAX)
+        && !accepts(0.0_f32.next_down())
+}
+
+fn is_segment_count(parameter: &Parameter) -> bool {
+    let accepts = |n| parameter.violation(Value::Int(n)).is_none();
+    parameter.kind == Type::Int
+        && parameter.requirement == SEGMENTS.requirement
+        && accepts(MIN_SEGMENTS)
+        && accepts(MAX_SEGMENTS)
+        && !accepts(MIN_SEGMENTS - 1)
+        && !accepts(MAX_SEGMENTS + 1)
+}
+
+/// Resolve by name so inherited properties and reordered declarations work alike.
+fn bind_slots<const N: usize>(
+    class: &ResolvedClass,
+    names: [&str; N],
+) -> Result<(PrimitiveSlots, [usize; N]), BindingError> {
+    let invalid = BindingError::IncompatiblePrimitive(class.name);
+    if class.allows_children() {
+        return Err(invalid);
+    }
+    let coordinate = |name| {
+        let index = class.slot(name).ok_or(invalid)?;
+        let parameter = &class.parameters[index];
+        if parameter.kind != Type::Float || matches!(parameter.requirement, Requirement::Optional) {
+            return Err(invalid);
+        }
+        Ok(index)
+    };
+    let coordinates = [
+        coordinate(X.name)?,
+        coordinate(Y.name)?,
+        coordinate(Z.name)?,
+    ];
+    let mut slots = [0; N];
+    for (slot, name) in slots.iter_mut().zip(names) {
+        *slot = class.slot(name).ok_or(invalid)?;
+    }
+    let material = class.slot(MATERIAL_REF.name);
+    if let Some(slot) = material {
+        let parameter = class.parameters[slot];
+        if parameter.kind != MATERIAL_REF.kind
+            || !matches!(parameter.requirement, Requirement::Optional)
+        {
+            return Err(invalid);
+        }
+    }
+    for (index, parameter) in class.parameters.iter().enumerate() {
+        if !coordinates.contains(&index) && !slots.contains(&index) && Some(index) != material {
+            return Err(BindingError::UnhandledProperty {
+                class: class.name,
+                property: parameter.name,
+            });
+        }
+    }
+    Ok((
+        PrimitiveSlots {
+            coordinates,
+            material,
+        },
+        slots,
+    ))
+}

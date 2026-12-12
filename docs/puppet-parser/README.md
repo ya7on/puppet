@@ -6,7 +6,7 @@ The caller supplies UTF-8 text and owns all file I/O.
 
 ## Syntax
 
-A Chumsky lexer reads ASCII identifiers, signed decimal numbers, punctuation,
+A Chumsky lexer reads ASCII identifiers, signed decimal numbers, colors, punctuation,
 whitespace and `//` line comments. Comments stop at any line break recognized
 by Chumsky's `Char::is_newline`, matching Ariadne's line numbering.
 The parser uses the following grammar.
@@ -15,7 +15,9 @@ The parser uses the following grammar.
 document = block*
 block    = identifier identifier? "{" item* "}"
 item     = block | identifier ":" value
-value    = number | identifier
+value    = number | identifier | color
+color    = "#" hex hex hex hex hex hex
+hex      = digit | "a" … "f" | "A" … "F"
 identifier = [A-Za-z_][A-Za-z0-9_]*
 number   = "-"? digit+ ("." digit+)?
 digit    = "0" … "9"
@@ -29,6 +31,11 @@ nested blocks and empty documents. The semantic stage decides which are valid.
 including the sign and all digits. A decimal point distinguishes `1.0` from
 `1`. Only the semantic stage converts these strings to machine numbers.
 
+`Value::Color([u8; 3])` holds the RGB bytes of a `#RRGGBB` literal. Color
+syntax is independent of property names. A malformed color produces one
+`P001` covering the candidate, including a glued identifier or extra digits.
+The lexer leaves references as `Value::Identifier` for semantic analysis.
+
 The lexer reports `P001` on the entire malformed literal when a letter,
 underscore or extra decimal point follows a number, as in `1height`, `10cm`,
 `1e3` or `1.2.3`. Exponents remain invalid. The lexer includes the sign and
@@ -41,8 +48,9 @@ Brackets and commas are invalid characters.
 
 [`DiagnosticCode`](../../crates/puppet-parser/src/diagnostics.rs) defines
 the seven public error classes. A `Diagnostic` pairs a typed code with a
-message, primary byte span and label. Use `with_help` for a suggested fix,
-`with_note` for context and `with_previous` for an earlier declaration.
+message, primary byte span and label. Use `with_help` for a static or generated
+suggestion and `with_note` for context. Read the suggestion as an optional
+string slice with `error.help.as_deref()`.
 Compare `error.code` with an enum variant in Rust. Its `Display` value is
 the code printed in the CLI header. `error.code.documentation_url()` appends
 the lowercase code as a fragment to `DiagnosticCode::CATALOG_URL`. Both renderers
@@ -53,7 +61,9 @@ unexpected tokens and block nesting beyond 32 levels.
 Pass the original text to `write_errors` so Ariadne can index its lines once
 for the whole batch.
 Diagnostics appear in the order supplied. Use `write_error` for a single diagnostic.
-For duplicate declarations, one header identifies the duplicate. The excerpt
+For duplicates, `with_previous` marks the first declaration. For other
+relationships, `with_related` attaches a custom label to a span before or after
+the primary span. The header identifies the primary location and the excerpt
 shows both labels in source order.
 
 ```rust

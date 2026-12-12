@@ -71,6 +71,7 @@ positive when halved.
 | `x` | Center along X | `0` |
 | `y` | Center along Y | `0` |
 | `z` | Center along Z | `0` |
+| `material` | Name of a `Material` | None |
 
 Set only the coordinates you need. The base above is 0.5 m tall, so
 `y: 0.25` puts its bottom at ground level. Both `x` and `z` default to zero.
@@ -104,6 +105,22 @@ Build a tower with a square foundation, tapered base and pointed roof.
 cargo run -- bake examples/cylinder.puppet -o output/cylinder.glb
 ```
 
+## Color a box
+
+```puppet
+Material red { albedo_color: #FF0000 }
+
+Box cube { width: 1 height: 1 depth: 1 material: red }
+```
+
+Use six hexadecimal digits (`#RRGGBB`) for an sRGB color. A [material](https://ya7on.github.io/puppet/material.html)
+defaults to white (`#FFFFFF`). Give it a unique name to reuse it on any number
+of boxes and cylinders. Declare it at the top level in any order.
+
+```sh
+cargo run -- bake examples/red_cube.puppet -o output/red_cube.glb
+```
+
 ## Paths
 
 `puppet bake [--open] <INPUT> [-o <OUTPUT>]` accepts relative and absolute paths.
@@ -125,8 +142,10 @@ PUPPET_INPUT=examples/cube.puppet PUPPET_OUTPUT=output/cube.glb cargo run -- bak
 ## Troubleshooting
 
 Puppet groups bake errors into [seven classes](https://ya7on.github.io/puppet/errors.html).
-For example, `error[P005]` means a value is invalid. Read the message and
-highlighted text to see which value failed. The help line suggests a fix
+For example, `error[P005]` means a value is invalid. If `material` names a
+shape, Puppet highlights both the reference and the shape's declaration.
+For an unknown property (`P003`), check the list of accepted properties.
+The help line suggests a fix
 and links to the [matching section](https://ya7on.github.io/puppet/errors.html#p005).
 Use `puppet --help` or `puppet bake --help` for the full catalog link.
 File errors (`P006`) and GLB export errors (`P007`) show the affected path

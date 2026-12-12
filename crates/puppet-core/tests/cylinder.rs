@@ -60,7 +60,7 @@ fn cylinders_use_the_shared_namespace_and_case_sensitive_class_lookup() {
     assert_eq!(errors[1].code, InvalidStructure);
     assert_eq!(
         errors[1].label,
-        "unknown block, expected one of: Box, Cylinder"
+        "unknown block, expected one of: Box, Cylinder, Material"
     );
 }
 
@@ -112,7 +112,7 @@ fn rejects_invalid_arguments_without_cascading_radius_errors() {
             MissingDeclaration
         ]
     );
-    assert!(errors[0].help.unwrap().contains("radius_top"));
+    assert!(errors[0].help.as_deref().unwrap().contains("radius_top"));
     assert_eq!(errors[2].label, "missing radius_top");
     assert_eq!(errors[3].label, "missing radius_bottom");
     assert_eq!(errors[4].label, "missing height");

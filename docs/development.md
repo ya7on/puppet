@@ -86,7 +86,7 @@ repository branches, so CI uses GitHub OIDC. The README badge tracks `master`.
 
 ## Validating GLB output
 
-To check the exported assets independently, bake all three examples and run the
+To check the exported assets independently, bake the examples and run the
 [Khronos glTF Validator](https://github.com/KhronosGroup/glTF-Validator)
 command-line tool on each file.
 
@@ -94,9 +94,11 @@ command-line tool on each file.
 cargo run -- bake examples/box.puppet -o output/box.glb
 cargo run -- bake examples/cube.puppet -o output/cube.glb
 cargo run -- bake examples/cylinder.puppet -o output/cylinder.glb
+cargo run -- bake examples/red_cube.puppet -o output/red_cube.glb
 gltf_validator output/box.glb
 gltf_validator output/cube.glb
 gltf_validator output/cylinder.glb
+gltf_validator output/red_cube.glb
 ```
 
 Check each report for errors and warnings. The round-trip tests in
