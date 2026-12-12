@@ -1,0 +1,2 @@
+Material paint {}
+Plane { width: 1 depth: 1 material: paint }

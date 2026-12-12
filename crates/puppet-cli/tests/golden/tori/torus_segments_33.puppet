@@ -1,0 +1,1 @@
+Torus ring { radius_inner: 0.3 radius_outer: 1 segments: 33 }

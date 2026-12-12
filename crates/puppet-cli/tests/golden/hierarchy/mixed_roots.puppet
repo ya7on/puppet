@@ -1,0 +1,9 @@
+Object model {
+    Spatial frame {
+        Object left { Plane panel { width: 1 depth: 2 } }
+        Spatial pivot {}
+        Sphere dial { radius: 0.3 }
+    }
+    Plane floor { width: 4 depth: 4 }
+}
+Spatial anchor { position_y: 1 }

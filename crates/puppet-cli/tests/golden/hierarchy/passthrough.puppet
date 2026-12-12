@@ -1,0 +1,8 @@
+Spatial parent {
+    position_x: 2
+    Material shared {
+        Object parts {
+            Box child { width: 1 height: 1 depth: 1 material: shared }
+        }
+    }
+}

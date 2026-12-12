@@ -1,0 +1,2 @@
+Material paint { albedo_color: #a8de5f }
+Plane { width: 1 depth: 1 material: paint }

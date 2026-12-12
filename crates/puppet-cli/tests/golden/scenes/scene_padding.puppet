@@ -1,0 +1,5 @@
+// Names of increasing lengths change JSON alignment.
+Plane a { width: 1 depth: 1 }
+Plane ab { width: 1 depth: 1 }
+Plane abc { width: 1 depth: 1 }
+Plane abcd { width: 1 depth: 1 }

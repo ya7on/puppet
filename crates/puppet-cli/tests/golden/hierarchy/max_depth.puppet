@@ -1,0 +1,64 @@
+// 31 spatial parents and a leaf reach the block nesting limit.
+Spatial {
+  Spatial {
+    Spatial {
+      Spatial {
+        Spatial {
+          Spatial {
+            Spatial {
+              Spatial {
+                Spatial {
+                  Spatial {
+                    Spatial {
+                      Spatial {
+                        Spatial {
+                          Spatial {
+                            Spatial {
+                              Spatial {
+                                Spatial {
+                                  Spatial {
+                                    Spatial {
+                                      Spatial {
+                                        Spatial {
+                                          Spatial {
+                                            Spatial {
+                                              Spatial {
+                                                Spatial {
+                                                  Spatial {
+                                                    Spatial {
+                                                      Spatial {
+                                                        Spatial {
+                                                          Spatial {
+                                                            Spatial {
+                                                              Box { width: 2 height: 1 depth: 0.5 }
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

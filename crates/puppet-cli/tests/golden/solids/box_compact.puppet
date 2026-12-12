@@ -1,0 +1,2 @@
+// Comments and property order do not affect the model.
+Box{depth:0.50 height:1.0 width:2}

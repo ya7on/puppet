@@ -107,27 +107,37 @@ repository branches, so CI uses GitHub OIDC. The README badge tracks `master`.
 
 ## GLB golden tests
 
-The [CLI integration tests](../crates/puppet-cli/tests/golden.rs) run as part
-of the workspace tests on Ubuntu. From the workspace root, run the whole
-suite or select one model by name.
+The [CLI integration tests](../crates/puppet-cli/tests/golden/main.rs) run as
+part of the workspace tests on Ubuntu. From the workspace root, run the
+whole suite, a group or one model.
 
 ```sh
 cargo test --locked -p puppet-cli --test golden
-cargo test --locked -p puppet-cli --test golden -- --exact sphere
+cargo test --locked -p puppet-cli --test golden -- hierarchy::
+cargo test --locked -p puppet-cli --test golden -- --exact round::sphere
 ```
 
 Each model in [`tests/golden`](../crates/puppet-cli/tests/golden/) has a separate
-Rust test named after the file stem. It bakes the model into a temporary
-directory and compares SHA-256 digests against the values in `golden.rs`.
+Rust test named after its group and file stem. For example,
+[`round.rs`](../crates/puppet-cli/tests/golden/round.rs) holds the expected
+SHA-256 digests for the [sphere and capsule models](../crates/puppet-cli/tests/golden/round/).
+Each test bakes its model into a temporary directory.
 The digests cover the whole GLB and the raw JSON and BIN chunk payloads,
 including padding. The whole-file hash also covers the headers.
-A JSON change can affect names,
-transforms, materials or accessor metadata. A BIN change affects the packed
+A JSON change can affect names, transforms, materials or accessor metadata.
+A BIN change affects the packed
 mesh data. These fixtures detect regressions in the sampled outputs. Other
 platforms may produce different bytes for floating-point calculations.
 
-To add a case, place a small `.puppet` file in that directory. Use a Rust
-identifier as the file stem and add it to `golden_tests!` with empty strings
+The round shapes cover segment limits and counts on either side of changes
+in the number of latitude bands or tube sides. Other groups cover polygon
+winding and seams, floating-point limits, material references, transforms,
+nested groups and mixed scenes. Equivalent inputs share expected hashes.
+Cases that only change a transform or material can share a BIN hash.
+
+To add a case, place a small `.puppet` file in the appropriate group directory.
+Use a Rust identifier as the file stem and add it to the matching
+module's `golden_tests!` invocation with empty strings
 for the three hashes. Run its test, inspect the output and copy the actual
 digests into the new case. The `every_fixture_has_a_test` check reports
 missing models and unregistered files.

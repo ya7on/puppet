@@ -1,0 +1,5 @@
+Spatial rig {
+    Box base { width: 1 height: 1 depth: 1 material: paint }
+    Object palette { Material paint { albedo_color: #5577AA } }
+}
+Sphere ball { radius: 0.5 material: paint }

@@ -1,0 +1,3 @@
+Material paint { albedo_color: #0055AA }
+Box { width: 1 height: 1 depth: 1 material: paint }
+Sphere { radius: 0.5 position_y: 1 material: paint }
