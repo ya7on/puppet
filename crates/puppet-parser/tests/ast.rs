@@ -333,3 +333,12 @@ fn array_nesting_counts_toward_the_block_limit() {
         "first excessive bracket"
     );
 }
+
+#[test]
+fn signed_array_elements_require_a_separator() {
+    let source = "Shape { data:[[1-2]] }";
+    let error = &parse(source).unwrap_err()[0];
+    assert_eq!(error.code, DiagnosticCode::InvalidSyntax, "{error:?}");
+    assert_eq!(&source[error.span.into_range()], "-2", "second number");
+    parse("Shape { data:[[1 -2][1// separator\n-2]] }").unwrap();
+}

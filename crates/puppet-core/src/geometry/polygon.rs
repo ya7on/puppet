@@ -23,9 +23,13 @@ pub(crate) fn points(tree: &ObjectTree, value: Value) -> Result<Vec<Point>, Span
 
 pub(super) fn validate(tree: &ObjectTree, input: Spanned<Value>) -> Option<Diagnostic> {
     let invalid = |span, label| {
-        Diagnostic::new(DiagnosticCode::InvalidValue, span, "Invalid polygon contour")
+        Diagnostic::new(
+            DiagnosticCode::InvalidValue,
+            span,
+            "Invalid polygon contour",
+        )
         .with_label(label)
-        .with_help("Use at least three distinct [x z] points in perimeter order. The last edge closes automatically.")
+        .with_help("Trace one simple outline with distinct [x z] pairs. Omit the closing point.")
     };
     let points = match points(tree, input.inner) {
         Ok(points) => points,
@@ -42,7 +46,7 @@ pub(super) fn validate(tree: &ObjectTree, input: Spanned<Value>) -> Option<Diagn
         let c = points[(i + 1) % n];
         if b == c {
             return Some(invalid(
-                rows[(i + 1) % n].span,
+                rows[(i + 1).min(n - 1)].span,
                 "consecutive points coincide",
             ));
         }
@@ -50,14 +54,20 @@ pub(super) fn validate(tree: &ObjectTree, input: Spanned<Value>) -> Option<Diagn
             return Some(invalid(rows[i].span, "adjacent edges overlap"));
         }
     }
+    let (i, j) = intersecting_edges(&points)?;
+    Some(
+        invalid(rows[j].span, "edge starting here intersects another edge")
+            .with_related(rows[i].span, "other edge starts here"),
+    )
+}
+
+fn intersecting_edges(points: &[Point]) -> Option<(usize, usize)> {
+    let n = points.len();
     for i in 0..n {
         for j in i + 2..n {
             let next = (j + 1) % n;
             if next != i && intersects(points[i], points[i + 1], points[j], points[next]) {
-                return Some(
-                    invalid(rows[j].span, "edge starting here intersects another edge")
-                        .with_related(rows[i].span, "other edge starts here"),
-                );
+                return Some((i, j));
             }
         }
     }
@@ -105,21 +115,22 @@ pub(crate) fn triangulate(points: &[Point]) -> Vec<[u32; 3]> {
         let n = ring.len();
         let corner = |i| [ring[(i + n - 1) % n], ring[i], ring[(i + 1) % n]];
         let ear = (0..n)
-            .find(|&i| {
-                let indices = corner(i);
-                let [a, b, c] = indices.map(|k| points[k]);
-                turn(a, b, c) > 0.
-                    && !ring.iter().any(|&k| {
-                        let p = points[k];
-                        !indices.contains(&k)
-                            && turn(a, b, p) >= 0.
-                            && turn(b, c, p) >= 0.
-                            && turn(c, a, p) >= 0.
-                    })
-            })
+            .find(|&i| is_ear(points, &ring, corner(i)))
             .expect("a simple polygon has an ear");
         triangles.push(corner(ear).map(|k| k as u32));
         ring.remove(ear);
     }
     triangles
+}
+
+fn is_ear(points: &[Point], ring: &[usize], corner: [usize; 3]) -> bool {
+    let [a, b, c] = corner.map(|k| points[k]);
+    if turn(a, b, c) <= 0. {
+        return false;
+    }
+    ring.iter().all(|&k| {
+        let p = points[k];
+        // A point outside the closed triangle lies to the right of at least one edge.
+        corner.contains(&k) || turn(a, b, p) < 0. || turn(b, c, p) < 0. || turn(c, a, p) < 0.
+    })
 }

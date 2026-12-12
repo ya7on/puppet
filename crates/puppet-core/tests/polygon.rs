@@ -148,3 +148,18 @@ fn assert_surface(mesh: &Mesh, expected_area: f32) {
         );
     }
 }
+
+#[test]
+fn wide_contours_keep_finite_normals_and_uvs() {
+    let max = f32::MAX;
+    let scene = meshes(&format!("[-{max} 0][{max} 0][0 1]"));
+    let mesh = &scene.nodes()[0].geometry;
+    assert!(
+        mesh.normals.iter().flatten().all(|x| x.is_finite()),
+        "wide wall normals"
+    );
+    assert!(
+        mesh.uvs.iter().flatten().all(|x| (0.0..=1.).contains(x)),
+        "wide contour UVs"
+    );
+}

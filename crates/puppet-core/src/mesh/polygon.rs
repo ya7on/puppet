@@ -1,4 +1,4 @@
-use super::{Mesh, QUAD_INDICES};
+use super::{Mesh, QUAD_INDICES, face_normal};
 use crate::geometry::{half_extent, polygon};
 
 impl Mesh {
@@ -36,17 +36,16 @@ impl Mesh {
             .zip(points.iter().cycle().skip(1))
             .map(|(&a, &b)| {
                 let [dx, dz] = [0, 1].map(|i| f64::from(b[i]) - f64::from(a[i]));
-                let length = dx.hypot(dz);
-                let normal = [(dz / length) as f32, 0., (-dx / length) as f32];
-                (a, b, length, normal)
+                (a, b, dx.hypot(dz))
             });
         let perimeter: f64 = edges.clone().map(|edge| edge.2).sum();
         let mut distance = 0.;
-        for ([x, z], [next_x, next_z], length, normal) in edges {
+        for ([x, z], [next_x, next_z], length) in edges {
             let base = self.positions.len() as u32;
             let start = (1. - distance / perimeter) as f32;
             distance += length;
             let end = (1. - distance / perimeter) as f32;
+            let normal = face_normal([x, -y, z], [x, y, z], [next_x, y, next_z]);
             self.vertex([x, -y, z], normal, [start, 0.5]);
             self.vertex([x, y, z], normal, [start, 0.]);
             self.vertex([next_x, y, next_z], normal, [end, 0.]);

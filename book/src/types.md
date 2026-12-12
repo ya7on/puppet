@@ -17,7 +17,8 @@ strings or arithmetic expressions.
 ## Arrays
 
 Enclose the elements in square brackets and separate them with whitespace.
-A comma gives [P001](errors.md#p001). The property determines the type
+Brackets can touch, as in `[[0 0][1 0][0 1]]`. Keep a space or comment
+between numbers, including before a minus sign. A comma gives [P001](errors.md#p001). The property determines the type
 of every element. For example, `points` takes `Array<Array<Float>>`.
 The outer array lists points in order. Each inner array holds X and Z.
 

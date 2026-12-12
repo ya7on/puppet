@@ -45,7 +45,8 @@ Whitespace, comments and delimiters can end numbers.
 Braces and colons can touch adjacent tokens, as in `Sphere{radius:1 position_x:-2}`.
 Square brackets delimit arrays. `Value::Array` preserves element order
 and each element's own span, including for nested arrays. Element types
-and lengths belong to semantic analysis. Commas are invalid.
+and lengths belong to semantic analysis. Brackets can touch other tokens.
+Consecutive scalar elements require whitespace or a comment. Commas are invalid.
 
 ## Diagnostics
 
