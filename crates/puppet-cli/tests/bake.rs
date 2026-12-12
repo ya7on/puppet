@@ -62,6 +62,27 @@ fn closed_stdout_pipe_keeps_the_model_and_success_status() {
 }
 
 #[test]
+fn closed_stderr_pipe_preserves_the_bake_failure_status() {
+    let tmp = tempdir().unwrap();
+    let dir = tmp.path();
+    fs::write(dir.join("invalid.puppet"), "box {}").unwrap();
+    fs::write(dir.join("old.glb"), "previous").unwrap();
+
+    for input in ["missing.puppet", "invalid.puppet"] {
+        let (reader, writer) = std::io::pipe().unwrap();
+        drop(reader);
+        let output = bake(dir)
+            .args([input, "-o", "old.glb"])
+            .stderr(writer)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(1), "{input}");
+        assert!(output.stdout.is_empty());
+        assert_eq!(fs::read(dir.join("old.glb")).unwrap(), b"previous");
+    }
+}
+
+#[test]
 fn uses_both_environment_variables_and_creates_directories() {
     let tmp = tempdir().unwrap();
     let dir = tmp.path();
@@ -120,8 +141,17 @@ fn missing_launcher_warns_only_after_a_successful_bake() {
         String::from_utf8_lossy(&output.stderr).contains("warning: Could not open 'my model.glb'")
     );
 
+    let (reader, writer) = std::io::pipe().unwrap();
+    drop(reader);
+    let closed = command.stderr(writer).output().unwrap();
+    assert_eq!(closed.status.code(), Some(0));
+    Gltf::open(dir.join("my model.glb")).unwrap();
+
     fs::write(dir.join("input.puppet"), "box {}").unwrap();
-    let failed = command.output().unwrap();
+    let failed = command
+        .stderr(std::process::Stdio::piped())
+        .output()
+        .unwrap();
     assert_eq!(failed.status.code(), Some(1));
     assert!(failed.stdout.is_empty());
     assert!(!String::from_utf8_lossy(&failed.stderr).contains("warning:"));
@@ -142,12 +172,13 @@ fn invalid_sources_never_replace_the_previous_model() {
     let dir = tmp.path();
     fs::write(dir.join("old.glb"), "previous").unwrap();
     for (source, code, position) in [
-        ("", "P0400", "1:1"),
-        ("box {}", "P0405", "1:1"),
-        ("box {size:[1,2,3]\n box {}}", "P0402", "2:2"),
-        ("box {\n size:[1,-2,3]}", "P0409", "2:10"),
-        ("box {size:[1,2,3}", "P0200", "1:17"),
-        ("// hello\n@", "P0100", "2:1"),
+        ("", "P004", "1:1"),
+        ("box {}", "P004", "1:1"),
+        ("box {size:[1,2,3] size:[4,5,6]}", "P002", "1:19"),
+        ("box {size:[1,2,3]\n box {}}", "P003", "2:2"),
+        ("box {\n size:[1,-2,3]}", "P005", "2:10"),
+        ("box {size:[1,2,3}", "P001", "1:17"),
+        ("// hello\n@", "P001", "2:1"),
     ] {
         fs::write(dir.join("bad.puppet"), source).unwrap();
         let output = bake(dir)
@@ -157,9 +188,19 @@ fn invalid_sources_never_replace_the_previous_model() {
         assert_eq!(output.status.code(), Some(1));
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(
-            stderr.contains(code) && stderr.contains(&format!("bad.puppet:{position}")),
+            stderr.contains(&format!("error[{code}]:"))
+                && stderr.contains(&format!("bad.puppet:{position}")),
             "{stderr}"
         );
+        assert!(stderr.contains("Help"), "{stderr}");
+        assert!(
+            stderr.contains(&format!(
+                "https://ya7on.github.io/puppet/errors.html#{}",
+                code.to_ascii_lowercase()
+            )),
+            "{stderr}"
+        );
+        assert!(output.stdout.is_empty());
         assert_eq!(fs::read(dir.join("old.glb")).unwrap(), b"previous");
     }
 }
@@ -171,7 +212,8 @@ fn reports_every_missing_size_in_one_bake() {
     let output = bake(tmp.path()).arg("boxes.puppet").output().unwrap();
     assert_eq!(output.status.code(), Some(1));
     let stderr = String::from_utf8(output.stderr).unwrap();
-    assert_eq!(stderr.matches("P0405").count(), 2);
+    assert_eq!(stderr.matches("error[P004]:").count(), 2);
+    assert_eq!(stderr.matches("errors.html#p004").count(), 2);
     assert!(stderr.contains("boxes.puppet:1:1"));
     assert!(stderr.contains("boxes.puppet:2:1"));
 }
@@ -191,7 +233,16 @@ fn refuses_to_overwrite_source_through_a_missing_directory() {
 
     assert_eq!(output.status.code(), Some(1));
     assert!(output.stdout.is_empty());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("different files"));
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.starts_with("error[P006]: "), "{stderr}");
+    assert!(stderr.contains("input: input.puppet"));
+    assert!(stderr.contains("output: new/../input.puppet"));
+    assert!(stderr.contains("help: ") && stderr.contains("--output"));
+    assert!(
+        stderr
+            .trim_end()
+            .ends_with("https://ya7on.github.io/puppet/errors.html#p006")
+    );
     assert_eq!(fs::read(input).unwrap(), source);
 }
 
@@ -201,20 +252,144 @@ fn reports_file_errors_and_refuses_to_overwrite_source() {
     let dir = tmp.path();
     let source = "box {size:[1,1,1]}";
     fs::write(dir.join("input.puppet"), source).unwrap();
-    for (input, destination, expected) in [
-        ("missing.puppet", "out.glb", "Cannot read 'missing.puppet'"),
-        ("input.puppet", "./input.puppet", "different files"),
-        ("input.puppet", "input.puppet/out.glb", "Cannot write"),
-        ("input.puppet", ".", "Cannot write"),
+    for (input, destination, context, help) in [
+        (
+            "missing.puppet",
+            "out.glb",
+            "path: missing.puppet",
+            "read permissions",
+        ),
+        (
+            "input.puppet",
+            "./input.puppet",
+            "output: ./input.puppet",
+            "--output",
+        ),
+        (
+            "input.puppet",
+            "input.puppet/out.glb",
+            "path: input.puppet",
+            "directory",
+        ),
+        ("input.puppet", ".", "path: .", "free space"),
     ] {
         let output = bake(dir).args([input, "-o", destination]).output().unwrap();
         assert_eq!(output.status.code(), Some(1));
+        assert!(output.stdout.is_empty());
         let stderr = String::from_utf8_lossy(&output.stderr);
-        assert!(stderr.contains(expected), "{stderr}");
+        assert!(stderr.starts_with("error[P006]: "), "{stderr}");
+        assert!(
+            stderr.contains("help: ") && stderr.contains(help),
+            "{stderr}"
+        );
+        assert!(stderr.contains(context), "{stderr}");
+        assert_eq!(stderr.contains("cause: "), destination != "./input.puppet");
         assert_eq!(
             fs::read_to_string(dir.join("input.puppet")).unwrap(),
             source
         );
         assert_eq!(fs::read_dir(dir).unwrap().count(), 1);
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn reports_an_unresolvable_output_without_replacing_the_link() {
+    let tmp = tempdir().unwrap();
+    let dir = tmp.path();
+    fs::write(dir.join("input.puppet"), "box {size:[1,1,1]}").unwrap();
+    let link = dir.join("loop.glb");
+    std::os::unix::fs::symlink("loop.glb", &link).unwrap();
+    let output = bake(dir)
+        .args(["input.puppet", "-o", "loop.glb"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    assert!(output.stdout.is_empty());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.starts_with("error[P006]: "), "{stderr}");
+    assert!(stderr.contains("path: loop.glb"));
+    assert!(stderr.contains("cause: "));
+    assert_eq!(fs::read_link(link).unwrap(), Path::new("loop.glb"));
+}
+
+#[test]
+fn unreadable_encoding_suggests_utf8() {
+    let tmp = tempdir().unwrap();
+    fs::write(tmp.path().join("bad.puppet"), [0xff]).unwrap();
+    let output = bake(tmp.path()).arg("bad.puppet").output().unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    assert!(output.stdout.is_empty());
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(stderr.starts_with("error[P006]: "));
+    assert!(
+        stderr
+            .lines()
+            .any(|line| line.contains("help: ") && line.contains("UTF-8"))
+    );
+}
+
+#[test]
+fn invalid_values_share_a_code_but_explain_each_problem() {
+    let tmp = tempdir().unwrap();
+    let source = "box { size:[1,2] position:[0,0,9999999999999999999999999999999999999999] }";
+    fs::write(tmp.path().join("bad.puppet"), source).unwrap();
+    let output = bake(tmp.path()).arg("bad.puppet").output().unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert_eq!(stderr.matches("error[P005]:").count(), 2);
+    assert!(stderr.contains("expected 3 components, found 2"));
+    assert!(stderr.contains("magnitude is too large"));
+    assert!(stderr.contains("32-bit floating-point"));
+    assert_eq!(stderr.matches("Help").count(), 2);
+    assert_eq!(
+        stderr
+            .matches("https://ya7on.github.io/puppet/errors.html#p005")
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn command_help_links_to_the_error_catalog() {
+    for args in [&["--help"][..], &["bake", "--help"]] {
+        let output = Command::new(env!("CARGO_BIN_EXE_puppet"))
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        assert!(output.stderr.is_empty());
+        let help = String::from_utf8(output.stdout).unwrap();
+        assert!(help.contains("https://ya7on.github.io/puppet/errors.html"));
+    }
+}
+
+#[test]
+fn diagnostic_links_target_unique_book_headings() {
+    use puppet_parser::DiagnosticCode::{
+        DuplicateDeclaration, ExportError, FileError, InvalidStructure, InvalidSyntax,
+        InvalidValue, MissingDeclaration,
+    };
+
+    let catalog = include_str!("../../../book/src/errors.md");
+    for code in [
+        InvalidSyntax,
+        DuplicateDeclaration,
+        InvalidStructure,
+        MissingDeclaration,
+        InvalidValue,
+        FileError,
+        ExportError,
+    ] {
+        let url = code.documentation_url();
+        let (_, id) = url.split_once('#').unwrap();
+        let heading = format!("## {code}");
+        assert_eq!(id, code.to_string().to_ascii_lowercase());
+        assert_eq!(
+            catalog.lines().filter(|line| *line == heading).count(),
+            1,
+            "{url}"
+        );
+        assert!(catalog.contains(&format!("<a id=\"{code}\"></a>")));
     }
 }

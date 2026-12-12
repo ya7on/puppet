@@ -1,7 +1,7 @@
 use chumsky::{input::ValueInput, prelude::*};
 
 use crate::{
-    Diagnostic,
+    Diagnostic, DiagnosticCode,
     ast::{Block, Document, Item, Property, Value},
     lexer::Token,
     span::{Span, Spanned},
@@ -74,11 +74,15 @@ pub(crate) fn parse_tokens(
             _ => continue,
         }
         if depth > 32 {
-            return Err(vec![Diagnostic::new(
-                "P0201",
-                *span,
-                "Nesting exceeds 32 levels",
-            )]);
+            return Err(vec![
+                Diagnostic::new(
+                    DiagnosticCode::InvalidSyntax,
+                    *span,
+                    "Nesting exceeds 32 levels",
+                )
+                .with_label("nesting limit reached")
+                .with_help("Reduce the combined depth of blocks and arrays to 32 or fewer."),
+            ]);
         }
     }
     grammar()
@@ -91,7 +95,20 @@ pub(crate) fn parse_tokens(
         .map_err(|errors| {
             errors
                 .into_iter()
-                .map(|error| Diagnostic::new("P0200", *error.span(), error.to_string()))
+                .map(|error| {
+                    let label = if error.found().is_some() {
+                        "unexpected token"
+                    } else {
+                        "unexpected end of file"
+                    };
+                    Diagnostic::new(
+                        DiagnosticCode::InvalidSyntax,
+                        *error.span(),
+                        error.to_string(),
+                    )
+                    .with_label(label)
+                    .with_help("Check the surrounding braces, brackets, colons and commas.")
+                })
                 .collect()
         })
 }

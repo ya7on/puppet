@@ -27,9 +27,19 @@ The AST distinguishes a nonzero decimal that rounds to zero at `f64` precision
 
 ## Diagnostics
 
-`P0100` identifies a lexical error and `P0200` a syntax error. Combined block and
-array nesting is limited to 32 levels (`P0201`). Pass the original
-text to `write_errors` so Ariadne can index its lines once for the whole batch.
+[`DiagnosticCode`](../../crates/puppet-parser/src/diagnostics.rs) defines
+the seven public error classes. A `Diagnostic` pairs a typed code with a
+message, primary byte span and label. Use `with_help` for a suggested fix,
+`with_note` for context and `with_previous` for an earlier declaration.
+Compare `error.code` with an enum variant in Rust. Its `Display` value is
+the code printed in the CLI header. `error.code.documentation_url()` appends
+the lowercase code as a fragment to `DiagnosticCode::CATALOG_URL`. Both renderers
+include this link in the help section even without a suggested fix.
+
+The parser uses `DiagnosticCode::InvalidSyntax` (`P001`) for lexical errors,
+unexpected tokens and combined block and array nesting beyond 32 levels.
+Pass the original text to `write_errors` so Ariadne can index its lines once
+for the whole batch.
 Diagnostics appear in the order supplied. Use `write_error` for a single diagnostic.
 For duplicate declarations, one header identifies the duplicate. The excerpt
 shows both labels in source order.
