@@ -43,14 +43,15 @@ pub fn run(
 }
 
 fn save(scene: &Scene<Mesh>, input: &Path, output: &Path) -> io::Result<()> {
-    if output.try_exists()? && input.canonicalize()? == output.canonicalize()? {
-        return Err(io::Error::other("Input and output must be different files"));
-    }
     let directory = output
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
     fs::create_dir_all(directory)?;
+    // A path like new/../input.puppet may only resolve once new exists.
+    if output.try_exists()? && input.canonicalize()? == output.canonicalize()? {
+        return Err(io::Error::other("Input and output must be different files"));
+    }
     // Publish a complete model in one rename, even when replacing an existing output.
     let mut file = NamedTempFile::new_in(directory)?;
     puppet_gltf::write_glb(scene, &mut file).map_err(io::Error::other)?;
