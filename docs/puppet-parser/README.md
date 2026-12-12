@@ -27,18 +27,18 @@ The AST distinguishes a nonzero decimal that rounds to zero at `f64` precision
 
 `P0100` identifies a lexical error and `P0200` a syntax error. Combined block and
 array nesting is limited to 32 levels (`P0201`). Pass the original
-text to `write_error` so Ariadne can map byte offsets to line and column numbers.
+text to `write_errors` so Ariadne can index its lines once for the whole batch.
+Diagnostics appear in the order supplied. Use `write_error` for a single diagnostic.
+For duplicate declarations, one header identifies the duplicate. The excerpt
+shows both labels in source order.
 
 ```rust
-use puppet_parser::{parse, write_error};
+use puppet_parser::{parse, write_errors};
 
 fn main() -> std::io::Result<()> {
     let source = "\n  ?";
     if let Err(errors) = parse(source) {
-        let mut stderr = std::io::stderr().lock();
-        for error in errors {
-            write_error(&mut stderr, "example.puppet", source, &error)?;
-        }
+        write_errors(std::io::stderr().lock(), "example.puppet", source, &errors)?;
     }
     Ok(())
 }

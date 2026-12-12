@@ -146,6 +146,37 @@ fn invalid_sources_never_replace_the_previous_model() {
 }
 
 #[test]
+fn reports_every_missing_size_in_one_bake() {
+    let tmp = tempdir().unwrap();
+    fs::write(tmp.path().join("boxes.puppet"), "box {}\nbox {}").unwrap();
+    let output = bake(tmp.path()).arg("boxes.puppet").output().unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert_eq!(stderr.matches("P0405").count(), 2);
+    assert!(stderr.contains("boxes.puppet:1:1"));
+    assert!(stderr.contains("boxes.puppet:2:1"));
+}
+
+#[test]
+fn refuses_to_overwrite_source_through_a_missing_directory() {
+    let tmp = tempdir().unwrap();
+    let dir = tmp.path();
+    let input = dir.join("input.puppet");
+    let source = b"box {size:[1,1,1]}";
+    fs::write(&input, source).unwrap();
+
+    let output = bake(dir)
+        .args(["input.puppet", "-o", "new/../input.puppet"])
+        .output()
+        .unwrap();
+
+    assert_eq!(output.status.code(), Some(1));
+    assert!(output.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("different files"));
+    assert_eq!(fs::read(input).unwrap(), source);
+}
+
+#[test]
 fn reports_file_errors_and_refuses_to_overwrite_source() {
     let tmp = tempdir().unwrap();
     let dir = tmp.path();

@@ -22,8 +22,9 @@ box post {
 ```
 
 Fix syntax errors first and bake again. Once Puppet can read the structure,
-it can report several property errors in a single run. For duplicates, the
-message also marks where the first declaration appeared.
+it can report several property errors in a single run. For a duplicate name
+or property, the header points to the repeated declaration. The same excerpt
+marks the original with `first declared here`.
 
 ## Look up a code
 
