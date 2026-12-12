@@ -133,6 +133,7 @@ The center coordinates `x`, `y` and `z` default to zero. Both shapes use smooth
 shading. Set `segments` to an integer from 3 to 256 around the circumference
 (default 32). Vertical detail follows automatically. If rounding merges
 rings or sectors, increase the radius or reduce the segment count.
+If the straight section is too short to represent, increase the height.
 
 Build the figure with a shared material.
 

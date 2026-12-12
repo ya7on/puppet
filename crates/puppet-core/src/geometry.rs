@@ -106,7 +106,7 @@ fn validate_cylinder(
         return;
     };
     for (radius, span) in radii.into_iter().flatten() {
-        if radius > 0. && radius < f32::MIN_POSITIVE && !ring_survives(radius, count) {
+        if radius > 0. && !ring_survives(radius, count) {
             errors.push(
                 Diagnostic::new(
                     DiagnosticCode::InvalidValue,
@@ -144,6 +144,9 @@ pub(crate) fn ring_point(radius: f32, i: u32, segments: u32) -> [f32; 2] {
 
 // Subnormal radii can lose an entire sector when converted to mesh coordinates.
 fn ring_survives(radius: f32, segments: u32) -> bool {
+    if radius >= f32::MIN_POSITIVE {
+        return true;
+    }
     let mut previous = [f64::from(radius), 0.];
     for i in 1..=segments {
         let next = ring_point(radius, i % segments, segments).map(f64::from);

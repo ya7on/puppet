@@ -237,6 +237,8 @@ For a [sphere](sphere.md) or [capsule](capsule.md), use a positive `radius`
 and an integer `segments` from 3 to 256. If rounding merges rings or sectors,
 increase the radius or reduce the segment count. A capsule's `height`
 includes both ends. For example, `radius: 0.5` requires `height: 1` or more.
+If rounding removes the straight section, increase the height or use
+exactly twice the radius for a sphere.
 
 <a id="check-files-and-paths"></a>
 <a id="P006"></a>

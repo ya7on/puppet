@@ -39,10 +39,36 @@ pub(super) fn validate(
     segments: Option<u32>,
     errors: &mut Vec<Diagnostic>,
 ) {
-    if let Some((height, target)) = height
-        && height < 2. * radius
+    if let Some(height) = height
+        && let Some(error) = height_error((radius, span), height)
     {
-        errors.push(
+        errors.push(error);
+        return;
+    }
+    let Some(segments) = segments else { return };
+    let half = height.map_or(radius, |(h, _)| half_extent(h));
+    let mut above = half;
+    for ring in hemisphere(radius, half, segments).rev() {
+        if ring.y >= above || !ring_survives(ring.radius, segments) {
+            errors.push(
+                Diagnostic::new(
+                    DiagnosticCode::InvalidValue,
+                    span,
+                    "Radius too small for this shape and segment count",
+                )
+                .with_label("rounding collapses rings or sectors")
+                .with_help("Increase the radius or reduce 'segments'."),
+            );
+            break;
+        }
+        above = ring.y;
+    }
+}
+
+fn height_error((radius, span): (f32, Span), (height, target): (f32, Span)) -> Option<Diagnostic> {
+    let diameter = 2. * radius;
+    if height < diameter {
+        return Some(
             Diagnostic::new(
                 DiagnosticCode::InvalidValue,
                 target,
@@ -52,26 +78,16 @@ pub(super) fn validate(
             .with_related(span, "radius of each hemisphere")
             .with_help("Increase 'height' or reduce 'radius'."),
         );
-        return;
     }
-    let Some(segments) = segments else { return };
-    let half = height.map_or(radius, |(h, _)| half_extent(h));
-    let mut above = half;
-    for ring in hemisphere(radius, half, segments).rev() {
-        if ring.y >= above
-            || (ring.radius < f32::MIN_POSITIVE && !ring_survives(ring.radius, segments))
-        {
-            errors.push(
-                Diagnostic::new(
-                    DiagnosticCode::InvalidValue,
-                    span,
-                    "Radius too small for this shape and segment count",
-                )
-                .with_label("rounding collapses rings or sectors")
-                .with_help("Increase the radius relative to the height or reduce 'segments'."),
-            );
-            break;
-        }
-        above = ring.y;
-    }
+    // A subnormal height can round down to the diameter when halved.
+    (height > diameter && half_extent(height) == radius).then(|| {
+        Diagnostic::new(
+            DiagnosticCode::InvalidValue,
+            target,
+            "Capsule straight section is too short to represent",
+        )
+        .with_label("rounding merges the two equators")
+        .with_related(span, "radius of each hemisphere")
+        .with_help("Increase 'height' or set it to exactly twice 'radius' for a sphere.")
+    })
 }

@@ -147,7 +147,8 @@ but still permits the check for two zero radii.
 The sphere and capsule plan checks the [hemisphere profile](../../crates/puppet-core/src/geometry/round.rs)
 used by the mesh. Each ring must retain its sectors and a distinct height
 after rounding. Capsule height includes both ends. A height below twice the
-radius produces `P005` with labels on both values.
+radius produces `P005` with labels on both values. A taller capsule must
+retain two separate equators after rounding the half-height.
 
 **Compatibility at the Box size limit.** The smallest usable stored dimension
 is 2 × 2⁻¹⁴⁹. An input exactly at the midpoint 3 × 2⁻¹⁵⁰ rounds up to that

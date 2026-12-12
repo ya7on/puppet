@@ -87,7 +87,7 @@ impl Plan {
             let (slots, [radius, segments]) = bind_slots(class, [RADIUS.name, SEGMENTS.name])?;
             (slots, radius, None, segments)
         };
-        if !is_radius(&class.parameters[radius], f32::from_bits(1))
+        if !is_radius(&class.parameters[radius], 0.0_f32.next_up())
             || height.is_some_and(|index| !is_length(&class.parameters[index]))
             || !is_segment_count(&class.parameters[segments])
         {

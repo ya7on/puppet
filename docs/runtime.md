@@ -33,7 +33,8 @@
    each positive radius must preserve the requested number of sectors.
    Each ring is checked independently when its radius and segment count
    are valid, even if the other radius is missing or invalid.
-   A capsule must be at least as tall as its diameter. Spheres and capsules
+   A capsule must be at least as tall as its diameter. A positive
+   straight section must survive rounding the half-height. Spheres and capsules
    require distinct ring heights and sectors after rounding to mesh coordinates.
    A validated tree must have a top-level primitive. A model with only
    materials fails with `P004` at the first `Material` keyword. An empty

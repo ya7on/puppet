@@ -125,6 +125,36 @@ fn rejects_collapsed_latitudes_and_sectors_at_float_limits() {
 }
 
 #[test]
+fn capsule_cannot_lose_its_straight_section_to_rounding() {
+    let radius = f32::from_bits(2);
+    let height = f32::from_bits(5);
+    let source = format!("Capsule {{radius:{radius} height:{height} segments:4}}");
+    let errors = analyze(&parse(&source).unwrap()).unwrap_err();
+    assert_eq!(errors.len(), 1, "{source}");
+    let error = &errors[0];
+    assert_eq!(error.code, InvalidValue, "{source}");
+    assert!(error.message.contains("straight section"), "{source}");
+    assert_eq!(
+        &source[error.span.into_range()],
+        height.to_string(),
+        "{source}"
+    );
+
+    let taller = format!(
+        "Capsule {{radius:{radius} height:{} segments:4}}",
+        f32::from_bits(6)
+    );
+    let meshes = scene(&taller).into_meshes();
+    for sign in [-1., 1.] {
+        let rim = [radius, sign * f32::from_bits(1), 0.];
+        assert!(
+            meshes.nodes()[0].geometry.positions.contains(&rim),
+            "{taller}: {rim:?}"
+        );
+    }
+}
+
+#[test]
 fn capsule_at_diameter_has_identical_mesh_to_sphere() {
     for radius in [0.5, f32::from_bits(1), f32::MAX * 0.5] {
         let height = 2. * radius;
@@ -142,7 +172,7 @@ fn capsule_at_diameter_has_identical_mesh_to_sphere() {
 
 #[test]
 fn smooth_closed_mesh_follows_radius_total_height_and_segment_count() {
-    for segments in [3, 7, 32, 256] {
+    for (segments, bands) in [(3, 1), (7, 2), (32, 8), (256, 64)] {
         for (shape, offset) in [("Sphere", 0.), ("Capsule", 1.5)] {
             let height = if offset == 0. { "" } else { "height:4" };
             let source = format!("{shape} {{x:2 z:-1 {height} segments:{segments} radius:0.5}}");
@@ -158,6 +188,15 @@ fn smooth_closed_mesh_follows_radius_total_height_and_segment_count() {
                 let rim = mesh.positions.iter().filter(|p| p[1] == sign * offset);
                 assert_eq!(rim.count(), segments, "{source}");
             }
+            let upper_rings = mesh
+                .positions
+                .iter()
+                .filter(|p| p[1] >= offset && p[1] < offset + 0.5);
+            assert_eq!(
+                upper_rings.count(),
+                bands * segments,
+                "{source}: latitude detail"
+            );
             assert_smooth_surface(mesh, offset, &source);
             assert_closed_and_outward(mesh, &source);
         }
