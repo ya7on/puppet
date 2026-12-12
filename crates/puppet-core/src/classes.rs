@@ -5,7 +5,7 @@ use crate::{
 };
 
 const OBJECT: Class = Class {
-    name: "object",
+    name: "Object",
     parent: None,
     kind: ClassKind::Abstract,
     parameters: &[],
@@ -19,7 +19,7 @@ pub(crate) const POSITION: Parameter = Parameter {
 };
 
 const SPATIAL: Class = Class {
-    name: "spatial",
+    name: "Spatial",
     parent: Some(OBJECT.name),
     kind: ClassKind::Abstract,
     parameters: &[POSITION],
@@ -27,7 +27,7 @@ const SPATIAL: Class = Class {
 };
 
 const PRIMITIVE: Class = Class {
-    name: "primitive",
+    name: "Primitive",
     parent: Some(SPATIAL.name),
     kind: ClassKind::Abstract,
     parameters: &[],
@@ -45,7 +45,7 @@ pub(crate) const SIZE: Parameter = Parameter {
 };
 
 pub(crate) const BOX: Class = Class {
-    name: "box",
+    name: "Box",
     parent: Some(PRIMITIVE.name),
     kind: ClassKind::Concrete,
     parameters: &[SIZE],
@@ -55,10 +55,9 @@ pub(crate) const BOX: Class = Class {
 pub(crate) const BUILTINS: &[Class] = &[OBJECT, SPATIAL, PRIMITIVE, BOX];
 
 pub(crate) mod box_help {
-    pub const EMPTY: &str = "Add a top-level box such as box { size: [1, 1, 1] }.";
+    pub const EMPTY: &str = "Add a top-level block such as Box { size: [1, 1, 1] }.";
     pub const RENAME: &str = "Rename this box or omit its name.";
     pub const DUPLICATE: &str = "Keep only one declaration of this property in the box.";
-    pub const UNKNOWN_BLOCK: &str = "Use the lowercase block type 'box'.";
     pub const NESTED: &str = "Move the inner block outside the box.";
     pub const PROPERTY: &str = "Use 'size' or 'position' for a box.";
     pub const MISSING_SIZE: &str = "Add a size such as size: [1, 1, 1] inside this box.";

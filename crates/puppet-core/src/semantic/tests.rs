@@ -10,7 +10,7 @@ use puppet_parser::{
 };
 
 const BASE: Class = Class {
-    name: "base",
+    name: "Base",
     parent: None,
     kind: ClassKind::Abstract,
     parameters: &[Parameter {
@@ -22,12 +22,12 @@ const BASE: Class = Class {
         },
         requirement: Requirement::Required,
     }],
-    children: &["item"],
+    children: &["Item"],
 };
 
 const MIDDLE: Class = Class {
-    name: "middle",
-    parent: Some("base"),
+    name: "Middle",
+    parent: Some("Base"),
     kind: ClassKind::Abstract,
     parameters: &[Parameter {
         name: "offset",
@@ -38,15 +38,15 @@ const MIDDLE: Class = Class {
 };
 
 const CONTAINER: Class = Class {
-    name: "container",
-    parent: Some("middle"),
+    name: "Container",
+    parent: Some("Middle"),
     kind: ClassKind::Concrete,
     parameters: &[],
     children: &[],
 };
 
 const ITEM: Class = Class {
-    name: "item",
+    name: "Item",
     parent: None,
     kind: ClassKind::Abstract,
     parameters: &[],
@@ -54,8 +54,8 @@ const ITEM: Class = Class {
 };
 
 const LEAF: Class = Class {
-    name: "leaf",
-    parent: Some("item"),
+    name: "Leaf",
+    parent: Some("Item"),
     kind: ClassKind::Concrete,
     ..ITEM
 };
@@ -72,15 +72,15 @@ fn errors(source: &str) -> Vec<Diagnostic> {
 
 #[test]
 fn inherits_required_parameters_and_validates_explicit_values() {
-    let missing = errors("container {}");
+    let missing = errors("Container {}");
     assert_eq!(missing.len(), 1);
     assert_eq!(missing[0].code, MissingDeclaration);
     assert_eq!(
         missing[0].message,
-        "Missing required property 'extent' for 'container'"
+        "Missing required property 'extent' for 'Container'"
     );
 
-    let invalid = errors("container { extent: [1,0,1] }");
+    let invalid = errors("Container { extent: [1,0,1] }");
     assert_eq!(invalid.len(), 1);
     assert_eq!(invalid[0].code, InvalidValue);
     assert_eq!(invalid[0].message, "Invalid extent");
@@ -89,14 +89,14 @@ fn inherits_required_parameters_and_validates_explicit_values() {
 #[test]
 fn inherited_defaults_yield_to_explicit_values_with_source_spans() {
     let registry = registry();
-    let source = "container { extent: [1,1,1] } container { offset: [-4,5,0] extent: [2,2,2] }";
+    let source = "Container { extent: [1,1,1] } Container { offset: [-4,5,0] extent: [2,2,2] }";
     let doc = parse_source(SourceId(42), source).unwrap();
     let tree = validate(&doc, &registry).unwrap();
     let [a, b] = tree.roots[..] else {
         panic!("expected two roots")
     };
     assert_ne!(a, b);
-    let class = registry.get("container").unwrap();
+    let class = registry.get("Container").unwrap();
     assert_eq!(tree[a].class_id, class.id);
     assert_eq!(tree[b].class_id, class.id);
     let offset = class.slot("offset").unwrap();
@@ -116,7 +116,7 @@ fn inherited_defaults_yield_to_explicit_values_with_source_spans() {
 fn inherited_child_permissions_keep_identity_order_and_parent_properties() {
     let registry = registry();
     let doc = parse(
-        "container { extent:[2,2,2] leaf first {} leaf second {} offset:[1,0,0] } leaf third {}",
+        "Container { extent:[2,2,2] Leaf first {} Leaf second {} offset:[1,0,0] } Leaf third {}",
     )
     .unwrap();
     let tree = validate(&doc, &registry).unwrap();
@@ -128,13 +128,13 @@ fn inherited_child_permissions_keep_identity_order_and_parent_properties() {
     };
     assert_ne!(first, second);
     assert_ne!(first, root);
-    let leaf = registry.get("leaf").unwrap();
+    let leaf = registry.get("Leaf").unwrap();
     for (id, name) in [(first, "first"), (second, "second"), (third, "third")] {
         assert_eq!(tree[id].class_id, leaf.id, "{name}");
         assert_eq!(tree[id].name, Some(name));
         assert!(tree.properties(id).is_empty(), "{name}");
     }
-    let parent = registry.get("container").unwrap();
+    let parent = registry.get("Container").unwrap();
     assert_ne!(parent.id, leaf.id);
     assert_eq!(tree[root].class_id, parent.id);
     assert_eq!(
@@ -150,23 +150,23 @@ fn inherited_child_permissions_keep_identity_order_and_parent_properties() {
 #[test]
 fn validates_permitted_children_and_skips_forbidden_bodies() {
     let source =
-        "container { extent:[2,2,2] leaf { bad: 1 } item { ignored:0 } container { ignored:0 } }";
+        "Container { extent:[2,2,2] Leaf { bad: 1 } Item { ignored:0 } Container { ignored:0 } }";
     let diagnostics = errors(source);
     let expected = [
         (
             "bad",
             "unknown property",
-            "Unknown property 'bad' for 'leaf'",
+            "Unknown property 'bad' for 'Leaf'",
         ),
         (
-            "item",
+            "Item",
             "nested block",
-            "'container' cannot contain a 'item' block",
+            "'Container' cannot contain a 'Item' block",
         ),
         (
-            "container",
+            "Container",
             "nested block",
-            "'container' cannot contain a 'container' block",
+            "'Container' cannot contain a 'Container' block",
         ),
     ];
     assert_eq!(diagnostics.len(), expected.len());
@@ -186,17 +186,17 @@ fn validates_permitted_children_and_skips_forbidden_bodies() {
 #[test]
 fn nested_property_slots_are_isolated_from_parents_and_siblings() {
     let branch = Class {
-        name: "branch",
+        name: "Branch",
         parent: Some(ITEM.name),
         parameters: MIDDLE.parameters,
         ..LEAF
     };
     let registry = ClassRegistry::new(&[CONTAINER, MIDDLE, BASE, ITEM, branch]).unwrap();
     let doc = parse(
-        "container {
+        "Container {
             offset:[4,5,6]
-            branch { offset:[7,8,9] }
-            branch {}
+            Branch { offset:[7,8,9] }
+            Branch {}
             extent:[2,2,2]
         }",
     )
@@ -206,12 +206,12 @@ fn nested_property_slots_are_isolated_from_parents_and_siblings() {
     let [first, second] = tree[parent].children[..] else {
         panic!("expected two branches")
     };
-    let offset = registry.get("container").unwrap().slot("offset").unwrap();
+    let offset = registry.get("Container").unwrap().slot("offset").unwrap();
     assert_eq!(tree.properties(parent)[offset].vec3(), [4., 5., 6.]);
     assert_eq!(tree.properties(first)[0].vec3(), [7., 8., 9.]);
     assert_eq!(tree.properties(second)[0].vec3(), [1., 2., 3.]);
 
-    let invalid = parse("container { branch { offset:bad } extent:bad }").unwrap();
+    let invalid = parse("Container { Branch { offset:bad } extent:bad }").unwrap();
     let errors = validate(&invalid, &registry)
         .err()
         .expect("invalid offsets and extents");
@@ -227,7 +227,7 @@ fn nested_property_slots_are_isolated_from_parents_and_siblings() {
 
 #[test]
 fn structural_help_for_other_classes_does_not_suggest_box_properties() {
-    let diagnostics = errors("container { bad:1 bad:2 offset:0 offset:1 container {} }");
+    let diagnostics = errors("Container { bad:1 bad:2 offset:0 offset:1 Container {} }");
     let labels: Vec<_> = diagnostics.iter().map(|d| d.label.as_ref()).collect();
     assert_eq!(
         labels,
@@ -242,7 +242,10 @@ fn structural_help_for_other_classes_does_not_suggest_box_properties() {
     );
     for diagnostic in diagnostics {
         let help = diagnostic.help.unwrap();
-        assert!(!help.contains("box") && !help.contains("size"), "{help}");
+        assert!(
+            !help.to_ascii_lowercase().contains("box") && !help.contains("size"),
+            "{help}"
+        );
     }
 }
 
@@ -254,7 +257,7 @@ fn document_and_name_help_use_the_registered_concrete_classes() {
         empty[0].help,
         Some("Add a top-level block of a supported type.")
     );
-    let diagnostics = errors("leaf a {} leaf a {} typo {}");
+    let diagnostics = errors("Leaf a {} Leaf a {} typo {}");
     assert_eq!(diagnostics.len(), 2);
     assert_eq!(
         diagnostics[0].help,
@@ -262,7 +265,7 @@ fn document_and_name_help_use_the_registered_concrete_classes() {
     );
     assert_eq!(
         diagnostics[1].label,
-        "unknown block, expected one of: container, leaf"
+        "unknown block, expected one of: Container, Leaf"
     );
     assert_eq!(diagnostics[1].help, Some("Use a supported block type."));
 }
@@ -278,7 +281,7 @@ fn help_includes_other_concrete_classes_when_box_is_registered() {
         LEAF,
     ])
     .unwrap();
-    let doc = parse("box a { size:[1,2,3] } leaf a {} typo {}").unwrap();
+    let doc = parse("Box a { size:[1,2,3] } Leaf a {} typo {}").unwrap();
     let diagnostics = validate(&doc, &registry).err().expect("invalid source");
     let [duplicate, unknown] = diagnostics.as_slice() else {
         panic!("expected a duplicate name and an unknown block, got {diagnostics:?}");
@@ -286,7 +289,7 @@ fn help_includes_other_concrete_classes_when_box_is_registered() {
     assert_eq!(duplicate.code, DuplicateDeclaration);
     assert_eq!(duplicate.help, Some("Rename this block or omit its name."));
     assert_eq!(unknown.code, InvalidStructure);
-    assert_eq!(unknown.label, "unknown block, expected one of: box, leaf");
+    assert_eq!(unknown.label, "unknown block, expected one of: Box, Leaf");
     assert_eq!(unknown.help, Some("Use a supported block type."));
 
     let empty = parse("").unwrap();
@@ -301,7 +304,7 @@ fn help_includes_other_concrete_classes_when_box_is_registered() {
 #[test]
 fn abstract_only_registry_offers_no_block_suggestions() {
     let registry = ClassRegistry::new(&[ITEM]).unwrap();
-    let doc = parse("item {}").unwrap();
+    let doc = parse("Item {}").unwrap();
     let diagnostics = validate(&doc, &registry).err().expect("abstract block");
     assert_eq!(diagnostics.len(), 1);
     assert_eq!(diagnostics[0].label, "unknown block");

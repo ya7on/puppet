@@ -10,11 +10,11 @@ The root [Cargo.toml](../Cargo.toml) defines the Rust workspace and dependency v
 | [puppet-gltf](puppet-gltf/README.md) | Encodes meshed scenes as self-contained GLB files. |
 
 The CLI calls each stage through its typed API. The parser owns source spans and preserves syntax, including duplicate properties.
-The core crate depends on the parser and owns the meaning of block types. Its
-immutable class registry resolves single inheritance for parameters and child
-permissions. The validator builds an `ObjectTree`, the high-level intermediate
-representation (HIR). Each object keeps its own identity and its declared
-class. The registry and HIR have no dependency on geometry.
+The core crate matches block types exactly against the PascalCase names of
+built-in classes. Its immutable class registry resolves single inheritance for
+parameters and child permissions. The validator builds an `ObjectTree`, the
+high-level intermediate representation (HIR). Each object keeps its own
+identity and its declared class. The registry and HIR have no dependency on geometry.
 
 Lowering owns the registry and binds a conversion explicitly for each concrete
 class. The HIR borrows that registry so lowering can check its identity before

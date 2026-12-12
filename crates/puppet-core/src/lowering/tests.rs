@@ -7,7 +7,7 @@ use crate::{
 #[test]
 fn rejects_unmapped_objects_before_lowering() {
     let registry = ClassRegistry::new(&[Class {
-        name: "container",
+        name: "Container",
         parent: None,
         kind: ClassKind::Concrete,
         parameters: &[],
@@ -16,7 +16,7 @@ fn rejects_unmapped_objects_before_lowering() {
     .unwrap();
     assert_eq!(
         Lowering::bind(registry).err(),
-        Some(BindingError::UnsupportedClass("container"))
+        Some(BindingError::UnsupportedClass("Container"))
     );
 }
 
@@ -65,20 +65,20 @@ fn rejects_incompatible_box_declarations_at_binding_time() {
         .unwrap();
         assert_eq!(
             Lowering::bind(registry).err(),
-            Some(BindingError::IncompatibleBox("box")),
+            Some(BindingError::IncompatibleBox("Box")),
             "{reason}"
         );
     }
     let registry = ClassRegistry::new(&[Class {
         parent: None,
         parameters: &[POSITION, SIZE],
-        children: &["box"],
+        children: &["Box"],
         ..BOX
     }])
     .unwrap();
     assert_eq!(
         Lowering::bind(registry).err(),
-        Some(BindingError::IncompatibleBox("box")),
+        Some(BindingError::IncompatibleBox("Box")),
         "unsupported children"
     );
 }
@@ -87,39 +87,39 @@ fn rejects_incompatible_box_declarations_at_binding_time() {
 fn distinct_class_ids_can_share_box_lowering_with_reordered_properties() {
     let registry = ClassRegistry::new(&[
         Class {
-            name: "object",
+            name: "Object",
             parent: None,
             kind: ClassKind::Abstract,
             parameters: &[],
             children: &[],
         },
         Class {
-            name: "derived",
+            name: "Derived",
             parent: Some(BOX.name),
             parameters: &[],
             ..BOX
         },
         Class {
-            parent: Some("object"),
+            parent: Some("Object"),
             parameters: &[SIZE, POSITION],
             ..BOX
         },
     ])
     .unwrap();
     let lowering = Lowering::bind_with(registry, |class| match class.name {
-        "derived" => Plan::bind_box(class),
+        "Derived" => Plan::bind_box(class),
         _ => Plan::bind(class),
     })
     .unwrap();
     let registry = lowering.registry();
-    let doc = puppet_parser::parse("derived a {position:[-2,0,1] size:[1,2,3]} box {size:[3,2,1]}")
+    let doc = puppet_parser::parse("Derived a {position:[-2,0,1] size:[1,2,3]} Box {size:[3,2,1]}")
         .unwrap();
     let tree = crate::semantic::validate(&doc, registry).unwrap();
     let a = tree[tree.roots[0]].class_id;
     let b = tree[tree.roots[1]].class_id;
     assert_ne!(a, b);
-    assert_eq!(registry.classes()[a.0].name, "derived");
-    assert_eq!(registry.classes()[b.0].name, "box");
+    assert_eq!(registry.classes()[a.0].name, "Derived");
+    assert_eq!(registry.classes()[b.0].name, "Box");
     let scene = lowering.lower(&tree).unwrap();
     assert_eq!(scene.nodes()[0].position, [-2., 0., 1.]);
     assert_eq!(
@@ -142,7 +142,7 @@ fn each_root_uses_its_own_class_property_order() {
             ..BOX
         },
         Class {
-            name: "panel",
+            name: "Panel",
             parent: None,
             parameters: &[SIZE, POSITION],
             ..BOX
@@ -151,8 +151,8 @@ fn each_root_uses_its_own_class_property_order() {
     .unwrap();
     let lowering = Lowering::bind_with(registry, Plan::bind_box).unwrap();
     let doc = puppet_parser::parse(
-        "box   { size:[1,2,3] position:[0,1,0] }
-         panel { size:[3,2,1] position:[-4,0,5] }",
+        "Box   { size:[1,2,3] position:[0,1,0] }
+         Panel { size:[3,2,1] position:[-4,0,5] }",
     )
     .unwrap();
     let tree = crate::semantic::validate(&doc, lowering.registry()).unwrap();
@@ -169,7 +169,7 @@ fn each_root_uses_its_own_class_property_order() {
 #[test]
 fn descendants_must_choose_a_conversion_and_account_for_all_properties() {
     const DERIVED: Class = Class {
-        name: "beveled",
+        name: "Beveled",
         parent: Some(BOX.name),
         parameters: &[],
         ..BOX
@@ -182,7 +182,7 @@ fn descendants_must_choose_a_conversion_and_account_for_all_properties() {
     let registry = ClassRegistry::new(&[ROOT, DERIVED]).unwrap();
     assert_eq!(
         Lowering::bind(registry).err(),
-        Some(BindingError::UnsupportedClass("beveled"))
+        Some(BindingError::UnsupportedClass("Beveled"))
     );
 
     const REQUIRED: Parameter = Parameter {
@@ -205,7 +205,7 @@ fn descendants_must_choose_a_conversion_and_account_for_all_properties() {
         assert_eq!(
             Lowering::bind_with(registry, Plan::bind_box).err(),
             Some(BindingError::UnhandledProperty {
-                class: "beveled",
+                class: "Beveled",
                 property: "bevel"
             }),
             "{case}"
@@ -226,7 +226,7 @@ fn rejects_a_tree_from_another_registry_before_reading_property_slots() {
     }
     let a = bind(&[SIZE, POSITION]);
     let b = bind(&[POSITION, SIZE]);
-    let doc = puppet_parser::parse("box { size:[1,2,3] position:[-4,0,5] }").unwrap();
+    let doc = puppet_parser::parse("Box { size:[1,2,3] position:[-4,0,5] }").unwrap();
     let tree = crate::semantic::validate(&doc, a.registry()).unwrap();
     assert_eq!(b.lower(&tree), Err(RegistryMismatch));
     let scene = a.lower(&tree).unwrap();

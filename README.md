@@ -28,18 +28,20 @@ cargo run -- bake --open examples/box.puppet -o output/box.glb
 ## Describe a box
 
 ```puppet
-box base {
+Box base {
     size: [4, 0.5, 3]
     position: [0, 0.25, 0]
 }
 
-box tower {
+Box tower {
     size: [1, 2, 1]
     position: [0, 1.5, 0]
 }
 ```
 
-Use one or more top-level `box` blocks. Boxes cannot contain other blocks.
+Use one or more top-level `Box` blocks. Class names are case-sensitive.
+Write `Box` with a capital B and keep `size` and `position` lowercase.
+Boxes cannot contain other blocks.
 Names are optional and must be unique. Use letters A–Z or a–z, digits and
 underscores. A name cannot start with a digit. A `//` comment ends at the
 next line break, including Unicode line and paragraph separators.

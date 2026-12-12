@@ -10,10 +10,11 @@
    use and checks that each concrete class has a conversion that handles all
    its properties. Later compilations reuse the registry and conversions.
    Validation rejects empty documents, collects top-level names, and checks
-   each block's class, properties and child permissions in source order. It
-   reports missing required properties and applies defaults to omitted optional
-   properties. Only a valid object tree proceeds to lowering. Each root box
-   becomes a scene node.
+   each block's class, properties and child permissions in source order.
+   Lookup is case-sensitive. An unrecognized spelling such as `box` produces
+   `P003`. The validator reports missing required properties and applies
+   defaults to omitted optional properties. Only a valid object tree proceeds
+   to lowering. Each root box becomes a scene node.
    The mesh stage converts primitives to local-space triangles while preserving
    names and translations.
 4. The CLI creates missing output directories, then rejects an output path

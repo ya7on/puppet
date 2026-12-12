@@ -1,17 +1,17 @@
 # Language syntax
 
 A `.puppet` file is a UTF-8 text file with one or more blocks. Each block
-describes one part of the model. Currently [`box`](box.md) is the only block
-type.
+describes one part of the model. [`Box`](box.md) is the only class you can
+use in a model.
 
 ```puppet
 // Two posts with a gap between them
-box left_post {
+Box left_post {
     size: [0.2, 2, 0.2]
     position: [-1, 1, 0]
 }
 
-box right_post {
+Box right_post {
     position: [1, 1, 0] // Same height, opposite side
     size: [0.2, 2, 0.2]
 }
@@ -19,7 +19,7 @@ box right_post {
 
 ## Blocks and properties
 
-- Write the block type, an optional name and a body enclosed in `{ }`.
+- Write the class name, an optional instance name and a body enclosed in `{ }`.
   Put all blocks at the top level. There is no surrounding scene block.
 - Inside the braces, write each property as `key: value`. Properties can
   appear in either order. Write each at most once per block.
@@ -33,7 +33,7 @@ box right_post {
 A small unnamed box fits on one line.
 
 ```puppet
-box { size: [0.1, 0.1, 0.1] }
+Box { size: [0.1, 0.1, 0.1] }
 ```
 
 ## Names
@@ -44,7 +44,8 @@ that, digits are also allowed. Write names without quotes. For instance,
 
 Names must be unique across the file. You can leave any number of boxes
 unnamed. Spelling is case-sensitive, so `Left` and `left` are distinct names.
-Write the keywords `box`, `size` and `position` in lowercase.
+Class names use PascalCase. Write `Box` with a capital B. Property names
+`size` and `position` are lowercase.
 
 ## Numbers and vectors
 

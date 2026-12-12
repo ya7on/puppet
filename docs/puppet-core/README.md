@@ -8,8 +8,9 @@
 The [class declarations](../../crates/puppet-core/src/classes.rs) define a
 single inheritance chain. The abstract root `Object` has no properties.
 `Spatial` introduces `position` and `Primitive` inherits it unchanged. Both
-are abstract. The concrete class `Box` adds `size`. Only `box` can appear in
-source. A document requires at least one root box. Names are optional and
+are abstract. The concrete class `Box` adds `size`. Built-in class names use
+PascalCase and lookup is case-sensitive. Only `Box` can appear in source.
+A document requires at least one root box. Instance names are optional and
 must be unique. All built-in child lists are empty.
 
 | Parameter | Required | Meaning |
@@ -25,8 +26,9 @@ Half of each dimension must remain positive.
 
 [Source diagnostics](../../crates/puppet-core/src/diagnostics.rs) keep the
 wording and help for built-in classes separate from the validation algorithm.
-Suggestions for unknown blocks include only concrete classes. Empty documents
-and duplicate names get box-specific help when `box` is the sole concrete class.
+When several concrete classes are available, unknown block diagnostics list
+their names. Empty documents and duplicate names get box-specific help when
+`Box` is the sole concrete class.
 
 - `P002` marks a duplicate name or property and references its first declaration.
 - `P003` covers unknown blocks, nested blocks and unknown properties.

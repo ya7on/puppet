@@ -69,22 +69,19 @@ pub(crate) fn unknown_block(kind: &Spanned<String>, registry: &ClassRegistry) ->
         format!("Unknown block type '{}'", kind.inner),
     )
     .with_label("unknown block");
-    if box_only(registry) {
-        return diagnostic.with_help(box_help::UNKNOWN_BLOCK);
-    }
     let names = registry
         .concrete_classes()
         .map(|class| class.name)
         .collect::<Vec<_>>();
-    if names.is_empty() {
-        return diagnostic;
-    }
-    diagnostic
-        .with_label(format!(
+    match names.as_slice() {
+        [] => return diagnostic,
+        [_] => diagnostic,
+        _ => diagnostic.with_label(format!(
             "unknown block, expected one of: {}",
             names.join(", ")
-        ))
-        .with_help("Use a supported block type.")
+        )),
+    }
+    .with_help("Use a supported block type.")
 }
 
 pub(crate) fn forbidden_child(parent: &str, kind: &Spanned<String>) -> Diagnostic {

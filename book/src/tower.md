@@ -40,7 +40,7 @@ Copy the two blocks above into `tower.puppet` and append this third block
 after the last closing brace.
 
 ```puppet
-box cap {
+Box cap {
     size: [1.5, 0.2, 1.5]
     position: [0, 2.6, 0]
 }

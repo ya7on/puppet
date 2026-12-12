@@ -5,7 +5,7 @@ use crate::{
 };
 
 const BASE: Class = Class {
-    name: "base",
+    name: "Base",
     parent: None,
     kind: ClassKind::Abstract,
     parameters: &[],
@@ -13,8 +13,8 @@ const BASE: Class = Class {
 };
 
 const DERIVED: Class = Class {
-    name: "derived",
-    parent: Some("base"),
+    name: "Derived",
+    parent: Some("Base"),
     ..BASE
 };
 
@@ -27,54 +27,54 @@ const REQUIRED: Parameter = Parameter {
 #[test]
 fn builtins_have_reflexive_direct_and_transitive_ancestry() {
     let registry = ClassRegistry::new(BUILTINS).unwrap();
-    let object = registry.get("object").unwrap();
-    let spatial = registry.get("spatial").unwrap();
-    let primitive = registry.get("primitive").unwrap();
-    let cuboid = registry.concrete("box").unwrap();
+    let object = registry.get("Object").unwrap();
+    let spatial = registry.get("Spatial").unwrap();
+    let primitive = registry.get("Primitive").unwrap();
+    let cuboid = registry.concrete("Box").unwrap();
     assert!(object.parameters.is_empty());
     assert!(spatial.slot("position").is_some());
-    assert!(primitive.is_a("spatial"));
-    assert!(spatial.is_a("object"));
-    assert!(!object.is_a("spatial"));
-    assert!(!primitive.is_a("box"));
+    assert!(primitive.is_a("Spatial"));
+    assert!(spatial.is_a("Object"));
+    assert!(!object.is_a("Spatial"));
+    assert!(!primitive.is_a("Box"));
     assert!(!cuboid.is_a("unknown"));
-    for name in ["object", "spatial", "primitive"] {
-        assert!(cuboid.is_a(name), "box inherits {name}");
+    for name in ["Object", "Spatial", "Primitive"] {
+        assert!(cuboid.is_a(name), "Box inherits {name}");
         assert!(registry.concrete(name).is_none(), "{name} is abstract");
     }
-    assert!(cuboid.is_a("box"));
+    assert!(cuboid.is_a("Box"));
 }
 
 #[test]
 fn rejects_duplicate_classes_and_unknown_references() {
     assert_eq!(
         ClassRegistry::new(&[BASE, BASE]).err(),
-        Some(RegistryError::DuplicateClass("base"))
+        Some(RegistryError::DuplicateClass("Base"))
     );
     assert_eq!(
         ClassRegistry::new(&[DERIVED]).err(),
-        Some(RegistryError::UnknownParent("derived", "base"))
+        Some(RegistryError::UnknownParent("Derived", "Base"))
     );
     let parent = Class {
-        children: &["absent"],
+        children: &["Absent"],
         ..BASE
     };
     assert_eq!(
         ClassRegistry::new(&[parent]).err(),
-        Some(RegistryError::UnknownChild("base", "absent"))
+        Some(RegistryError::UnknownChild("Base", "Absent"))
     );
 }
 
 #[test]
 fn rejects_self_and_indirect_inheritance_cycles() {
-    for parent in ["base", "derived"] {
+    for parent in ["Base", "Derived"] {
         let class = Class {
             parent: Some(parent),
             ..BASE
         };
         assert_eq!(
             ClassRegistry::new(&[class, DERIVED]).err(),
-            Some(RegistryError::InheritanceCycle("base"))
+            Some(RegistryError::InheritanceCycle("Base"))
         );
     }
 }
@@ -87,15 +87,15 @@ fn rejects_local_duplicates_and_inherited_redefinitions() {
     };
     assert_eq!(
         ClassRegistry::new(&[duplicate]).err(),
-        Some(RegistryError::DuplicateParameter("base", "offset"))
+        Some(RegistryError::DuplicateParameter("Base", "offset"))
     );
     let ancestor = Class {
         parameters: &[REQUIRED],
         ..BASE
     };
     let descendant = Class {
-        name: "descendant",
-        parent: Some("derived"),
+        name: "Descendant",
+        parent: Some("Derived"),
         parameters: &[Parameter {
             requirement: Requirement::Optional(ParameterValue::Vec3([1.; 3])),
             ..REQUIRED
@@ -104,7 +104,7 @@ fn rejects_local_duplicates_and_inherited_redefinitions() {
     };
     assert_eq!(
         ClassRegistry::new(&[descendant, DERIVED, ancestor]).err(),
-        Some(RegistryError::DuplicateParameter("descendant", "offset"))
+        Some(RegistryError::DuplicateParameter("Descendant", "offset"))
     );
 }
 
@@ -136,7 +136,7 @@ fn defaults_must_be_finite_and_satisfy_dimension_constraints() {
         let class = Class { parameters, ..BASE };
         assert_eq!(
             ClassRegistry::new(&[class]).err(),
-            Some(RegistryError::InvalidDefault("base", "offset")),
+            Some(RegistryError::InvalidDefault("Base", "offset")),
             "invalid default: {case}"
         );
     }

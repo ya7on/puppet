@@ -8,6 +8,6 @@
 # Reference
 
 - [Language syntax](syntax.md)
-- [The box block](box.md)
+- [The Box block](box.md)
 - [The bake command](bake.md)
 - [Troubleshooting](errors.md)
