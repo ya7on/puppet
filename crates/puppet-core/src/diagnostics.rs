@@ -4,36 +4,48 @@ use puppet_parser::{
     span::{SourceId, Span, Spanned},
 };
 
-use crate::classes::{BOX, SIZE};
+use crate::{
+    classes::{BOX, SIZE, box_help},
+    registry::ClassRegistry,
+};
 
-pub(crate) fn empty_document(source: SourceId) -> Diagnostic {
+fn box_only(registry: &ClassRegistry) -> bool {
+    registry
+        .concrete_classes()
+        .map(|class| class.name)
+        .eq([BOX.name])
+}
+
+pub(crate) fn empty_document(source: SourceId, registry: &ClassRegistry) -> Diagnostic {
     let span = Span {
         context: source,
         start: 0,
         end: 0,
     };
-    Diagnostic::new(
-        DiagnosticCode::MissingDeclaration,
-        span,
-        "Expected at least one box",
-    )
-    .with_label("no blocks found")
-    .with_help("Add a top-level box such as box { size: [1, 1, 1] }.")
+    let (message, help) = if box_only(registry) {
+        ("Expected at least one box", box_help::EMPTY)
+    } else {
+        (
+            "Expected at least one block",
+            "Add a top-level block of a supported type.",
+        )
+    };
+    Diagnostic::new(DiagnosticCode::MissingDeclaration, span, message)
+        .with_label("no blocks found")
+        .with_help(help)
 }
 
-pub(crate) enum Declaration {
-    Name,
+pub(crate) enum Declaration<'a> {
+    Name(&'a ClassRegistry),
     Property(&'static str),
 }
 
-impl Declaration {
+impl Declaration<'_> {
     pub fn duplicate(&self, name: &Spanned<String>, first: Span) -> Diagnostic {
         let (kind, help) = match self {
-            Self::Name => ("name", "Rename this box or omit its name."),
-            Self::Property(class) if *class == BOX.name => (
-                "property",
-                "Keep only one declaration of this property in the box.",
-            ),
+            Self::Name(registry) if box_only(registry) => ("name", box_help::RENAME),
+            Self::Name(_) => ("name", "Rename this block or omit its name."),
+            Self::Property(class) if *class == BOX.name => ("property", box_help::DUPLICATE),
             Self::Property(_) => (
                 "property",
                 "Keep only one declaration of this property in the block.",
@@ -50,14 +62,29 @@ impl Declaration {
     }
 }
 
-pub(crate) fn unknown_block(kind: &Spanned<String>) -> Diagnostic {
-    Diagnostic::new(
+pub(crate) fn unknown_block(kind: &Spanned<String>, registry: &ClassRegistry) -> Diagnostic {
+    let diagnostic = Diagnostic::new(
         DiagnosticCode::InvalidStructure,
         kind.span,
         format!("Unknown block type '{}'", kind.inner),
     )
-    .with_label("unknown block")
-    .with_help("Use the lowercase block type 'box'.")
+    .with_label("unknown block");
+    if box_only(registry) {
+        return diagnostic.with_help(box_help::UNKNOWN_BLOCK);
+    }
+    let names = registry
+        .concrete_classes()
+        .map(|class| class.name)
+        .collect::<Vec<_>>();
+    if names.is_empty() {
+        return diagnostic;
+    }
+    diagnostic
+        .with_label(format!(
+            "unknown block, expected one of: {}",
+            names.join(", ")
+        ))
+        .with_help("Use a supported block type.")
 }
 
 pub(crate) fn forbidden_child(parent: &str, kind: &Spanned<String>) -> Diagnostic {
@@ -68,7 +95,7 @@ pub(crate) fn forbidden_child(parent: &str, kind: &Spanned<String>) -> Diagnosti
     )
     .with_label("nested block")
     .with_help(if parent == BOX.name {
-        "Move the inner block outside the box."
+        box_help::NESTED
     } else {
         "Move the inner block to a permitted parent."
     })
@@ -82,7 +109,7 @@ pub(crate) fn unknown_property(class: &str, name: &Spanned<String>) -> Diagnosti
     )
     .with_label("unknown property")
     .with_help(if class == BOX.name {
-        "Use 'size' or 'position' for a box."
+        box_help::PROPERTY
     } else {
         "Use a property declared by this class or its ancestors."
     })
@@ -96,7 +123,7 @@ pub(crate) fn missing_property(class: &str, name: &str, span: Span) -> Diagnosti
     )
     .with_label(format!("missing {name}"))
     .with_help(if class == BOX.name && name == SIZE.name {
-        "Add a size such as size: [1, 1, 1] inside this box."
+        box_help::MISSING_SIZE
     } else {
         "Add the required property to this block."
     })

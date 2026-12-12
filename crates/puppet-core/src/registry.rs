@@ -145,6 +145,12 @@ impl ClassRegistry {
         &self.classes
     }
 
+    pub fn concrete_classes(&self) -> impl Iterator<Item = &ResolvedClass> {
+        self.classes
+            .iter()
+            .filter(|class| class.kind == ClassKind::Concrete)
+    }
+
     pub fn get(&self, name: &str) -> Option<&ResolvedClass> {
         Some(&self.classes[self.names.get(name)?.0])
     }

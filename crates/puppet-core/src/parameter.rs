@@ -1,5 +1,9 @@
 //! Parameter declarations, typed values and conversion from source literals.
-use puppet_parser::{Diagnostic, DiagnosticCode, ast::Value, span::Spanned};
+use puppet_parser::{
+    Diagnostic, DiagnosticCode,
+    ast::Value,
+    span::{Span, Spanned},
+};
 
 #[derive(Clone, Copy)]
 pub(crate) struct Parameter {
@@ -29,15 +33,19 @@ pub(crate) enum ParameterValue {
     Vec3([f32; 3]),
 }
 
-pub(crate) enum Argument {
-    Explicit(Spanned<ParameterValue>),
+#[derive(Debug, PartialEq)]
+pub(crate) enum Argument<'doc> {
+    Explicit {
+        value: ParameterValue,
+        span: &'doc Span,
+    },
     Default(ParameterValue),
 }
 
-impl Argument {
+impl Argument<'_> {
     pub fn vec3(&self) -> [f32; 3] {
         let ParameterValue::Vec3(vector) = match self {
-            Self::Explicit(value) => value.inner,
+            Self::Explicit { value, .. } => *value,
             Self::Default(value) => *value,
         };
         vector
@@ -63,7 +71,11 @@ impl Parameter {
         }
     }
 
-    pub fn parse(&self, value: &Spanned<Value>, errors: &mut Vec<Diagnostic>) -> Option<Argument> {
+    pub fn parse<'doc>(
+        &self,
+        value: &'doc Spanned<Value>,
+        errors: &mut Vec<Diagnostic>,
+    ) -> Option<Argument<'doc>> {
         let elements = match &value.inner {
             Value::Array(elements) if elements.len() == 3 => elements,
             other => {
@@ -109,10 +121,10 @@ impl Parameter {
                 errors.push(error);
             }
         }
-        (errors.len() == before).then_some(Argument::Explicit(Spanned {
-            inner: ParameterValue::Vec3(result),
-            span: value.span,
-        }))
+        (errors.len() == before).then_some(Argument::Explicit {
+            value: ParameterValue::Vec3(result),
+            span: &value.span,
+        })
     }
 }
 

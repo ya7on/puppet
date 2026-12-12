@@ -6,13 +6,14 @@
    source as UTF-8. Explicit arguments override environment variables.
 2. [puppet-parser](puppet-parser/README.md) tokenizes the text, attaches byte ranges,
    and builds an ordered AST of blocks, properties and values.
-3. [puppet-core](puppet-core/README.md) rejects empty documents. On the first
-   nonempty document it resolves built-in inheritance and checks the property
-   slots needed for lowering. All later compilations reuse those bindings.
-   For each document it collects top-level names, resolves classes, and checks
-   properties and child permissions in source order. It reports missing required
-   properties and applies defaults to omitted optional properties. Only a valid
-   object tree proceeds to lowering. Each root box becomes a scene node.
+3. [puppet-core](puppet-core/README.md) resolves built-in inheritance on first
+   use and checks that each concrete class has a conversion that handles all
+   its properties. Later compilations reuse the registry and conversions.
+   Validation rejects empty documents, collects top-level names, and checks
+   each block's class, properties and child permissions in source order. It
+   reports missing required properties and applies defaults to omitted optional
+   properties. Only a valid object tree proceeds to lowering. Each root box
+   becomes a scene node.
    The mesh stage converts primitives to local-space triangles while preserving
    names and translations.
 4. The CLI creates missing output directories, then rejects an output path

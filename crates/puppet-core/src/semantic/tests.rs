@@ -104,12 +104,12 @@ fn inherited_defaults_yield_to_explicit_values_with_source_spans() {
         tree.properties(a)[offset],
         Argument::Default(ParameterValue::Vec3([1., 2., 3.]))
     ));
-    let Argument::Explicit(value) = &tree.properties(b)[offset] else {
+    let Argument::Explicit { value, span } = &tree.properties(b)[offset] else {
         panic!("expected explicit offset");
     };
-    assert_eq!(value.inner, ParameterValue::Vec3([-4., 5., 0.]));
-    assert_eq!(value.span.context, SourceId(42));
-    assert_eq!(&source[value.span.into_range()], "[-4,5,0]");
+    assert_eq!(*value, ParameterValue::Vec3([-4., 5., 0.]));
+    assert_eq!(span.context, SourceId(42));
+    assert_eq!(&source[span.into_range()], "[-4,5,0]");
 }
 
 #[test]
@@ -149,12 +149,38 @@ fn inherited_child_permissions_keep_identity_order_and_parent_properties() {
 
 #[test]
 fn validates_permitted_children_and_skips_forbidden_bodies() {
-    let errors = errors("container { extent:[2,2,2] leaf { bad: 1 } item {} container {} }");
-    let codes: Vec<_> = errors.iter().map(|error| error.code).collect();
-    assert_eq!(
-        codes,
-        [InvalidStructure, InvalidStructure, InvalidStructure]
-    );
+    let source =
+        "container { extent:[2,2,2] leaf { bad: 1 } item { ignored:0 } container { ignored:0 } }";
+    let diagnostics = errors(source);
+    let expected = [
+        (
+            "bad",
+            "unknown property",
+            "Unknown property 'bad' for 'leaf'",
+        ),
+        (
+            "item",
+            "nested block",
+            "'container' cannot contain a 'item' block",
+        ),
+        (
+            "container",
+            "nested block",
+            "'container' cannot contain a 'container' block",
+        ),
+    ];
+    assert_eq!(diagnostics.len(), expected.len());
+    for (error, (token, label, message)) in diagnostics.iter().zip(expected) {
+        assert_eq!(error.code, InvalidStructure, "{token}");
+        assert_eq!(error.label, label, "{token}");
+        assert_eq!(error.message, message, "{token}");
+        let start = source.rfind(token).unwrap();
+        assert_eq!(
+            error.span.into_range(),
+            start..start + token.len(),
+            "{token}"
+        );
+    }
 }
 
 #[test]
@@ -218,4 +244,35 @@ fn structural_help_for_other_classes_does_not_suggest_box_properties() {
         let help = diagnostic.help.unwrap();
         assert!(!help.contains("box") && !help.contains("size"), "{help}");
     }
+}
+
+#[test]
+fn document_and_name_help_use_the_registered_concrete_classes() {
+    let empty = errors("");
+    assert_eq!(empty[0].message, "Expected at least one block");
+    assert_eq!(
+        empty[0].help,
+        Some("Add a top-level block of a supported type.")
+    );
+    let diagnostics = errors("leaf a {} leaf a {} typo {}");
+    assert_eq!(diagnostics.len(), 2);
+    assert_eq!(
+        diagnostics[0].help,
+        Some("Rename this block or omit its name.")
+    );
+    assert_eq!(
+        diagnostics[1].label,
+        "unknown block, expected one of: container, leaf"
+    );
+    assert_eq!(diagnostics[1].help, Some("Use a supported block type."));
+}
+
+#[test]
+fn abstract_only_registry_offers_no_block_suggestions() {
+    let registry = ClassRegistry::new(&[ITEM]).unwrap();
+    let doc = parse("item {}").unwrap();
+    let diagnostics = validate(&doc, &registry).err().expect("abstract block");
+    assert_eq!(diagnostics.len(), 1);
+    assert_eq!(diagnostics[0].label, "unknown block");
+    assert_eq!(diagnostics[0].help, None);
 }

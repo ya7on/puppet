@@ -17,20 +17,17 @@ use lowering::Lowering;
 pub use mesh::Mesh;
 use registry::ClassRegistry;
 
-static BUILTINS: LazyLock<(ClassRegistry, Lowering)> = LazyLock::new(|| {
+static BUILTINS: LazyLock<Lowering> = LazyLock::new(|| {
     let registry = ClassRegistry::new(classes::BUILTINS).expect("invalid built-in classes");
-    let lowering = Lowering::bind(&registry).expect("incompatible built-in classes");
-    (registry, lowering)
+    Lowering::bind(registry).expect("incompatible built-in classes")
 });
 
 /// Validate the complete object tree before constructing any scene nodes.
 pub fn analyze(document: &Document) -> Result<Scene, Vec<Diagnostic>> {
-    if document.blocks.is_empty() {
-        return Err(vec![diagnostics::empty_document(document.source)]);
-    }
-    let (registry, lowering) = &*BUILTINS;
-    let tree = semantic::validate(document, registry)?;
-    Ok(lowering.lower(&tree))
+    let tree = semantic::validate(document, BUILTINS.registry())?;
+    Ok(BUILTINS
+        .lower(&tree)
+        .expect("tree validated with the built-in registry"))
 }
 
 #[derive(Debug, PartialEq)]

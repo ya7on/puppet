@@ -15,7 +15,7 @@ fn rejects_unmapped_objects_before_lowering() {
     }])
     .unwrap();
     assert_eq!(
-        Lowering::bind(&registry).err(),
+        Lowering::bind(registry).err(),
         Some(BindingError::UnsupportedClass("container"))
     );
 }
@@ -64,7 +64,7 @@ fn rejects_incompatible_box_declarations_at_binding_time() {
         }])
         .unwrap();
         assert_eq!(
-            Lowering::bind(&registry).err(),
+            Lowering::bind(registry).err(),
             Some(BindingError::IncompatibleBox("box")),
             "{reason}"
         );
@@ -77,7 +77,7 @@ fn rejects_incompatible_box_declarations_at_binding_time() {
     }])
     .unwrap();
     assert_eq!(
-        Lowering::bind(&registry).err(),
+        Lowering::bind(registry).err(),
         Some(BindingError::IncompatibleBox("box")),
         "unsupported children"
     );
@@ -106,16 +106,21 @@ fn distinct_class_ids_can_share_box_lowering_with_reordered_properties() {
         },
     ])
     .unwrap();
-    let lowering = Lowering::bind(&registry).unwrap();
+    let lowering = Lowering::bind_with(registry, |class| match class.name {
+        "derived" => Plan::bind_box(class),
+        _ => Plan::bind(class),
+    })
+    .unwrap();
+    let registry = lowering.registry();
     let doc = puppet_parser::parse("derived a {position:[-2,0,1] size:[1,2,3]} box {size:[3,2,1]}")
         .unwrap();
-    let tree = crate::semantic::validate(&doc, &registry).unwrap();
+    let tree = crate::semantic::validate(&doc, registry).unwrap();
     let a = tree[tree.roots[0]].class_id;
     let b = tree[tree.roots[1]].class_id;
     assert_ne!(a, b);
     assert_eq!(registry.classes()[a.0].name, "derived");
     assert_eq!(registry.classes()[b.0].name, "box");
-    let scene = lowering.lower(&tree);
+    let scene = lowering.lower(&tree).unwrap();
     assert_eq!(scene.nodes()[0].position, [-2., 0., 1.]);
     assert_eq!(
         scene.nodes()[0].geometry,
@@ -125,5 +130,76 @@ fn distinct_class_ids_can_share_box_lowering_with_reordered_properties() {
     assert_eq!(
         scene.nodes()[1].geometry,
         Primitive::Box { size: [3., 2., 1.] }
+    );
+}
+
+#[test]
+fn descendants_must_choose_a_conversion_and_account_for_all_properties() {
+    const DERIVED: Class = Class {
+        name: "beveled",
+        parent: Some(BOX.name),
+        parameters: &[],
+        ..BOX
+    };
+    const ROOT: Class = Class {
+        parent: None,
+        parameters: &[POSITION, SIZE],
+        ..BOX
+    };
+    let registry = ClassRegistry::new(&[ROOT, DERIVED]).unwrap();
+    assert_eq!(
+        Lowering::bind(registry).err(),
+        Some(BindingError::UnsupportedClass("beveled"))
+    );
+
+    const REQUIRED: Parameter = Parameter {
+        name: "bevel",
+        ..SIZE
+    };
+    const OPTIONAL: Parameter = Parameter {
+        name: "bevel",
+        ..POSITION
+    };
+    for (case, parameters) in [("required", &[REQUIRED][..]), ("optional", &[OPTIONAL][..])] {
+        let registry = ClassRegistry::new(&[
+            ROOT,
+            Class {
+                parameters,
+                ..DERIVED
+            },
+        ])
+        .unwrap();
+        assert_eq!(
+            Lowering::bind_with(registry, Plan::bind_box).err(),
+            Some(BindingError::UnhandledProperty {
+                class: "beveled",
+                property: "bevel"
+            }),
+            "{case}"
+        );
+    }
+}
+
+#[test]
+fn rejects_a_tree_from_another_registry_before_reading_property_slots() {
+    fn bind(parameters: &'static [Parameter]) -> Lowering {
+        let registry = ClassRegistry::new(&[Class {
+            parent: None,
+            parameters,
+            ..BOX
+        }])
+        .unwrap();
+        Lowering::bind(registry).unwrap()
+    }
+    let a = bind(&[SIZE, POSITION]);
+    let b = bind(&[POSITION, SIZE]);
+    let doc = puppet_parser::parse("box { size:[1,2,3] position:[-4,0,5] }").unwrap();
+    let tree = crate::semantic::validate(&doc, a.registry()).unwrap();
+    assert_eq!(b.lower(&tree), Err(RegistryMismatch));
+    let scene = a.lower(&tree).unwrap();
+    assert_eq!(scene.nodes()[0].position, [-4., 0., 5.]);
+    assert_eq!(
+        scene.nodes()[0].geometry,
+        Primitive::Box { size: [1., 2., 3.] }
     );
 }

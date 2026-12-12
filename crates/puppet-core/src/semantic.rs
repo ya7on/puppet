@@ -16,15 +16,17 @@ use crate::{
 
 pub(crate) fn validate<'doc>(
     document: &'doc Document,
-    registry: &ClassRegistry,
+    registry: &'doc ClassRegistry,
 ) -> Result<ObjectTree<'doc>, Vec<Diagnostic>> {
+    if document.blocks.is_empty() {
+        return Err(vec![diagnostics::empty_document(document.source, registry)]);
+    }
     let mut validator = Validator {
-        registry,
-        tree: ObjectTree::new(document.blocks.len()),
+        tree: ObjectTree::new(registry, document.blocks.len()),
         slots: Vec::new(),
         errors: Vec::new(),
     };
-    collect_names(document, &mut validator.errors);
+    collect_names(document, registry, &mut validator.errors);
     for block in &document.blocks {
         if let Some(id) = validator.block(block, None) {
             validator.tree.roots.push(id);
@@ -37,21 +39,21 @@ pub(crate) fn validate<'doc>(
     }
 }
 
-fn collect_names(document: &Document, errors: &mut Vec<Diagnostic>) {
+fn collect_names(document: &Document, registry: &ClassRegistry, errors: &mut Vec<Diagnostic>) {
     let mut names = HashMap::new();
     for name in document
         .blocks
         .iter()
         .filter_map(|block| block.name.as_ref())
     {
-        check_unique(&mut names, name, Declaration::Name, errors);
+        check_unique(&mut names, name, Declaration::Name(registry), errors);
     }
 }
 
 fn check_unique<'a>(
     seen: &mut HashMap<&'a str, Span>,
     name: &'a Spanned<String>,
-    kind: Declaration,
+    kind: Declaration<'_>,
     errors: &mut Vec<Diagnostic>,
 ) -> bool {
     match seen.entry(name.inner.as_str()) {
@@ -82,28 +84,27 @@ fn resolve_class<'a>(
         return None;
     }
     if resolved.is_none() {
-        errors.push(diagnostics::unknown_block(&block.kind));
+        errors.push(diagnostics::unknown_block(&block.kind, registry));
     }
     resolved
 }
 
 #[derive(Default)]
-struct Slot {
+struct Slot<'doc> {
     first: Option<Span>,
-    value: Option<Argument>,
+    value: Option<Argument<'doc>>,
 }
 
-struct Validator<'registry, 'doc> {
-    registry: &'registry ClassRegistry,
+struct Validator<'doc> {
     tree: ObjectTree<'doc>,
     // Reuse storage across siblings. Each active block has its own range.
-    slots: Vec<Slot>,
+    slots: Vec<Slot<'doc>>,
     errors: Vec<Diagnostic>,
 }
 
-impl<'doc> Validator<'_, 'doc> {
+impl<'doc> Validator<'doc> {
     fn block(&mut self, block: &'doc Block, parent: Option<&ResolvedClass>) -> Option<InstanceId> {
-        let class = resolve_class(block, self.registry, parent, &mut self.errors)?;
+        let class = resolve_class(block, self.tree.registry(), parent, &mut self.errors)?;
         let before = self.errors.len();
         let start = self.slots.len();
         self.slots

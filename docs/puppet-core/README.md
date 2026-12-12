@@ -25,6 +25,8 @@ Half of each dimension must remain positive.
 
 [Source diagnostics](../../crates/puppet-core/src/diagnostics.rs) keep the
 wording and help for built-in classes separate from the validation algorithm.
+Suggestions for unknown blocks include only concrete classes. Empty documents
+and duplicate names get box-specific help when `box` is the sole concrete class.
 
 - `P002` marks a duplicate name or property and references its first declaration.
 - `P003` covers unknown blocks, nested blocks and unknown properties.
@@ -45,17 +47,19 @@ Duplicate classes, unknown parents or children, cycles, repeated or shadowed
 parameters and invalid defaults produce a `RegistryError`. These are programming
 errors in the built-ins and fail registry initialization independently of
 source diagnostics. During the same initialization, [lowering](../../crates/puppet-core/src/lowering.rs)
-binds each concrete class to a conversion plan. It rejects unsupported classes
-and incompatible box declarations with a `BindingError`. The box plan requires
+binds each concrete class explicitly to a conversion plan. A subclass must
+select a conversion even if its parent already has one. The box plan requires
 a vector position, a required positive size vector and no permitted children.
-It records the two property slots once.
+It records both property slots and rejects any additional property, including
+inherited and optional ones. An unsupported class or an incompatible layout
+produces a `BindingError` during initialization.
 
 ## Object tree and lowering
 
 [Parameter declarations](../../crates/puppet-core/src/parameter.rs) pair a type
 with either a required marker or a typed default. Both `Vec3` and
-`PositiveVec3` produce a three-component value. Explicit arguments keep their
-source spans. Defaults have no source location. An invalid explicit value
+`PositiveVec3` produce a three-component value. Explicit arguments borrow their
+source spans from the AST. Defaults have no source location. An invalid explicit value
 counts as present, so it never triggers a missing-property diagnostic.
 
 The [validator](../../crates/puppet-core/src/semantic.rs) checks each block
@@ -69,7 +73,9 @@ high-level intermediate representation (HIR). Each instance has a tree-local
 `InstanceId`, its original `ClassId`, an optional name borrowed from the AST,
 and an ordered list of child IDs. Root IDs preserve source order. Each
 instance's arguments occupy a contiguous range in the tree's value array.
-The compiler keeps IDs internal to the registry or tree that assigned them.
+The tree borrows the registry used for validation. Lowering returns
+`RegistryMismatch` if the tree came from another registry, before reading any
+class ID or property slot. This is an internal error independent of source diagnostics.
 
 Lowering reads the plan for each root's class. Only the box plan reads
 `position` and `size` to construct a `Node<Primitive>`. Classes can share a

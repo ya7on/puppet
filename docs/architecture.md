@@ -16,8 +16,10 @@ permissions. The validator builds an `ObjectTree`, the high-level intermediate
 representation (HIR). Each object keeps its own identity and its declared
 class. The registry and HIR have no dependency on geometry.
 
-Lowering uses the class of each object to build a `Scene<Primitive>` in source
-order. The scene combines placement with geometry. The registry, HIR and
+Lowering owns the registry and binds a conversion explicitly for each concrete
+class. The HIR borrows that registry so lowering can check its identity before
+reading class IDs or property slots. The resulting `Scene<Primitive>` combines
+placement with geometry in source order. The registry, HIR and
 lowering stay private to `puppet-core` behind `analyze`.
 
 Only validated scenes can be converted to meshes. The exporter maps `Scene<Mesh>`

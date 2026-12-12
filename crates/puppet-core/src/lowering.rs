@@ -10,6 +10,10 @@ use crate::{
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum BindingError {
     UnsupportedClass(&'static str),
+    UnhandledProperty {
+        class: &'static str,
+        property: &'static str,
+    },
     IncompatibleBox(&'static str),
 }
 
@@ -18,47 +22,79 @@ enum Plan {
 }
 
 impl Plan {
-    fn bind(class: &ResolvedClass) -> Result<Option<Self>, BindingError> {
-        if class.kind == ClassKind::Abstract {
-            return Ok(None);
-        }
-        if class.is_a(BOX.name) {
-            let invalid = BindingError::IncompatibleBox(class.name);
-            let Some(position) = class.slot(POSITION.name) else {
-                return Err(invalid);
-            };
-            let Some(size) = class.slot(SIZE.name) else {
-                return Err(invalid);
-            };
-            let dimensions = &class.parameters[size];
-            if class.allows_children()
-                || !matches!(class.parameters[position].kind, ParameterType::Vec3)
-                || !matches!(dimensions.kind, ParameterType::PositiveVec3 { .. })
-                || !matches!(dimensions.requirement, Requirement::Required)
-            {
-                return Err(invalid);
-            }
-            return Ok(Some(Self::Box { position, size }));
+    fn bind(class: &ResolvedClass) -> Result<Self, BindingError> {
+        // Sharing a base class does not imply sharing its geometry.
+        if class.name == BOX.name {
+            return Self::bind_box(class);
         }
         Err(BindingError::UnsupportedClass(class.name))
     }
+
+    fn bind_box(class: &ResolvedClass) -> Result<Self, BindingError> {
+        let invalid = BindingError::IncompatibleBox(class.name);
+        let Some(position) = class.slot(POSITION.name) else {
+            return Err(invalid);
+        };
+        let Some(size) = class.slot(SIZE.name) else {
+            return Err(invalid);
+        };
+        let dimensions = &class.parameters[size];
+        if class.allows_children()
+            || !matches!(class.parameters[position].kind, ParameterType::Vec3)
+            || !matches!(dimensions.kind, ParameterType::PositiveVec3 { .. })
+            || !matches!(dimensions.requirement, Requirement::Required)
+        {
+            return Err(invalid);
+        }
+        for (index, parameter) in class.parameters.iter().enumerate() {
+            if index != position && index != size {
+                return Err(BindingError::UnhandledProperty {
+                    class: class.name,
+                    property: parameter.name,
+                });
+            }
+        }
+        Ok(Self::Box { position, size })
+    }
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct RegistryMismatch;
+
 pub(crate) struct Lowering {
+    registry: ClassRegistry,
     plans: Vec<Option<Plan>>,
 }
 
 impl Lowering {
-    pub fn bind(registry: &ClassRegistry) -> Result<Self, BindingError> {
-        let plans = registry
-            .classes()
-            .iter()
-            .map(Plan::bind)
-            .collect::<Result<_, _>>()?;
-        Ok(Self { plans })
+    pub fn bind(registry: ClassRegistry) -> Result<Self, BindingError> {
+        Self::bind_with(registry, Plan::bind)
     }
 
-    pub fn lower(&self, tree: &ObjectTree) -> Scene {
+    fn bind_with(
+        registry: ClassRegistry,
+        bind_plan: fn(&ResolvedClass) -> Result<Plan, BindingError>,
+    ) -> Result<Self, BindingError> {
+        let mut plans = Vec::with_capacity(registry.classes().len());
+        for class in registry.classes() {
+            let plan = match class.kind {
+                ClassKind::Abstract => None,
+                ClassKind::Concrete => Some(bind_plan(class)?),
+            };
+            plans.push(plan);
+        }
+        Ok(Self { registry, plans })
+    }
+
+    pub fn registry(&self) -> &ClassRegistry {
+        &self.registry
+    }
+
+    pub fn lower(&self, tree: &ObjectTree) -> Result<Scene, RegistryMismatch> {
+        // Class IDs and property slots are meaningful only in the original registry.
+        if !std::ptr::eq(tree.registry(), &self.registry) {
+            return Err(RegistryMismatch);
+        }
         let mut nodes = Vec::with_capacity(tree.roots.len());
         for &id in &tree.roots {
             let instance = &tree[id];
@@ -80,7 +116,7 @@ impl Lowering {
                 }
             }
         }
-        Scene { nodes }
+        Ok(Scene { nodes })
     }
 }
 
