@@ -15,14 +15,15 @@ The parser uses the following grammar.
 document = block*
 block    = identifier identifier? "{" item* "}"
 item     = block | identifier ":" value
-value    = number | identifier | "[" (value ("," value)* ","?)? "]"
+value    = number | identifier
+identifier = [A-Za-z_][A-Za-z0-9_]*
 number   = "-"? digit+ ("." digit+)?
 digit    = "0" … "9"
 ```
 
-The [AST](../../crates/puppet-parser/src/ast.rs) keeps blocks, properties and array
-elements in source order, including duplicates. Names, values and individual array
-elements carry half-open UTF-8 byte spans. Parsing accepts unknown block names,
+The [AST](../../crates/puppet-parser/src/ast.rs) keeps blocks and properties
+in source order, including duplicates. Names and values carry half-open
+UTF-8 byte spans. Parsing accepts identifiers as values, unknown block names,
 nested blocks and empty documents. The semantic stage decides which are valid.
 `Value::Integer(String)` and `Value::Float(String)` keep the original spelling,
 including the sign and all digits. A decimal point distinguishes `1.0` from
@@ -33,7 +34,8 @@ underscore or extra decimal point follows a number, as in `1height`, `10cm`,
 `1e3` or `1.2.3`. Exponents remain invalid. The lexer includes the sign and
 digits in the same diagnostic span for forms such as `1e+3` and `1.5E-10`.
 Whitespace, comments and delimiters can end numbers.
-Adjacent punctuation still works in compact forms such as `[1,-2,3]`.
+Braces and colons can touch adjacent tokens, as in `Box{x:-2}`.
+Brackets and commas are invalid characters.
 
 ## Diagnostics
 
@@ -47,7 +49,7 @@ the lowercase code as a fragment to `DiagnosticCode::CATALOG_URL`. Both renderer
 include this link in the help section even without a suggested fix.
 
 The parser uses `DiagnosticCode::InvalidSyntax` (`P001`) for lexical errors,
-unexpected tokens and combined block and array nesting beyond 32 levels.
+unexpected tokens and block nesting beyond 32 levels.
 Pass the original text to `write_errors` so Ariadne can index its lines once
 for the whole batch.
 Diagnostics appear in the order supplied. Use `write_error` for a single diagnostic.

@@ -57,7 +57,7 @@ pub(crate) fn lex(id: SourceId, source: &str) -> Result<Vec<(Token<'_>, Span)>, 
     let token = choice((
         text::ascii::ident().map(Token::Ident),
         number,
-        one_of("{}[]:,").map(Token::Punct),
+        one_of("{}:").map(Token::Punct),
     ));
 
     let comment = just("//")
@@ -101,7 +101,10 @@ pub(crate) fn lex(id: SourceId, source: &str) -> Result<Vec<(Token<'_>, Span)>, 
                             format!("Unrecognized character {found:?}"),
                         )
                         .with_label("unexpected character")
-                        .with_help("Remove this character or start a comment with //.");
+                        .with_help(match found {
+                            '[' | ']' | ',' => "Use one value per property. Separate properties with whitespace.",
+                            _ => "Remove this character or start a comment with //.",
+                        });
                     }
                     Diagnostic::new(DiagnosticCode::InvalidSyntax, span, error.to_string())
                         .with_label("incomplete token")

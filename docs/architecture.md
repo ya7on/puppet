@@ -17,7 +17,7 @@ built-in classes. Its immutable class registry resolves single inheritance for
 parameters and child permissions. It checks parameter types, constraints and
 defaults once. The [type system](../crates/puppet-core/src/types.rs) converts
 literals to typed values. [Constraints](../crates/puppet-core/src/constraints.rs)
-check positivity and inclusive bounds. Each concrete class's conversion plan
+check strict and inclusive numeric bounds. Each concrete class's conversion plan
 selects [geometry checks](../crates/puppet-core/src/geometry.rs) by resolved
 slot. These run on each valid argument before it enters the object tree.
 The validator builds an `ObjectTree`, the
@@ -26,6 +26,7 @@ identity, class and argument origins without constructing geometry.
 
 Lowering owns the registry and binds a conversion explicitly for each concrete
 class. Validation and lowering share the same plan and property slots.
+Lowering assembles the three scalar coordinates into a scene translation.
 The HIR borrows that registry so lowering can check its identity before
 reading class IDs or property slots. The resulting `Scene<Primitive>` combines
 placement with geometry in source order. The registry, HIR and

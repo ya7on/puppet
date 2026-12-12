@@ -22,7 +22,7 @@ const DERIVED: Class = Class {
 
 const REQUIRED: Parameter = Parameter {
     name: "offset",
-    kind: Type::Vec3,
+    kind: Type::Float,
     constraints: &[],
     requirement: Requirement::Required,
 };
@@ -35,7 +35,10 @@ fn builtins_have_reflexive_direct_and_transitive_ancestry() {
     let primitive = registry.get("Primitive").unwrap();
     let cuboid = registry.concrete("Box").unwrap();
     assert!(object.parameters.is_empty());
-    assert!(spatial.slot("position").is_some());
+    for axis in ["x", "y", "z"] {
+        assert!(spatial.slot(axis).is_some());
+        assert_eq!(cuboid.slot(axis), spatial.slot(axis));
+    }
     assert!(primitive.is_a("Spatial"));
     assert!(spatial.is_a("Object"));
     assert!(!object.is_a("Spatial"));
@@ -100,7 +103,7 @@ fn rejects_local_duplicates_and_inherited_redefinitions() {
         name: "Descendant",
         parent: Some("Derived"),
         parameters: &[Parameter {
-            requirement: Requirement::Default(Value::Vec3([1.; 3])),
+            requirement: Requirement::Default(Value::Float(1.)),
             ..REQUIRED
         }],
         ..BASE
@@ -113,31 +116,20 @@ fn rejects_local_duplicates_and_inherited_redefinitions() {
 
 #[test]
 fn defaults_must_be_finite_and_satisfy_declared_constraints() {
-    use Value::{Float, Int, Vec3};
+    use Value::{Float, Int};
 
     const fn defaulted(kind: Type, value: Value) -> Parameter {
         Parameter {
             kind,
             requirement: Requirement::Default(value),
             constraints: match kind {
-                Type::Float => &[Constraint::Positive],
-                Type::Int => &[Constraint::Minimum(Int(3)), Constraint::Maximum(Int(32))],
-                Type::Vec3 => &[],
+                Type::Float => &[Constraint::Gt(Float(0.))],
+                Type::Int => &[Constraint::Gte(Int(3)), Constraint::Lte(Int(32))],
             },
             ..REQUIRED
         }
     }
     const INVALID: &[(&str, &[Parameter])] = &[
-        ("NaN", &[defaulted(Type::Vec3, Vec3([f32::NAN, 1., 1.]))]),
-        (
-            "infinite",
-            &[defaulted(Type::Vec3, Vec3([1., 1., f32::INFINITY]))],
-        ),
-        ("number for vector", &[defaulted(Type::Vec3, Float(1.))]),
-        (
-            "vector for number",
-            &[defaulted(Type::Float, Vec3([1.; 3]))],
-        ),
         (
             "infinite float",
             &[defaulted(Type::Float, Float(f32::INFINITY))],
@@ -174,8 +166,8 @@ fn defaults_must_be_finite_and_satisfy_declared_constraints() {
 
 #[test]
 fn rejects_incompatible_or_unsatisfiable_constraints_without_defaults() {
-    use Constraint::{Maximum, Minimum, Positive};
-    use Value::{Float, Int, Vec3};
+    use Constraint::{Gt, Gte, Lt, Lte};
+    use Value::{Float, Int};
     const fn constrained(kind: Type, constraints: &'static [Constraint]) -> Parameter {
         Parameter {
             kind,
@@ -184,34 +176,56 @@ fn rejects_incompatible_or_unsatisfiable_constraints_without_defaults() {
         }
     }
     const INVALID: &[(&str, &[Parameter])] = &[
-        ("positive vector", &[constrained(Type::Vec3, &[Positive])]),
         (
-            "vector minimum",
-            &[constrained(Type::Vec3, &[Minimum(Vec3([0.; 3]))])],
+            "no integer between adjacent bounds",
+            &[constrained(Type::Int, &[Gt(Int(3)), Lt(Int(4))])],
+        ),
+        (
+            "below minimum integer",
+            &[constrained(Type::Int, &[Lt(Int(i64::MIN))])],
+        ),
+        (
+            "above maximum integer",
+            &[constrained(Type::Int, &[Gt(Int(i64::MAX))])],
+        ),
+        (
+            "below minimum float",
+            &[constrained(Type::Float, &[Lt(Float(f32::MIN))])],
+        ),
+        (
+            "above maximum float",
+            &[constrained(Type::Float, &[Gt(Float(f32::MAX))])],
+        ),
+        (
+            "no float between adjacent bounds",
+            &[constrained(
+                Type::Float,
+                &[Gt(Float(0.)), Lt(Float(f32::from_bits(1)))],
+            )],
         ),
         (
             "Float minimum for Int",
-            &[constrained(Type::Int, &[Minimum(Float(1.))])],
+            &[constrained(Type::Int, &[Gte(Float(1.))])],
         ),
         (
             "Int maximum for Float",
-            &[constrained(Type::Float, &[Maximum(Int(1))])],
+            &[constrained(Type::Float, &[Lte(Int(1))])],
         ),
         (
             "NaN minimum",
-            &[constrained(Type::Float, &[Minimum(Float(f32::NAN))])],
+            &[constrained(Type::Float, &[Gte(Float(f32::NAN))])],
         ),
         (
             "infinite maximum",
-            &[constrained(Type::Float, &[Maximum(Float(f32::INFINITY))])],
+            &[constrained(Type::Float, &[Lte(Float(f32::INFINITY))])],
         ),
         (
             "positive with zero maximum",
-            &[constrained(Type::Float, &[Maximum(Float(0.)), Positive])],
+            &[constrained(Type::Float, &[Lte(Float(0.)), Gt(Float(0.))])],
         ),
         (
             "minimum exceeds maximum",
-            &[constrained(Type::Int, &[Minimum(Int(4)), Maximum(Int(3))])],
+            &[constrained(Type::Int, &[Gte(Int(4)), Lte(Int(3))])],
         ),
     ];
     for &(case, parameters) in INVALID {
@@ -222,7 +236,7 @@ fn rejects_incompatible_or_unsatisfiable_constraints_without_defaults() {
         );
     }
     const SINGLETON: Class = Class {
-        parameters: &[constrained(Type::Int, &[Maximum(Int(4)), Minimum(Int(4))])],
+        parameters: &[constrained(Type::Int, &[Lte(Int(4)), Gte(Int(4))])],
         ..BASE
     };
     assert!(ClassRegistry::new(&[SINGLETON]).is_ok());

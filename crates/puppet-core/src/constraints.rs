@@ -4,76 +4,80 @@ use puppet_parser::{Diagnostic, DiagnosticCode, span::Span};
 use crate::types::{Type, Value};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "built-ins currently use only Gt")
+)]
 pub(crate) enum Constraint {
-    Positive,
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "only synthetic classes declare bounds so far")
-    )]
-    Minimum(Value),
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "only synthetic classes declare bounds so far")
-    )]
-    Maximum(Value),
+    Gt(Value),
+    Gte(Value),
+    Lt(Value),
+    Lte(Value),
 }
 
 impl Constraint {
-    fn compatible(self, kind: Type) -> bool {
+    fn bound(self) -> Value {
         match self {
-            Self::Positive => matches!(kind, Type::Float | Type::Int),
-            Self::Minimum(bound) | Self::Maximum(bound) => {
-                matches!(kind, Type::Float | Type::Int) && bound.valid_for(kind)
-            }
+            Self::Gt(n) | Self::Gte(n) | Self::Lt(n) | Self::Lte(n) => n,
         }
     }
 
     pub fn accepts(self, value: Value) -> bool {
-        match (self, value) {
-            (Self::Positive, Value::Float(n)) => n > 0.,
-            (Self::Positive, Value::Int(n)) => n > 0,
-            (Self::Minimum(Value::Float(min)), Value::Float(n)) => n >= min,
-            (Self::Minimum(Value::Int(min)), Value::Int(n)) => n >= min,
-            (Self::Maximum(Value::Float(max)), Value::Float(n)) => n <= max,
-            (Self::Maximum(Value::Int(max)), Value::Int(n)) => n <= max,
+        let order = match (value, self.bound()) {
+            (Value::Float(n), Value::Float(limit)) => n.partial_cmp(&limit).expect("finite values"),
+            (Value::Int(n), Value::Int(limit)) => n.cmp(&limit),
             _ => unreachable!("registry checked constraint types"),
+        };
+        match self {
+            Self::Gt(_) => order.is_gt(),
+            Self::Gte(_) => order.is_ge(),
+            Self::Lt(_) => order.is_lt(),
+            Self::Lte(_) => order.is_le(),
         }
     }
 
     pub fn diagnostic(self, name: &str, span: Span) -> Diagnostic {
         let invalid = |message| Diagnostic::new(DiagnosticCode::InvalidValue, span, message);
-        match self {
-            Self::Positive => invalid(format!("'{name}' must be positive"))
-                .with_label("expected a positive number")
-                .with_help("Use a value greater than zero."),
-            Self::Minimum(bound) | Self::Maximum(bound) => {
-                let relation = if matches!(self, Self::Minimum(_)) {
-                    "at least"
-                } else {
-                    "at most"
-                };
-                let limit = match bound {
-                    Value::Float(n) => n.to_string(),
-                    Value::Int(n) => n.to_string(),
-                    Value::Vec3(_) => unreachable!("bounds are numeric"),
-                };
-                invalid(format!("'{name}' must be {relation} {limit}"))
-                    .with_label(format!("expected {relation} {limit}"))
-                    .with_help("Choose a value within the inclusive bounds.")
+        let relation = match self {
+            Self::Gt(Value::Float(0.) | Value::Int(0)) => {
+                return invalid(format!("'{name}' must be positive"))
+                    .with_label("expected a positive number")
+                    .with_help("Use a value greater than zero.");
             }
-        }
+            Self::Gt(_) => "greater than",
+            Self::Gte(_) => "at least",
+            Self::Lt(_) => "less than",
+            Self::Lte(_) => "at most",
+        };
+        let limit = match self.bound() {
+            Value::Float(n) => n.to_string(),
+            Value::Int(n) => n.to_string(),
+        };
+        invalid(format!("'{name}' must be {relation} {limit}"))
+            .with_label(format!("expected {relation} {limit}"))
+            .with_help("Choose a value within the allowed range.")
     }
 }
 
-pub(crate) fn compatible(kind: Type, rules: &[Constraint]) -> bool {
-    if !rules.iter().all(|rule| rule.compatible(kind)) {
-        return false;
+/// The greatest representable value allowed by the upper bounds must pass
+/// every lower bound. Otherwise the range is empty, even without a default.
+pub(crate) fn maximum(kind: Type, rules: &[Constraint]) -> Option<Value> {
+    let mut max = match kind {
+        Type::Float => Value::Float(f32::MAX),
+        Type::Int => Value::Int(i64::MAX),
+    };
+    for &rule in rules {
+        if !rule.bound().valid_for(kind) {
+            return None;
+        }
+        if !rule.accepts(max) {
+            max = match rule {
+                Constraint::Lte(n) => n,
+                Constraint::Lt(Value::Int(n)) => Value::Int(n.checked_sub(1)?),
+                Constraint::Lt(Value::Float(n)) => Value::Float(n.next_down()),
+                Constraint::Gt(_) | Constraint::Gte(_) => return None,
+            };
+        }
     }
-    // Every upper bound must satisfy every lower bound, even without a default.
-    rules.iter().all(|rule| match *rule {
-        Constraint::Maximum(max) => rules
-            .iter()
-            .all(|lower| matches!(lower, Constraint::Maximum(_)) || lower.accepts(max)),
-        _ => true,
-    })
+    (max.valid_for(kind) && rules.iter().all(|rule| rule.accepts(max))).then_some(max)
 }

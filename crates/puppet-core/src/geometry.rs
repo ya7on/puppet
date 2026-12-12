@@ -1,12 +1,15 @@
 //! Geometry-specific checks on typed, constrained arguments before HIR insertion.
 use puppet_parser::{Diagnostic, DiagnosticCode, span::Span};
 
-use crate::{constraints::Constraint, types::Value};
+use crate::{
+    constraints::{self, Constraint},
+    types::{Type, Value},
+};
 
 /// Resolved property slots shared by class validation and lowering.
 pub(crate) enum Plan {
     Box {
-        position: usize,
+        coordinates: [usize; 3],
         dimensions: [usize; 3],
     },
 }
@@ -35,12 +38,11 @@ pub(crate) fn box_half_extent(length: f32) -> f32 {
     length * 0.5
 }
 
-/// Reject a bound that leaves no representable positive half-extent.
+/// A dimension must exclude zero and allow at least one usable half-extent.
 pub(crate) fn allows_box_extent(rules: &[Constraint]) -> bool {
-    rules.iter().all(|rule| match rule {
-        Constraint::Maximum(Value::Float(max)) => box_half_extent(*max) > 0.,
-        _ => true,
-    })
+    rules.iter().any(|rule| !rule.accepts(Value::Float(0.)))
+        && constraints::maximum(Type::Float, rules)
+            .is_some_and(|max| box_half_extent(max.float()) > 0.)
 }
 
 fn validate_box_dimension(name: &str, length: f32, span: Span) -> Option<Diagnostic> {

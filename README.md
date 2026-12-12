@@ -9,7 +9,8 @@ Puppet builds a 3D model from a `.puppet` text file and saves it as a binary glT
 file (`.glb`).
 
 Read [The Puppet Book](https://ya7on.github.io/puppet/) for a step-by-step
-modeling tutorial, the [built-in class hierarchy](https://ya7on.github.io/puppet/object.html)
+modeling tutorial, [syntax](https://ya7on.github.io/puppet/syntax.html),
+[types](https://ya7on.github.io/puppet/types.html), [built-in classes](https://ya7on.github.io/puppet/object.html)
 and help with error messages.
 
 ## Build a model
@@ -38,14 +39,14 @@ Box base {
     width: 4
     height: 0.5
     depth: 3
-    position: [0, 0.25, 0]
+    y: 0.25
 }
 
 Box tower {
     width: 1
     height: 2
     depth: 1
-    position: [0, 1.5, 0]
+    y: 1.5
 }
 ```
 
@@ -67,7 +68,12 @@ values must stay nonzero, and each dimension must remain positive when halved.
 | `width` | Positive length along X | Required |
 | `height` | Positive length along Y | Required |
 | `depth` | Positive length along Z | Required |
-| `position` | Center of the box as `[x, y, z]` | `[0, 0, 0]` |
+| `x` | Center along X | `0` |
+| `y` | Center along Y | `0` |
+| `z` | Center along Z | `0` |
+
+Set only the coordinates you need. The base above is 0.5 m tall, so
+`y: 0.25` puts its bottom at ground level. Both `x` and `z` default to zero.
 
 ## Paths
 

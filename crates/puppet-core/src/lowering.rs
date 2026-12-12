@@ -3,8 +3,7 @@ use puppet_parser::{Diagnostic, Document};
 
 use crate::{
     Node, Primitive, Scene,
-    classes::{BOX, DEPTH, HEIGHT, POSITION, WIDTH},
-    constraints::Constraint,
+    classes::{BOX, DEPTH, HEIGHT, WIDTH, X, Y, Z},
     geometry::{self, Plan},
     hir::ObjectTree,
     parameter::Requirement,
@@ -34,23 +33,29 @@ impl Plan {
 
     fn bind_box(class: &ResolvedClass) -> Result<Self, BindingError> {
         let invalid = BindingError::IncompatibleBox(class.name);
-        let position = class.slot(POSITION.name).ok_or(invalid)?;
-        if class.allows_children()
-            || class.parameters[position].kind != Type::Vec3
-            || matches!(
-                class.parameters[position].requirement,
-                Requirement::Optional
-            )
-        {
+        if class.allows_children() {
             return Err(invalid);
         }
-        let dimension = |name| {
+        let float_slot = |name| {
             let index = class.slot(name).ok_or(invalid)?;
             let parameter = &class.parameters[index];
             if parameter.kind != Type::Float
-                || !parameter.constraints.contains(&Constraint::Positive)
+                || matches!(parameter.requirement, Requirement::Optional)
+            {
+                return Err(invalid);
+            }
+            Ok(index)
+        };
+        let coordinates = [
+            float_slot(X.name)?,
+            float_slot(Y.name)?,
+            float_slot(Z.name)?,
+        ];
+        let dimension = |name| {
+            let index = float_slot(name)?;
+            let parameter = &class.parameters[index];
+            if !matches!(parameter.requirement, Requirement::Required)
                 || !geometry::allows_box_extent(parameter.constraints)
-                || !matches!(parameter.requirement, Requirement::Required)
             {
                 return Err(invalid);
             }
@@ -62,7 +67,7 @@ impl Plan {
             dimension(DEPTH.name)?,
         ];
         for (index, parameter) in class.parameters.iter().enumerate() {
-            if index != position && !dimensions.contains(&index) {
+            if !coordinates.contains(&index) && !dimensions.contains(&index) {
                 return Err(BindingError::UnhandledProperty {
                     class: class.name,
                     property: parameter.name,
@@ -70,7 +75,7 @@ impl Plan {
             }
         }
         Ok(Self::Box {
-            position,
+            coordinates,
             dimensions,
         })
     }
@@ -138,13 +143,13 @@ impl Lowering {
             // Validation admits only concrete classes from the bound registry.
             match self.plan(instance.class_id) {
                 Plan::Box {
-                    position,
+                    coordinates,
                     dimensions,
                 } => {
                     debug_assert!(instance.children.is_empty());
                     nodes.push(Node {
                         name: instance.name.map(str::to_owned),
-                        position: value(*position).vec3(),
+                        position: coordinates.map(|index| value(index).float()),
                         geometry: Primitive::Box {
                             size: dimensions.map(|index| value(index).float()),
                         },

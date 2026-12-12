@@ -19,110 +19,82 @@ fn rejects_unmapped_objects_before_lowering() {
 
 #[test]
 fn rejects_incompatible_box_declarations_at_binding_time() {
+    const fn with_width(width: Parameter) -> [Parameter; 6] {
+        [X, Y, Z, width, HEIGHT, DEPTH]
+    }
+    const fn with_x(x: Parameter) -> [Parameter; 6] {
+        [x, Y, Z, WIDTH, HEIGHT, DEPTH]
+    }
     const INVALID: &[(&str, &[Parameter])] = &[
-        ("missing position", &[WIDTH, HEIGHT, DEPTH]),
-        ("missing width", &[POSITION, HEIGHT, DEPTH]),
-        ("missing height", &[POSITION, WIDTH, DEPTH]),
-        ("missing depth", &[POSITION, WIDTH, HEIGHT]),
+        ("missing x", &[Y, Z, WIDTH, HEIGHT, DEPTH]),
+        ("missing y", &[X, Z, WIDTH, HEIGHT, DEPTH]),
+        ("missing z", &[X, Y, WIDTH, HEIGHT, DEPTH]),
+        ("missing width", &[X, Y, Z, HEIGHT, DEPTH]),
+        ("missing height", &[X, Y, Z, WIDTH, DEPTH]),
+        ("missing depth", &[X, Y, Z, WIDTH, HEIGHT]),
         (
-            "optional height",
-            &[
-                POSITION,
-                WIDTH,
-                Parameter {
-                    requirement: Requirement::Optional,
-                    ..HEIGHT
-                },
-                DEPTH,
-            ],
+            "optional width",
+            &with_width(Parameter {
+                requirement: Requirement::Optional,
+                ..WIDTH
+            }),
         ),
         (
-            "optional position",
-            &[
-                Parameter {
-                    requirement: Requirement::Optional,
-                    ..POSITION
-                },
-                WIDTH,
-                HEIGHT,
-                DEPTH,
-            ],
+            "optional x",
+            &with_x(Parameter {
+                requirement: Requirement::Optional,
+                ..X
+            }),
         ),
         (
-            "maximum leaves no usable half-extent",
-            &[
-                POSITION,
-                Parameter {
-                    constraints: &[
-                        Constraint::Positive,
-                        Constraint::Maximum(Value::Float(f32::from_bits(1))),
-                    ],
-                    ..WIDTH
-                },
-                HEIGHT,
-                DEPTH,
-            ],
+            "integer x",
+            &with_x(Parameter {
+                kind: Type::Int,
+                requirement: Requirement::Required,
+                ..X
+            }),
         ),
         (
-            "missing positivity",
-            &[
-                POSITION,
-                WIDTH,
-                HEIGHT,
-                Parameter {
-                    constraints: &[],
-                    ..DEPTH
-                },
-            ],
+            "inclusive maximum leaves no usable half-extent",
+            &with_width(Parameter {
+                constraints: &[
+                    Constraint::Gt(Value::Float(0.)),
+                    Constraint::Lte(Value::Float(f32::from_bits(1))),
+                ],
+                ..WIDTH
+            }),
+        ),
+        (
+            "exclusive maximum leaves no usable half-extent",
+            &with_width(Parameter {
+                constraints: &[
+                    Constraint::Gt(Value::Float(0.)),
+                    Constraint::Lt(Value::Float(f32::from_bits(2))),
+                ],
+                ..WIDTH
+            }),
+        ),
+        (
+            "zero allowed",
+            &with_width(Parameter {
+                constraints: &[Constraint::Gte(Value::Float(0.))],
+                ..WIDTH
+            }),
         ),
         (
             "integer width",
-            &[
-                POSITION,
-                Parameter {
-                    kind: Type::Int,
-                    ..WIDTH
-                },
-                HEIGHT,
-                DEPTH,
-            ],
+            &with_width(Parameter {
+                kind: Type::Int,
+                constraints: &[Constraint::Gt(Value::Int(0))],
+                ..WIDTH
+            }),
         ),
         (
-            "vector width",
-            &[
-                POSITION,
-                Parameter {
-                    kind: Type::Vec3,
-                    constraints: &[],
-                    ..WIDTH
-                },
-                HEIGHT,
-                DEPTH,
-            ],
-        ),
-        (
-            "defaulted height",
-            &[
-                POSITION,
-                WIDTH,
-                Parameter {
-                    requirement: Requirement::Default(Value::Float(1.)),
-                    ..HEIGHT
-                },
-                DEPTH,
-            ],
-        ),
-        (
-            "scalar position",
-            &[
-                Parameter {
-                    name: POSITION.name,
-                    ..WIDTH
-                },
-                WIDTH,
-                HEIGHT,
-                DEPTH,
-            ],
+            "defaulted width",
+            &with_width(Parameter {
+                requirement: Requirement::Default(Value::Float(1.)),
+                ..WIDTH
+            }),
         ),
     ];
     for &(reason, parameters) in INVALID {
@@ -140,7 +112,7 @@ fn rejects_incompatible_box_declarations_at_binding_time() {
     }
     let registry = ClassRegistry::new(&[Class {
         parent: None,
-        parameters: &[POSITION, WIDTH, HEIGHT, DEPTH],
+        parameters: &[X, Y, Z, WIDTH, HEIGHT, DEPTH],
         children: &["Box"],
         ..BOX
     }])
@@ -170,7 +142,7 @@ fn distinct_class_ids_can_share_box_lowering_with_reordered_properties() {
         },
         Class {
             parent: Some("Object"),
-            parameters: &[DEPTH, HEIGHT, WIDTH, POSITION],
+            parameters: &[Z, DEPTH, Y, HEIGHT, WIDTH, X],
             ..BOX
         },
     ])
@@ -182,7 +154,7 @@ fn distinct_class_ids_can_share_box_lowering_with_reordered_properties() {
     .unwrap();
     let registry = &lowering.registry;
     let doc = puppet_parser::parse(
-        "Derived a {position:[-2,0,1] width:1 height:2 depth:3}
+        "Derived a {z:1 x:-2 width:1 height:2 depth:3}
          Box {width:3 height:2 depth:1}",
     )
     .unwrap();
@@ -210,21 +182,21 @@ fn each_root_uses_its_own_class_property_order() {
     let registry = ClassRegistry::new(&[
         Class {
             parent: None,
-            parameters: &[POSITION, WIDTH, HEIGHT, DEPTH],
+            parameters: &[X, Y, Z, WIDTH, HEIGHT, DEPTH],
             ..BOX
         },
         Class {
             name: "Panel",
             parent: None,
-            parameters: &[DEPTH, HEIGHT, WIDTH, POSITION],
+            parameters: &[Z, DEPTH, Y, HEIGHT, WIDTH, X],
             ..BOX
         },
     ])
     .unwrap();
     let lowering = Lowering::bind_with(registry, Plan::bind_box).unwrap();
     let doc = puppet_parser::parse(
-        "Box   { width:1 height:2 depth:3 position:[0,1,0] }
-         Panel { width:3 height:2 depth:1 position:[-4,0,5] }",
+        "Box   { width:1 height:2 depth:3 y:1 }
+         Panel { width:3 height:2 depth:1 x:-4 z:5 }",
     )
     .unwrap();
     let tree = lowering.validate(&doc).unwrap();
@@ -248,7 +220,7 @@ fn descendants_must_choose_a_conversion_and_account_for_all_properties() {
     };
     const ROOT: Class = Class {
         parent: None,
-        parameters: &[POSITION, WIDTH, HEIGHT, DEPTH],
+        parameters: &[X, Y, Z, WIDTH, HEIGHT, DEPTH],
         ..BOX
     };
     let registry = ClassRegistry::new(&[ROOT, DERIVED]).unwrap();
@@ -264,7 +236,7 @@ fn descendants_must_choose_a_conversion_and_account_for_all_properties() {
     const OPTIONAL: Parameter = Parameter {
         name: "bevel",
         requirement: Requirement::Optional,
-        ..POSITION
+        ..X
     };
     for (case, parameters) in [("required", &[REQUIRED][..]), ("optional", &[OPTIONAL][..])] {
         let registry = ClassRegistry::new(&[
@@ -297,9 +269,9 @@ fn rejects_a_tree_from_another_registry_before_reading_property_slots() {
         .unwrap();
         Lowering::bind(registry).unwrap()
     }
-    let a = bind(&[DEPTH, HEIGHT, WIDTH, POSITION]);
-    let b = bind(&[POSITION, WIDTH, HEIGHT, DEPTH]);
-    let doc = puppet_parser::parse("Box { width:1 height:2 depth:3 position:[-4,0,5] }").unwrap();
+    let a = bind(&[Z, DEPTH, Y, HEIGHT, WIDTH, X]);
+    let b = bind(&[X, Y, Z, WIDTH, HEIGHT, DEPTH]);
+    let doc = puppet_parser::parse("Box { width:1 height:2 depth:3 x:-4 z:5 }").unwrap();
     let tree = a.validate(&doc).unwrap();
     assert_eq!(b.lower(&tree), Err(RegistryMismatch));
     let scene = a.lower(&tree).unwrap();
@@ -315,7 +287,7 @@ fn box_geometry_checks_follow_inherited_slots_and_preserve_error_order() {
     let registry = ClassRegistry::new(&[
         Class {
             parent: None,
-            parameters: &[DEPTH, POSITION, WIDTH, HEIGHT],
+            parameters: &[DEPTH, X, Y, Z, WIDTH, HEIGHT],
             ..BOX
         },
         Class {
@@ -329,7 +301,7 @@ fn box_geometry_checks_follow_inherited_slots_and_preserve_error_order() {
     let lowering = Lowering::bind_with(registry, Plan::bind_box).unwrap();
     let tiny = format!("0.{}1", "0".repeat(44));
     let source = format!(
-        "Panel {{width:{tiny} position:[{tiny},0,0] height:-2 depth:{tiny}}}
+        "Panel {{width:{tiny} x:{tiny} height:-2 depth:{tiny}}}
                           Panel {{depth:0 width:{tiny}}}"
     );
     let doc = puppet_parser::parse(&source).unwrap();
@@ -356,14 +328,14 @@ fn box_geometry_checks_follow_inherited_slots_and_preserve_error_order() {
 fn box_dimensions_pass_generic_checks_before_geometry_validation() {
     const BOUNDED_WIDTH: Parameter = Parameter {
         constraints: &[
-            Constraint::Positive,
-            Constraint::Maximum(Value::Float(f32::from_bits(2))),
+            Constraint::Gt(Value::Float(0.)),
+            Constraint::Lte(Value::Float(f32::from_bits(2))),
         ],
         ..WIDTH
     };
     let registry = ClassRegistry::new(&[Class {
         parent: None,
-        parameters: &[POSITION, BOUNDED_WIDTH, HEIGHT, DEPTH],
+        parameters: &[X, Y, Z, BOUNDED_WIDTH, HEIGHT, DEPTH],
         ..BOX
     }])
     .unwrap();

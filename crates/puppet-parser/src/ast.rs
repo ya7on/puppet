@@ -33,5 +33,4 @@ pub enum Value {
     Integer(String),
     Float(String),
     Identifier(String),
-    Array(Vec<Spanned<Value>>),
 }

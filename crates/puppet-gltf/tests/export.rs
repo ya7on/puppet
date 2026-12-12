@@ -11,7 +11,7 @@ use puppet_parser::parse;
 #[test]
 fn multiple_meshes_round_trip_through_the_binary_container() {
     let ast = parse(
-        "Box floor { width:4 height:0.5 depth:8 position:[2.5,-0.25,1.4] }
+        "Box floor { width:4 height:0.5 depth:8 x:2.5 y:-0.25 z:1.4 }
          Box { depth:3 width:1 height:2 }",
     )
     .unwrap();

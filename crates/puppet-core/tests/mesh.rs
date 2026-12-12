@@ -5,7 +5,7 @@ type Point = [f32; 3];
 
 #[test]
 fn cuboid_has_six_complete_outward_faces_with_flat_normals() {
-    let doc = parse("Box tower { width:2 height:4 depth:6 position: [4,5,6] }").unwrap();
+    let doc = parse("Box tower { width:2 height:4 depth:6 x:4 y:5 z:6 }").unwrap();
     let scene = analyze(&doc).unwrap().into_meshes();
     let node = &scene.nodes()[0];
     assert_eq!(node.name.as_deref(), Some("tower"));

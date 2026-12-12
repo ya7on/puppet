@@ -16,25 +16,16 @@ where
         .labelled("identifier")
         .spanned();
 
-    let value = recursive(|value| {
-        let array = value
-            .separated_by(just(Token::Punct(',')))
-            .allow_trailing()
-            .collect()
-            .delimited_by(just(Token::Punct('[')), just(Token::Punct(']')))
-            .map(Value::Array);
-        choice((
-            select! { Token::Number(literal) => if literal.contains('.') {
-                Value::Float(literal.to_owned())
-            } else {
-                Value::Integer(literal.to_owned())
-            } },
-            select! { Token::Ident(name) => Value::Identifier(name.to_owned()) },
-            array,
-        ))
-        .labelled("value")
-        .spanned()
-    });
+    let value = select! {
+        Token::Number(literal) => if literal.contains('.') {
+            Value::Float(literal.to_owned())
+        } else {
+            Value::Integer(literal.to_owned())
+        },
+        Token::Ident(name) => Value::Identifier(name.to_owned()),
+    }
+    .labelled("value")
+    .spanned();
     let property = ident
         .then_ignore(just(Token::Punct(':')))
         .then(value)
@@ -62,8 +53,8 @@ pub(crate) fn parse_tokens(
     let mut depth = 0_usize;
     for (token, span) in tokens {
         match token {
-            Token::Punct('{' | '[') => depth += 1,
-            Token::Punct('}' | ']') => depth = depth.saturating_sub(1),
+            Token::Punct('{') => depth += 1,
+            Token::Punct('}') => depth = depth.saturating_sub(1),
             _ => continue,
         }
         if depth > 32 {
@@ -74,7 +65,7 @@ pub(crate) fn parse_tokens(
                     "Nesting exceeds 32 levels",
                 )
                 .with_label("nesting limit reached")
-                .with_help("Reduce the combined depth of blocks and arrays to 32 or fewer."),
+                .with_help("Limit block nesting to 32 levels."),
             ]);
         }
     }
@@ -100,7 +91,7 @@ pub(crate) fn parse_tokens(
                         error.to_string(),
                     )
                     .with_label(label)
-                    .with_help("Check the surrounding braces, brackets, colons and commas.")
+                    .with_help("Check the surrounding braces and colons.")
                 })
                 .collect()
         })

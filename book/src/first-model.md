@@ -5,8 +5,8 @@ give it dimensions in meters and place it in the scene. Running `bake` produces
 a single binary glTF file (`.glb`) you can open in a viewer or import into a
 3D editor.
 
-Already writing a model? Jump to the [syntax](syntax.md), [box properties](box.md),
-[command options](bake.md) or [error codes](errors.md).
+Already writing a model? Jump to the [syntax](syntax.md), [types](types.md),
+[box properties](box.md), [command options](bake.md) or [error codes](errors.md).
 
 ## Set up Puppet
 
@@ -40,8 +40,8 @@ cargo run -- bake examples/cube.puppet -o output/cube.glb
 ```
 
 Puppet prints `output/cube.glb` when the file is ready. Open it in a glTF
-viewer. With no `position` specified, the cube sits at the origin with half
-its height below the ground plane at Y = 0.
+viewer. The cube omits `x`, `y` and `z`, so its center is at the origin. Half
+of the cube lies below the ground plane at Y = 0.
 
 ## Make your own model
 
@@ -52,7 +52,7 @@ Box step {
     width: 1
     height: 0.2
     depth: 0.4
-    position: [0, 0.1, 0]
+    y: 0.1
 }
 ```
 

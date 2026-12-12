@@ -1,0 +1,52 @@
+# Types and values
+
+A class defines the type and rules for each property. In `width: 2`,
+`width` expects a `Float`, so `2` and `2.0` give the same length.
+Write just the value. Puppet has no type annotations in model files.
+
+## Numeric types
+
+| Type | Accepted literals | Storage | Used by |
+| --- | --- | --- | --- |
+| `Float` | Integer or decimal, e.g. `2`, `-1.25` | Finite 32-bit floating point | All [Box properties](box.md#properties) |
+| `Int` | Integer only, e.g. `2` | Exact signed 64-bit integer | No built-in property |
+
+Use a period for fractions and put digits on both sides. A minus sign
+must touch the first digit. Convert lengths to meters before writing them.
+
+| Intended value | Write | Invalid spellings |
+| --- | --- | --- |
+| Two meters | `2` | `+2`, `2.`, `2m` |
+| Half a meter | `0.5` | `.5`, `50cm`, `1/2` |
+| Negative coordinate | `-1.25` | `- 1.25` |
+| One millimeter | `0.001` | `1e-3` |
+
+## Required properties and defaults
+
+```puppet
+Box step { width: 1 height: 0.2 depth: 0.4 y: 0.1 }
+```
+
+- **Required** properties must appear once. Omitting `depth` here gives
+  [P004](errors.md#p004).
+- **Defaulted** properties use their own default when omitted. This step
+  has the same center as a step with `x: 0 y: 0.1 z: 0`. Writing `y: high` gives
+  [P005](errors.md#p005). An invalid value never triggers a default.
+
+## Bounds and precision
+
+Puppet checks bounds after converting a literal to the property's type.
+A strict bound (`>` or `<`) excludes its endpoint. An inclusive bound
+(`>=` or `<=`) includes it. These rules belong to the class definition.
+For a box, every dimension must be greater than zero. Coordinates can
+be negative, zero or positive.
+
+Puppet rounds a `Float` once to the nearest representable value, with ties
+to even. For example, `16777217` rounds to `16777216`. The largest finite
+magnitude is about 3.4 × 10³⁸. The smallest positive value is about
+1.4 × 10⁻⁴⁵. Overflow and nonzero inputs that round to zero produce
+[P005](errors.md#p005). Exact zeros such as `0` and `-0.0` are valid coordinates.
+
+A [box dimension](box.md#dimensions) must also stay positive when halved
+to place its faces. The smallest usable stored length is about 2.8 × 10⁻⁴⁵ m.
+This extra check applies only to dimensions.

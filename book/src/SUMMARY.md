@@ -8,6 +8,7 @@
 # Reference
 
 - [Language syntax](syntax.md)
+- [Types and values](types.md)
 - [The bake command](bake.md)
 - [Troubleshooting](errors.md)
 
