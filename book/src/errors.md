@@ -170,7 +170,7 @@ Box { width: 1 height: 1 depth: 1 material: red }
 
 **Invalid value**
 
-Box dimensions and heights must stay positive when halved.
+Widths, heights and depths must stay positive when halved.
 Each scale factor must be greater than zero.
 Each coordinate takes one number. All numbers must fall within the
 [allowed range](types.md#bounds-and-precision).
@@ -225,7 +225,7 @@ a box. Give the material a unique name and use it in the `material` property.
 The material can appear before or after the shape that uses it.
 
 An overflow means the magnitude is too large. An underflow means a nonzero
-value rounds to zero. Use positive box dimensions and heights.
+value rounds to zero. Use positive widths, heights and depths.
 If Puppet says a positive dimension is too small to halve, its
 half-length rounds to zero. Increase the dimension or rescale the model.
 

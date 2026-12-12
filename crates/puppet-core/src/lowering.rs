@@ -188,9 +188,13 @@ impl Lowering {
 
 impl geometry::Plan {
     fn lower(&self, value: impl Fn(usize) -> Value) -> Primitive {
+        let length = |index| value(index).float();
         match *self {
             Self::Box { dimensions } => Primitive::Box {
-                size: dimensions.map(|index| value(index).float()),
+                size: dimensions.map(length),
+            },
+            Self::Plane { dimensions } => Primitive::Plane {
+                size: dimensions.map(length),
             },
             Self::Round {
                 radius,

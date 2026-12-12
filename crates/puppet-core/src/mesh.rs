@@ -1,6 +1,8 @@
 mod cylinder;
 mod round;
 
+const QUAD_INDICES: [u32; 6] = [0, 1, 2, 0, 2, 3];
+
 /// Local-space indexed triangles. Flat faces split vertices at hard edges.
 #[derive(Debug, PartialEq)]
 pub struct Mesh {
@@ -10,6 +12,15 @@ pub struct Mesh {
 }
 
 impl Mesh {
+    pub(super) fn plane(size: [f32; 2]) -> Self {
+        let [x, z] = size.map(crate::geometry::half_extent);
+        Self {
+            positions: vec![[-x, 0., -z], [-x, 0., z], [x, 0., z], [x, 0., -z]],
+            normals: vec![[0., 1., 0.]; 4],
+            indices: QUAD_INDICES.to_vec(),
+        }
+    }
+
     pub(super) fn cuboid(size: [f32; 3]) -> Self {
         let half = size.map(crate::geometry::half_extent);
         let mut positions = Vec::with_capacity(24);
@@ -31,7 +42,7 @@ impl Mesh {
                     positions.push(point);
                     normals.push(normal);
                 }
-                indices.extend([0, 1, 2, 0, 2, 3].map(|i| base + i));
+                indices.extend(QUAD_INDICES.map(|i| base + i));
             }
         }
         Self {

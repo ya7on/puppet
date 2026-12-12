@@ -1,0 +1,12 @@
+Material sand { albedo_color: #E8CD97 }
+
+Plane floor { width: 6 depth: 4 material: sand }
+
+Plane wall {
+    width: 6
+    depth: 3
+    rotation_x: 90
+    position_y: 1.5
+    position_z: -2
+    material: sand
+}

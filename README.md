@@ -63,7 +63,7 @@ Box tower {
 }
 ```
 
-Use one or more top-level `Box`, `Cylinder`, `Sphere` or `Capsule` blocks. Class names are
+Use one or more top-level `Box`, `Plane`, `Cylinder`, `Sphere` or `Capsule` blocks. Class names are
 case-sensitive. Write property names in lowercase. Blocks cannot nest.
 Names are optional and must be unique. Use letters A–Z or a–z, digits and
 underscores. A name cannot start with a digit. A `//` comment ends at the
@@ -73,7 +73,7 @@ Write properties in any order. Use meters for all lengths and coordinates.
 Y points up. Write integers or decimals such as `2` or `0.5` without units or
 exponents. Separate a number from the next property with whitespace or a
 `//` comment and a line break. Lengths and transform values must fit finite 32-bit floats. Nonzero
-values must stay nonzero. Box dimensions and all heights must remain
+values must stay nonzero. Widths, heights and depths must remain
 positive when halved.
 
 | Property | Meaning | Default |
@@ -82,6 +82,23 @@ positive when halved.
 | `height` | Positive length along Y | Required |
 | `depth` | Positive length along Z | Required |
 | `material` | Name of a `Material` | None |
+
+## Describe a plane
+
+```puppet
+Plane floor { width: 6 depth: 4 }
+```
+
+A plane is a one-sided rectangle with no thickness. Set both `width` along X
+and `depth` along Z to positive lengths in meters. The center defaults to
+the origin and the front faces up (+Y). Use `rotation_x: 90` for a wall
+facing +Z or `rotation_x: 180` for a ceiling facing down.
+
+Build a floor and a wall with a shared material.
+
+```sh
+cargo run -- bake examples/plane.puppet -o output/plane.glb
+```
 
 ## Transform any shape
 

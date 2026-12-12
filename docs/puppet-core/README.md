@@ -12,7 +12,7 @@ constructing the scene.
 The [class declarations](../../crates/puppet-core/src/classes.rs) define a
 single-inheritance hierarchy. The abstract root `Object` has no properties.
 `Spatial` introduces position, rotation and scale. `Primitive` adds `material`. Both
-are abstract. The concrete classes `Box`, `Cylinder`, `Sphere` and `Capsule` extend `Primitive`.
+are abstract. The concrete classes `Box`, `Plane`, `Cylinder`, `Sphere` and `Capsule` extend `Primitive`.
 `Material` extends `Object` directly and defines `albedo_color`.
 Built-in class names use PascalCase and lookup is case-sensitive. A document
 requires at least one top-level concrete primitive. Instance names are
@@ -20,9 +20,9 @@ optional and must be unique across classes. All built-in child lists are empty.
 
 | Parameter | Type | Omission | Meaning |
 | --- | --- | --- | --- |
-| `width` | Float | Required | Positive box length along X in meters |
+| `width` | Float | Required | Positive box or plane length along X in meters |
 | `height` | Float | Required | Positive length along Y in meters |
-| `depth` | Float | Required | Positive box length along Z in meters |
+| `depth` | Float | Required | Positive box or plane length along Z in meters |
 | `radius_top`, `radius_bottom` | Float | Required | Nonnegative cylinder radii in meters, at least one positive |
 | `radius` | Float | Required | Positive sphere or capsule radius in meters |
 | `segments` | Int | Default `32` | Segments around a cylinder, sphere or capsule, 3 through 256 |
@@ -118,9 +118,9 @@ source diagnostics. During the same initialization, [lowering](../../crates/pupp
 binds each concrete class explicitly to a conversion plan. A subclass must
 select a conversion even if its parent already has one. All primitive plans require
 the nine Float transform parameters with their declared defaults and
-constraints and no permitted children. Box dimensions
-and cylinder or capsule height must be required positive Floats whose bounds allow a
-representable positive half-extent. Each plan checks the geometry roles of
+constraints and no permitted children. Widths, heights and depths must be
+required positive Floats whose bounds allow a representable positive half-extent.
+Each plan checks the geometry roles of
 its own slots. The cylinder plan tests the allowed intervals for radii and
 segment counts at their boundaries, so equivalent constraints bind regardless
 of declaration order. All shapes bind the inherited material reference.
@@ -133,7 +133,7 @@ produces a `BindingError` during initialization.
 
 After conversion and general constraints succeed, the validator passes the
 argument and its source span to the bound class plan. The plan selects
-box dimensions or a cylinder or capsule height by slot, including inherited slots, and invokes
+width, height and depth by slot, including inherited slots, and invokes
 [geometry validation](../../crates/puppet-core/src/geometry.rs). It shares
 the half-extent calculation with mesh generation. Zero and negative lengths
 fail `Gt(Float(0))` first. A positive length whose half rounds to zero produces
@@ -195,6 +195,7 @@ Lowering reads the plan for each root's class. All primitive plans assemble
 `Transform::position`, `rotation` and `scale` each store `[f32; 3]` in XYZ order.
 Scale acts first, followed by rotation around the local center and translation.
 `Primitive::Box` stores `size` in width, height, depth order.
+`Primitive::Plane` stores `size` as `[width, depth]`.
 `Primitive::Cylinder` stores both radii and height as `f32` and the bounded
 segment count as `u32`. `Primitive::Sphere` and `Primitive::Capsule` store
 one radius and the segment count. Only the capsule also stores a height.
@@ -219,6 +220,10 @@ viewed from outside. The transform stays on the node.
 The box retains the converted length. The mesh stores signed half-lengths
 as `f32`. Near zero, rounding can move both faces. For example, stored lengths
 of 3, 4 and 5 multiples of 2⁻¹⁴⁹ all produce a mesh spanning 4 such units.
+
+A [plane](../../examples/plane.puppet) has four corners at ±half the width
+along X and ±half the depth along Z, all at Y = 0. Two indexed triangles
+wind counterclockwise when viewed from +Y. All four normals point along +Y.
 
 [Cylinder meshes](../../crates/puppet-core/src/mesh/cylinder.rs) have a
 vertical Y axis and ends at ±half the height. Each nonzero end has a closed

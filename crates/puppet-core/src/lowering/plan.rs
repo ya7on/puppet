@@ -2,8 +2,8 @@
 use crate::{
     classes::{
         ALBEDO_COLOR, BOX, CAPSULE, CYLINDER, DEPTH, HEIGHT, MATERIAL, MATERIAL_REF, MAX_SEGMENTS,
-        MIN_SEGMENTS, POSITION, RADIUS, RADIUS_BOTTOM, RADIUS_TOP, ROTATION, SCALE, SEGMENTS,
-        SPHERE, WIDTH,
+        MIN_SEGMENTS, PLANE, POSITION, RADIUS, RADIUS_BOTTOM, RADIUS_TOP, ROTATION, SCALE,
+        SEGMENTS, SPHERE, WIDTH,
     },
     geometry,
     parameter::{Parameter, Requirement},
@@ -45,6 +45,13 @@ impl Plan {
         if class.name == BOX.name {
             return Self::bind_box(class);
         }
+        if class.name == PLANE.name {
+            let (slots, dimensions) = bind_dimensions(class, [WIDTH.name, DEPTH.name])?;
+            return Ok(Self::Primitive {
+                slots,
+                geometry: geometry::Plan::Plane { dimensions },
+            });
+        }
         if class.name == CYLINDER.name {
             return Self::bind_cylinder(class);
         }
@@ -68,13 +75,7 @@ impl Plan {
     }
 
     pub(super) fn bind_box(class: &ResolvedClass) -> Result<Self, BindingError> {
-        let (slots, dimensions) = bind_slots(class, [WIDTH.name, HEIGHT.name, DEPTH.name])?;
-        if !dimensions
-            .iter()
-            .all(|&index| is_length(&class.parameters[index]))
-        {
-            return Err(BindingError::IncompatiblePrimitive(class.name));
-        }
+        let (slots, dimensions) = bind_dimensions(class, [WIDTH.name, HEIGHT.name, DEPTH.name])?;
         Ok(Self::Primitive {
             slots,
             geometry: geometry::Plan::Box { dimensions },
@@ -133,6 +134,20 @@ impl Plan {
             },
         })
     }
+}
+
+fn bind_dimensions<const N: usize>(
+    class: &ResolvedClass,
+    names: [&str; N],
+) -> Result<(PrimitiveSlots, [usize; N]), BindingError> {
+    let (slots, dimensions) = bind_slots(class, names)?;
+    if !dimensions
+        .iter()
+        .all(|&index| is_length(&class.parameters[index]))
+    {
+        return Err(BindingError::IncompatiblePrimitive(class.name));
+    }
+    Ok((slots, dimensions))
 }
 
 fn is_length(parameter: &Parameter) -> bool {

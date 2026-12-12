@@ -103,10 +103,33 @@ fn assert_complete_face(triangles: &[[Point; 3]], axis: usize) {
 }
 
 #[test]
+fn plane_covers_one_centered_xz_rectangle_facing_up() {
+    let doc = parse("Plane {depth:3 width:5}").unwrap();
+    let scene = analyze(&doc).unwrap().into_scene().into_meshes();
+    let mesh = &scene.nodes()[0].geometry;
+    assert_eq!(mesh.positions.len(), 4, "one vertex per corner");
+    assert_eq!(mesh.normals, [[0., 1., 0.]; 4], "upward normals");
+    assert_eq!(mesh.indices.len(), 6, "two triangles");
+    let mut triangles = Vec::new();
+    for triangle in mesh.indices.as_chunks::<3>().0 {
+        let corners = triangle.map(|i| mesh.positions[i as usize]);
+        for point in corners {
+            assert_eq!(point.map(f32::abs), [2.5, 0., 1.5], "corner {point:?}");
+        }
+        let [a, b, c] = corners;
+        let cross_y = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
+        assert!(cross_y > 0., "expected +Y winding for {corners:?}");
+        triangles.push(corners);
+    }
+    assert_complete_face(&triangles, 1);
+}
+
+#[test]
 fn every_shape_preserves_its_transform_without_changing_the_local_mesh() {
     use puppet_core::Transform;
     for shape in [
         "Box {width:1 height:2 depth:3",
+        "Plane {width:1 depth:3",
         "Sphere {radius:1",
         "Cylinder {radius_top:0 radius_bottom:1 height:2",
         "Capsule {radius:1 height:3",

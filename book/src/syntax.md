@@ -23,6 +23,9 @@ The six box dimensions and coordinates take a [Float](types.md#numeric-types) in
 | Y (up) | `height` | `position_y` |
 | Z | `depth` | `position_z` |
 
+A [plane](plane.md) uses only `width` and `depth` for its dimensions.
+It lies in the local XZ plane and faces +Y.
+
 For a [cylinder](cylinder.md#properties), specify `radius_top`, `radius_bottom`
 and `height` in meters. A [sphere](sphere.md) needs only `radius`.
 A [capsule](capsule.md) needs `radius` and the full `height` including both
@@ -45,7 +48,7 @@ Each shape accepts `material: name`. The named material accepts
 
 ## Names
 
-Class, property and instance names are case-sensitive. Write `Box`, `Cylinder`,
+Class, property and instance names are case-sensitive. Write `Box`, `Plane`, `Cylinder`,
 `Sphere`, `Capsule` or `Material` with a capital first letter and property names in lowercase.
 An optional instance name must be unique in the file. `Left` and `left` are distinct.
 
@@ -63,7 +66,7 @@ and value types. Include at least one shape.
 ```text
 model    = block+
 block    = class name? "{" property* "}"
-class    = "Box" | "Cylinder" | "Sphere" | "Capsule" | "Material"
+class    = "Box" | "Plane" | "Cylinder" | "Sphere" | "Capsule" | "Material"
 property = name ":" (number | color | name)
 color    = "#" hex hex hex hex hex hex
 hex      = [0-9a-fA-F]
