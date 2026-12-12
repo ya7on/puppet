@@ -230,6 +230,9 @@ value rounds to zero. Use positive widths, heights and depths.
 If Puppet says a positive dimension is too small to halve, its
 half-length rounds to zero. Increase the dimension or rescale the model.
 
+For a [prism](prism.md), keep `left_to_right` between `0` and `1` inclusive.
+To center the ridge, omit the property or set it to `0.5`.
+
 For a [cylinder](cylinder.md#shape), use two nonnegative radii. If both
 are zero, give one a positive value. Write [`segments`](values.md#segments) as an integer from
 3 to 256. Puppet reports each end whose radius is too small to form distinct

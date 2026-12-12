@@ -1,10 +1,10 @@
 //! Resolve property slots once for each concrete class.
 use crate::{
     classes::{
-        ALBEDO_COLOR, BOX, CAPSULE, CYLINDER, DEPTH, EXTRUDED_POLYGON, HEIGHT, MATERIAL,
-        MATERIAL_REF, MAX_SEGMENTS, METALLIC, MIN_SEGMENTS, PLANE, POINTS, POSITION, RADIUS,
-        RADIUS_BOTTOM, RADIUS_INNER, RADIUS_OUTER, RADIUS_TOP, ROTATION, ROUGHNESS, SCALE,
-        SEGMENTS, SPHERE, TORUS, WIDTH,
+        ALBEDO_COLOR, BOX, CAPSULE, CYLINDER, DEPTH, EXTRUDED_POLYGON, HEIGHT, LEFT_TO_RIGHT,
+        MATERIAL, MATERIAL_REF, MAX_SEGMENTS, METALLIC, MIN_SEGMENTS, PLANE, POINTS, POSITION,
+        PRISM, RADIUS, RADIUS_BOTTOM, RADIUS_INNER, RADIUS_OUTER, RADIUS_TOP, ROTATION, ROUGHNESS,
+        SCALE, SEGMENTS, SPHERE, TORUS, WIDTH,
     },
     geometry,
     parameter::{Parameter, Requirement},
@@ -47,6 +47,9 @@ impl Plan {
         // Sharing a base class does not imply sharing its geometry.
         if class.name == BOX.name {
             return Self::bind_box(class);
+        }
+        if class.name == PRISM.name {
+            return Self::bind_prism(class);
         }
         if class.name == PLANE.name {
             let (slots, dimensions) = bind_dimensions(class, [WIDTH.name, DEPTH.name])?;
@@ -95,6 +98,26 @@ impl Plan {
         Ok(Self::Primitive {
             slots,
             geometry: geometry::Plan::Box { dimensions },
+        })
+    }
+
+    fn bind_prism(class: &ResolvedClass) -> Result<Self, BindingError> {
+        let (slots, [width, height, depth, left_to_right]) = bind_slots(
+            class,
+            [WIDTH.name, HEIGHT.name, DEPTH.name, LEFT_TO_RIGHT.name],
+        )?;
+        let dimensions = [width, height, depth];
+        if !dimensions.iter().all(|&i| is_length(&class.parameters[i]))
+            || class.parameters[left_to_right] != LEFT_TO_RIGHT
+        {
+            return Err(BindingError::IncompatiblePrimitive(class.name));
+        }
+        Ok(Self::Primitive {
+            slots,
+            geometry: geometry::Plan::Prism {
+                dimensions,
+                left_to_right,
+            },
         })
     }
 

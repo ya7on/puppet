@@ -7,6 +7,7 @@ work directly on each shape.
 | Group | Properties |
 | --- | --- |
 | Dimensions | [`width`](#width) · [`height`](#height) · [`depth`](#depth) |
+| Prism ridge | [`left_to_right`](#left_to_right) |
 | Polygon outline | [`points`](#points) |
 | Round shapes | [`radius`](#radius) · [`radius_top`](#radius_top) · [`radius_bottom`](#radius_bottom) · [`segments`](#segments) |
 | Torus radii | [`radius_inner`](#radius_inner) · [`radius_outer`](#radius_outer) |
@@ -17,7 +18,7 @@ work directly on each shape.
 
 ## width
 
-[Box](box.md#width) and [Plane](plane.md#width) · Required [Float](types.md#numeric-types).
+[Box](box.md#width), [Prism](prism.md#width) and [Plane](plane.md#width) · Required [Float](types.md#numeric-types).
 Full length along local X in meters. Must be positive.
 
 ## height
@@ -27,6 +28,7 @@ Required [Float](types.md#numeric-types). Measure along local Y in meters before
 | Class | What to measure |
 | --- | --- |
 | [Box](box.md#height) | Distance between the bottom and top faces, greater than zero. |
+| [Prism](prism.md#height) | Distance from the base to the ridge, greater than zero. |
 | [ExtrudedPolygon](extruded-polygon.md#height) | Full thickness, greater than zero. |
 | [Cylinder](cylinder.md#height) | Distance between the ends, greater than zero. A pointed end counts. |
 | [Capsule](capsule.md#height) | Tip to tip, including both hemispheres. At least twice the radius. |
@@ -35,8 +37,13 @@ For a [vertical plane](plane.md#facing-direction), set `depth` and rotate around
 
 ## depth
 
-[Box](box.md#depth) and [Plane](plane.md#depth) · Required [Float](types.md#numeric-types).
+[Box](box.md#depth), [Prism](prism.md#depth) and [Plane](plane.md#depth) · Required [Float](types.md#numeric-types).
 Full length along local Z in meters. Must be positive.
+
+## left_to_right
+
+[Prism](prism.md#left_to_right) · [Float](types.md#numeric-types) · Default `0.5` · Range `0` through `1`.
+Position of the ridge as a fraction of the base width, measured from the left edge.
 
 ## points
 

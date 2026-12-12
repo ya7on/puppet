@@ -19,6 +19,7 @@ fn multiple_meshes_round_trip_through_the_binary_container() {
          Plane ground { width:10 depth:6 material:sand }
          ExtrudedPolygon step { points:[[-2 -1][2 -1][2 0][0 0][0 1][-2 1]] height:1 material:sand }
          Torus ring { radius_inner:0.5 radius_outer:1 material:sand segments:16 }
+         Prism roof { width:2 height:1 depth:3 material:sand left_to_right:0.25 position_y:1 }
          Material sand { albedo_color:#E8CD97 }",
     )
     .unwrap();
@@ -50,6 +51,7 @@ fn multiple_meshes_round_trip_through_the_binary_container() {
         [5., 0., 3.],
         [2., 0.5, 1.],
         [1., 0.25, 1.],
+        [1., 0.5, 1.5],
     ];
     assert_eq!(glb.nodes().len(), half_extents.len(), "exported nodes");
     assert_eq!(glb.meshes().len(), half_extents.len(), "exported meshes");

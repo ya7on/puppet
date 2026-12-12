@@ -50,6 +50,38 @@ fn rejects_unmapped_objects_before_lowering() {
 }
 
 #[test]
+fn prism_binding_rejects_an_unbounded_ridge_or_optional_length() {
+    use crate::classes::{LEFT_TO_RIGHT, PRISM};
+    const UNBOUNDED: Parameter = Parameter {
+        constraints: &[],
+        ..LEFT_TO_RIGHT
+    };
+    const OPTIONAL: Parameter = Parameter {
+        requirement: Requirement::Optional,
+        ..DEPTH
+    };
+    for (case, parameters) in [
+        ("unbounded ridge", &[WIDTH, HEIGHT, DEPTH, UNBOUNDED]),
+        ("optional depth", &[WIDTH, HEIGHT, OPTIONAL, LEFT_TO_RIGHT]),
+    ] {
+        let registry = ClassRegistry::new(&[
+            SPATIAL_ROOT,
+            Class {
+                parent: Some(SPATIAL.name),
+                parameters,
+                ..PRISM
+            },
+        ])
+        .unwrap();
+        assert_eq!(
+            Lowering::bind(registry).err(),
+            Some(BindingError::IncompatiblePrimitive("Prism")),
+            "{case}"
+        );
+    }
+}
+
+#[test]
 fn rejects_incompatible_box_declarations_at_binding_time() {
     const fn with_width(width: Parameter) -> [Parameter; 3] {
         [width, HEIGHT, DEPTH]

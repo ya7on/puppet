@@ -79,6 +79,11 @@ pub enum Primitive {
     Box {
         size: [f32; 3],
     },
+    /// Triangular ends face ±Z. The ridge runs from back to front.
+    Prism {
+        size: [f32; 3],
+        left_to_right: f32,
+    },
     /// Width along X and depth along Z, facing +Y.
     Plane {
         size: [f32; 2],
@@ -119,6 +124,10 @@ impl Scene {
                         Mesh::extruded_polygon(points, height)
                     }
                     Primitive::Box { size } => Mesh::cuboid(size),
+                    Primitive::Prism {
+                        size,
+                        left_to_right,
+                    } => Mesh::prism(size, left_to_right),
                     Primitive::Plane { size } => Mesh::plane(size),
                     Primitive::Sphere { radius, segments } => Mesh::round(radius, radius, segments),
                     Primitive::Capsule {

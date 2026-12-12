@@ -23,6 +23,7 @@
     - [Spatial](spatial.md)
         - [Primitive](primitive.md)
             - [Box](box.md)
+            - [Prism](prism.md)
             - [Plane](plane.md)
             - [Cylinder](cylinder.md)
             - [Sphere](sphere.md)

@@ -24,6 +24,7 @@ A model needs at least one shape. Materials are optional.
 | Class | Use for | Required properties |
 | --- | --- | --- |
 | [Box](box.md) | A solid block or cube | [`width`](box.md#width), [`height`](box.md#height), [`depth`](box.md#depth) |
+| [Prism](prism.md) | A roof or wedge | [`width`](prism.md#width), [`height`](prism.md#height), [`depth`](prism.md#depth) |
 | [Plane](plane.md) | A one-sided surface without thickness | [`width`](plane.md#width), [`depth`](plane.md#depth) |
 | [Cylinder](cylinder.md) | A column, cone or prism | [`radius_top`](cylinder.md#radius_top), [`radius_bottom`](cylinder.md#radius_bottom), [`height`](cylinder.md#height) |
 | [Sphere](sphere.md) | A ball | [`radius`](sphere.md#radius) |

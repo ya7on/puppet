@@ -1,6 +1,9 @@
 mod cylinder;
 mod polygon;
+mod prism;
 mod round;
+
+type Point = [f32; 3];
 
 const QUAD_INDICES: [u32; 6] = [0, 1, 2, 0, 2, 3];
 
@@ -65,6 +68,16 @@ impl Mesh {
     }
 }
 
+/// Use the rounded mesh positions. Widen before subtracting or multiplying.
+fn face_normal(a: Point, b: Point, c: Point) -> Point {
+    let edge = |p: Point| [0, 1, 2].map(|i| f64::from(p[i]) - f64::from(a[i]));
+    let [x, y, z] = edge(b);
+    let [u, v, w] = edge(c);
+    let normal = [y * w - z * v, z * u - x * w, x * v - y * u];
+    let length = normal[0].hypot(normal[1]).hypot(normal[2]);
+    normal.map(|component| (component / length) as f32)
+}
+
 /// Project unit corners onto a 3 by 2 grid as seen from outside each face.
 fn box_uv(normal: [f32; 3], [x, y, z]: [f32; 3]) -> [f32; 2] {
     let (column, row, right, down) = match normal {
@@ -76,8 +89,9 @@ fn box_uv(normal: [f32; 3], [x, y, z]: [f32; 3]) -> [f32; 2] {
         [0., -1., 0.] => (2., 1., x, -z),
         _ => unreachable!("box faces are axis-aligned"),
     };
-    [
-        (column + (right + 1.) * 0.5) / 3.,
-        (row + (down + 1.) * 0.5) / 2.,
-    ]
+    grid_uv([column, row], [(right + 1.) * 0.5, (down + 1.) * 0.5])
+}
+
+fn grid_uv([column, row]: [f32; 2], [u, v]: [f32; 2]) -> [f32; 2] {
+    [(column + u) / 3., (row + v) / 2.]
 }

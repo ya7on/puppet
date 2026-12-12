@@ -26,7 +26,7 @@ in this example.
 | Body | Enclose the properties in `{` and `}`. Keep the braces even for an empty body such as `Material paint {}`. |
 | Property | Write `name: value` once per [property](values.md), in any order. |
 
-A model needs at least one shape. Choose a [`Box`](box.md), [`Plane`](plane.md),
+A model needs at least one shape. Choose a [`Box`](box.md), [`Prism`](prism.md), [`Plane`](plane.md),
 [`Cylinder`](cylinder.md), [`Sphere`](sphere.md), [`Capsule`](capsule.md), [`Torus`](torus.md)
 or [`ExtrudedPolygon`](extruded-polygon.md).
 Optional [`Material` blocks](material.md#properties) set `albedo_color`,
@@ -65,7 +65,7 @@ The grammar shows the form of a model. The class determines which
 ```text
 model    = block+
 block    = class name? "{" property* "}"
-class    = "Box" | "Plane" | "Cylinder" | "Sphere" | "Capsule" | "Torus" | "ExtrudedPolygon" | "Material"
+class    = "Box" | "Prism" | "Plane" | "Cylinder" | "Sphere" | "Capsule" | "Torus" | "ExtrudedPolygon" | "Material"
 property = name ":" value
 value    = number | color | name | array
 array    = "[" value* "]"

@@ -117,6 +117,16 @@ pub(crate) const BOX: Class = Class {
     children: &[],
 };
 
+pub(crate) const LEFT_TO_RIGHT: Parameter = unit_float("left_to_right", 0.5);
+
+pub(crate) const PRISM: Class = Class {
+    name: "Prism",
+    parent: Some(PRIMITIVE.name),
+    kind: ClassKind::Concrete,
+    parameters: &[WIDTH, HEIGHT, DEPTH, LEFT_TO_RIGHT],
+    children: &[],
+};
+
 pub(crate) const PLANE: Class = Class {
     name: "Plane",
     parent: Some(PRIMITIVE.name),
@@ -208,6 +218,7 @@ pub(crate) const BUILTINS: &[Class] = &[
     SPHERE,
     CAPSULE,
     TORUS,
+    PRISM,
     EXTRUDED_POLYGON,
     MATERIAL,
 ];

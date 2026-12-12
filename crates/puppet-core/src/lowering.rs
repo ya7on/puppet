@@ -207,6 +207,13 @@ impl geometry::Plan {
             Self::Box { dimensions } => Primitive::Box {
                 size: dimensions.map(length),
             },
+            Self::Prism {
+                dimensions,
+                left_to_right,
+            } => Primitive::Prism {
+                size: dimensions.map(length),
+                left_to_right: value(left_to_right).float(),
+            },
             Self::Plane { dimensions } => Primitive::Plane {
                 size: dimensions.map(length),
             },

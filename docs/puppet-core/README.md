@@ -12,7 +12,7 @@ constructing the scene.
 The [class declarations](../../crates/puppet-core/src/classes.rs) define a
 single-inheritance hierarchy. The abstract root `Object` has no properties.
 `Spatial` introduces position, rotation and scale. `Primitive` adds `material`. Both
-are abstract. The concrete classes `Box`, `Plane`, `Cylinder`, `Sphere`, `Capsule`, `Torus` and `ExtrudedPolygon` extend `Primitive`.
+are abstract. The concrete classes `Box`, `Plane`, `Cylinder`, `Sphere`, `Capsule`, `Torus`, `Prism` and `ExtrudedPolygon` extend `Primitive`.
 `Material` extends `Object` directly and defines `albedo_color`, `metallic` and `roughness`.
 Built-in class names use PascalCase and lookup is case-sensitive. A document
 requires at least one top-level concrete primitive. Instance names are
@@ -21,9 +21,10 @@ optional and must be unique across classes. All built-in child lists are empty.
 | Parameter | Type | Omission | Meaning |
 | --- | --- | --- | --- |
 | `points` | `Array<Array<Float>>` | Required | One simple contour of local XZ pairs in meters |
-| `width` | Float | Required | Positive box or plane length along X in meters |
+| `width` | Float | Required | Positive box, prism or plane length along X in meters |
 | `height` | Float | Required | Positive length along Y in meters |
-| `depth` | Float | Required | Positive box or plane length along Z in meters |
+| `depth` | Float | Required | Positive box, prism or plane length along Z in meters |
+| `left_to_right` | Float | Default `0.5` | Prism ridge position from 0 at the left edge to 1 at the right edge |
 | `radius_top`, `radius_bottom` | Float | Required | Nonnegative cylinder radii in meters, at least one positive |
 | `radius` | Float | Required | Positive sphere or capsule radius in meters |
 | `radius_inner`, `radius_outer` | Float | Required | Positive torus radii in meters, inner smaller than outer |
@@ -206,6 +207,7 @@ Lowering reads the plan for each root's class. All primitive plans assemble
 `Transform::position`, `rotation` and `scale` each store `[f32; 3]` in XYZ order.
 Scale acts first, followed by rotation around the local origin and translation.
 `Primitive::Box` stores `size` in width, height, depth order.
+`Primitive::Prism` stores the same `size` and a `left_to_right` fraction.
 `Primitive::Plane` stores `size` as `[width, depth]`.
 `Primitive::Cylinder` stores both radii and height as `f32` and the bounded
 segment count as `u32`. `Primitive::Sphere` and `Primitive::Capsule` store
@@ -240,6 +242,12 @@ viewed from outside. The transform stays on the node.
 The box retains the converted length. The mesh stores signed half-lengths
 as `f32`. Near zero, rounding can move both faces. For example, stored lengths
 of 3, 4 and 5 multiples of 2⁻¹⁴⁹ all produce a mesh spanning 4 such units.
+
+A [prism](../../examples/prism.puppet) has triangular ends at ±half-depth.
+The ridge runs along Z at X = `(2 × left_to_right − 1) × half_width`.
+The two ends and three rectangular faces use 18 vertices and eight triangles.
+Each face has a flat normal computed from the rounded positions and a
+separate cell in the box UV grid. The top cell is unused.
 
 A [plane](../../examples/plane.puppet) has four corners at ±half the width
 along X and ±half the depth along Z, all at Y = 0. Two indexed triangles
