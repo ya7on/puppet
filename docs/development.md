@@ -6,9 +6,12 @@ and [runtime behavior](runtime.md) for the execution flow.
 
 ## Continuous integration
 
-[GitHub Actions](../.github/workflows/ci.yml) runs the following checks on
-Ubuntu with stable Rust for pull requests and pushes to `master`.
-Run them from the workspace root to reproduce CI locally.
+[rust-toolchain.toml](../rust-toolchain.toml) pins the Rust version and includes
+rustfmt and Clippy for local development and CI. Run `rustup toolchain install`
+from the workspace root after cloning or updating the toolchain file.
+
+[GitHub Actions](../.github/workflows/ci.yml) runs these checks on Ubuntu for
+pull requests and pushes to `master`.
 
 ```sh
 cargo fmt --all --check

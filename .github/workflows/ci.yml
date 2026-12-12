@@ -5,22 +5,15 @@ on:
   push:
     branches: [master]
 
-permissions:
-  contents: read
-
 jobs:
   rust:
     name: Rust
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
 
-      - name: Set up stable Rust
-        run: |
-          rustup default stable
-          rustup component add rustfmt clippy
+      - name: Install Rust toolchain
+        run: rustup toolchain install --no-self-update
 
       - name: Check formatting
         run: cargo fmt --all --check

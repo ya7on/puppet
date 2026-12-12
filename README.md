@@ -5,9 +5,11 @@ file (`.glb`).
 
 ## Build a model
 
-Install Rust and Cargo, then run this command from the repository root.
+Install [rustup](https://rustup.rs/), then run these commands from the repository
+root to install the project's Rust toolchain and build the example.
 
 ```sh
+rustup toolchain install
 cargo run -- bake examples/box.puppet -o output/box.glb
 ```
 
