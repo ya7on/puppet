@@ -23,6 +23,25 @@ cargo test --workspace --locked
 Use `cargo fmt --all` to fix formatting. Clippy treats warnings as errors.
 The `--locked` flag prevents Cargo from updating `Cargo.lock` during CI.
 
+## User book
+
+Run these commands from the workspace root to install
+[mdBook](https://rust-lang.github.io/mdBook/), build the book and preview it.
+
+```sh
+cargo install mdbook --version 0.5.4 --locked
+mdbook build book
+mdbook serve book --open
+```
+
+Edit chapters in [book/src](../book/src/) and list them in
+[SUMMARY.md](../book/src/SUMMARY.md). The tutorials include the source files
+from [examples](../examples/) directly. Run the example commands when changing
+them. The generated HTML goes to `target/book/`.
+
+On pushes to `master`, the [Book workflow](../.github/workflows/book.yml)
+builds the book and publishes it to GitHub Pages using the `book` environment.
+
 ## Tests and coverage
 
 Run `cargo test --workspace` to test all crates. Aim for 100% line coverage.

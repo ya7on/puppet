@@ -1,0 +1,12 @@
+[book]
+title = "The Puppet Book"
+description = "Learn to write Puppet models and bake them into binary glTF files."
+language = "en"
+
+[build]
+build-dir = "../target/book"
+create-missing = false
+
+[output.html]
+site-url = "/puppet/"
+git-repository-url = "https://github.com/ya7on/puppet"
