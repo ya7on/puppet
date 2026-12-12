@@ -10,11 +10,9 @@ use crate::{
 /// Resolved property slots shared by class validation and lowering.
 pub(crate) enum Plan {
     Box {
-        coordinates: [usize; 3],
         dimensions: [usize; 3],
     },
     Cylinder {
-        coordinates: [usize; 3],
         radius_top: usize,
         radius_bottom: usize,
         height: usize,

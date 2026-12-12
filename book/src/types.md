@@ -21,6 +21,20 @@ must touch the first digit. Convert lengths to meters before writing them.
 | Negative coordinate | `-1.25` | `- 1.25` |
 | One millimeter | `0.001` | `1e-3` |
 
+## Colors
+
+A `Color` starts with `#` followed by exactly six hexadecimal digits.
+The pairs give red, green and blue in sRGB, each from `00` to `FF`.
+For example, `#ff0000` and `#FF0000` both give red. Use `#808080` for
+a medium gray. Short forms and alpha channels are unsupported.
+
+## References
+
+A `Ref<Material>` takes a [material](material.md) name such as `red`.
+Write it without quotes. The name is case-sensitive and can appear before
+its declaration. A missing name or a reference to a shape produces
+[`P005`](errors.md#p005).
+
 ## Required properties and defaults
 
 ```puppet
@@ -29,6 +43,7 @@ Box step { width: 1 height: 0.2 depth: 0.4 y: 0.1 }
 
 - **Required** properties must appear once. Omitting `depth` here gives
   [P004](errors.md#p004).
+- **Optional** properties can stay unset. The step has no assigned `material`.
 - **Defaulted** properties use their own default when omitted. This step
   has the same center as a step with `x: 0 y: 0.1 z: 0`. Writing `y: high` gives
   [P005](errors.md#p005). An invalid value never triggers a default.

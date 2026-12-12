@@ -6,10 +6,12 @@ mod diagnostics;
 mod geometry;
 mod hir;
 mod lowering;
+mod material;
 mod mesh;
 mod parameter;
 mod registry;
 mod semantic;
+mod symbols;
 mod types;
 
 use std::sync::LazyLock;
@@ -17,6 +19,7 @@ use std::sync::LazyLock;
 use puppet_parser::{Diagnostic, Document};
 
 use lowering::Lowering;
+pub use material::{Color, Material, MaterialId};
 pub use mesh::Mesh;
 use registry::ClassRegistry;
 
@@ -33,11 +36,16 @@ pub fn analyze(document: &Document) -> Result<Scene, Vec<Diagnostic>> {
 #[derive(Debug, PartialEq)]
 pub struct Scene<T = Primitive> {
     nodes: Vec<Node<T>>,
+    materials: Vec<Material>,
 }
 
 impl<T> Scene<T> {
     pub fn nodes(&self) -> &[Node<T>] {
         &self.nodes
+    }
+
+    pub fn materials(&self) -> &[Material] {
+        &self.materials
     }
 }
 
@@ -46,6 +54,7 @@ pub struct Node<T> {
     pub name: Option<String>,
     pub position: [f32; 3],
     pub geometry: T,
+    pub material: Option<MaterialId>,
 }
 
 #[derive(Debug, PartialEq)]
@@ -69,6 +78,7 @@ impl Scene {
             .map(|node| Node {
                 name: node.name,
                 position: node.position,
+                material: node.material,
                 geometry: match node.geometry {
                     Primitive::Box { size } => Mesh::cuboid(size),
                     Primitive::Cylinder {
@@ -80,6 +90,9 @@ impl Scene {
                 },
             })
             .collect();
-        Scene { nodes }
+        Scene {
+            nodes,
+            materials: self.materials,
+        }
     }
 }

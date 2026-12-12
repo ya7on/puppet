@@ -5,16 +5,9 @@ use puppet_parser::{
 };
 
 use crate::{
-    classes::{BOX, CYLINDER, box_help},
+    classes::{BOX, CYLINDER, MATERIAL, box_help},
     registry::ClassRegistry,
 };
-
-fn box_only(registry: &ClassRegistry) -> bool {
-    registry
-        .concrete_classes()
-        .map(|class| class.name)
-        .eq([BOX.name])
-}
 
 pub(crate) fn empty_document(source: SourceId, registry: &ClassRegistry) -> Diagnostic {
     let span = Span {
@@ -22,29 +15,29 @@ pub(crate) fn empty_document(source: SourceId, registry: &ClassRegistry) -> Diag
         start: 0,
         end: 0,
     };
-    let (message, help) = if box_only(registry) {
-        ("Expected at least one box", box_help::EMPTY)
-    } else {
-        (
-            "Expected at least one block",
-            "Add a top-level block of a supported type.",
-        )
-    };
+    let (message, help) =
+        if registry.concrete(CYLINDER.name).is_some() && registry.concrete(BOX.name).is_some() {
+            ("Expected at least one Box or Cylinder", box_help::EMPTY)
+        } else {
+            (
+                "Expected at least one block",
+                "Add a top-level block of a supported type.",
+            )
+        };
     Diagnostic::new(DiagnosticCode::MissingDeclaration, span, message)
         .with_label("no blocks found")
         .with_help(help)
 }
 
-pub(crate) enum Declaration<'a> {
-    Name(&'a ClassRegistry),
+pub(crate) enum Declaration {
+    Name,
     Property(&'static str),
 }
 
-impl Declaration<'_> {
+impl Declaration {
     pub fn duplicate(&self, name: &Spanned<String>, first: Span) -> Diagnostic {
         let (kind, help) = match self {
-            Self::Name(registry) if box_only(registry) => ("name", box_help::RENAME),
-            Self::Name(_) => ("name", "Rename this block or omit its name."),
+            Self::Name => ("name", "Rename this block or omit its name."),
             Self::Property(class) if *class == BOX.name => ("property", box_help::DUPLICATE),
             Self::Property(_) => (
                 "property",
@@ -110,7 +103,9 @@ pub(crate) fn unknown_property(class: &str, name: &Spanned<String>) -> Diagnosti
     .with_help(if class == BOX.name {
         box_help::PROPERTY
     } else if class == CYLINDER.name {
-        "Use 'radius_top', 'radius_bottom', 'height', 'segments', 'x', 'y' or 'z' for a cylinder."
+        "Use 'radius_top', 'radius_bottom', 'height', 'segments', 'x', 'y', 'z' or 'material' for a cylinder."
+    } else if class == MATERIAL.name {
+        "Use 'albedo_color' for a material."
     } else {
         "Use a property declared by this class or its ancestors."
     })

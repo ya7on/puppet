@@ -71,6 +71,7 @@ positive when halved.
 | `x` | Center along X | `0` |
 | `y` | Center along Y | `0` |
 | `z` | Center along Z | `0` |
+| `material` | Name of a `Material` | None |
 
 Set only the coordinates you need. The base above is 0.5 m tall, so
 `y: 0.25` puts its bottom at ground level. Both `x` and `z` default to zero.
@@ -102,6 +103,22 @@ Build a tower with a square foundation, tapered base and pointed roof.
 
 ```sh
 cargo run -- bake examples/cylinder.puppet -o output/cylinder.glb
+```
+
+## Color a box
+
+```puppet
+Material red { albedo_color: #FF0000 }
+
+Box cube { width: 1 height: 1 depth: 1 material: red }
+```
+
+Use six hexadecimal digits (`#RRGGBB`) for an sRGB color. A [material](https://ya7on.github.io/puppet/material.html)
+defaults to white (`#FFFFFF`). Give it a unique name to reuse it on any number
+of boxes and cylinders. Declare it at the top level in any order.
+
+```sh
+cargo run -- bake examples/red_cube.puppet -o output/red_cube.glb
 ```
 
 ## Paths

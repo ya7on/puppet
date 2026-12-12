@@ -6,7 +6,7 @@ The caller supplies UTF-8 text and owns all file I/O.
 
 ## Syntax
 
-A Chumsky lexer reads ASCII identifiers, signed decimal numbers, punctuation,
+A Chumsky lexer reads ASCII identifiers, signed decimal numbers, colors, punctuation,
 whitespace and `//` line comments. Comments stop at any line break recognized
 by Chumsky's `Char::is_newline`, matching Ariadne's line numbering.
 The parser uses the following grammar.
@@ -15,7 +15,9 @@ The parser uses the following grammar.
 document = block*
 block    = identifier identifier? "{" item* "}"
 item     = block | identifier ":" value
-value    = number | identifier
+value    = number | identifier | color
+color    = "#" hex hex hex hex hex hex
+hex      = digit | "a" … "f" | "A" … "F"
 identifier = [A-Za-z_][A-Za-z0-9_]*
 number   = "-"? digit+ ("." digit+)?
 digit    = "0" … "9"
@@ -28,6 +30,11 @@ nested blocks and empty documents. The semantic stage decides which are valid.
 `Value::Integer(String)` and `Value::Float(String)` keep the original spelling,
 including the sign and all digits. A decimal point distinguishes `1.0` from
 `1`. Only the semantic stage converts these strings to machine numbers.
+
+`Value::Color([u8; 3])` holds the RGB bytes of a `#RRGGBB` literal. Color
+syntax is independent of property names. A malformed color produces one
+`P001` covering the candidate, including a glued identifier or extra digits.
+The lexer leaves references as `Value::Identifier` for semantic analysis.
 
 The lexer reports `P001` on the entire malformed literal when a letter,
 underscore or extra decimal point follows a number, as in `1height`, `10cm`,

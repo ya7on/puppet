@@ -7,7 +7,7 @@ axes. Use one block per part. For a cube, set all three dimensions equal.
 
 ## Properties
 
-| Property | Type | Meaning in meters | Default | Defined by |
+| Property | Type | Meaning (lengths in meters) | Default | Defined by |
 | --- | --- | --- | --- | --- |
 | [`width`](#dimensions) | [Float](types.md) | Positive length along X | Required | `Box` |
 | [`height`](#dimensions) | [Float](types.md) | Positive length along Y | Required | `Box` |
@@ -15,6 +15,7 @@ axes. Use one block per part. For a cube, set all three dimensions equal.
 | `x` | [Float](types.md) | Center along X | `0` | [`Spatial`](spatial.md#properties) |
 | `y` | [Float](types.md) | Center along Y (up) | `0` | [`Spatial`](spatial.md#properties) |
 | `z` | [Float](types.md) | Center along Z | `0` | [`Spatial`](spatial.md#properties) |
+| `material` | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | None | [`Primitive`](primitive.md#properties) |
 
 Write each `Box` at the top level. The optional [name](syntax.md#names)
 goes between `Box` and `{`. Boxes cannot contain child blocks.
@@ -61,4 +62,4 @@ To place another part on this shelf, use 1.42 m as the surface height in
 
 Each box becomes a separate top-level node in the GLB file, in source order.
 It keeps its name, if supplied, and its position. Overlapping boxes stay
-separate. Puppet has no rotation, material, texture or grouping properties.
+separate. The optional material covers all six faces.

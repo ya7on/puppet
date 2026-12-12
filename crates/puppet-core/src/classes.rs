@@ -1,5 +1,6 @@
 //! Built-in declarations. All source spellings live here.
 use crate::{
+    Color,
     constraints::Constraint,
     parameter::{Parameter, Requirement},
     registry::{Class, ClassKind},
@@ -35,11 +36,33 @@ const SPATIAL: Class = Class {
     children: &[],
 };
 
+pub(crate) const ALBEDO_COLOR: Parameter = Parameter {
+    name: "albedo_color",
+    kind: Type::Color,
+    requirement: Requirement::Default(Value::Color(Color::WHITE)),
+    constraints: &[],
+};
+
+pub(crate) const MATERIAL: Class = Class {
+    name: "Material",
+    parent: Some(OBJECT.name),
+    kind: ClassKind::Concrete,
+    parameters: &[ALBEDO_COLOR],
+    children: &[],
+};
+
+pub(crate) const MATERIAL_REF: Parameter = Parameter {
+    name: "material",
+    kind: Type::Ref(MATERIAL.name),
+    requirement: Requirement::Optional,
+    constraints: &[],
+};
+
 const PRIMITIVE: Class = Class {
     name: "Primitive",
     parent: Some(SPATIAL.name),
     kind: ClassKind::Abstract,
-    parameters: &[],
+    parameters: &[MATERIAL_REF],
     children: &[],
 };
 
@@ -93,13 +116,13 @@ pub(crate) const CYLINDER: Class = Class {
     children: &[],
 };
 
-pub(crate) const BUILTINS: &[Class] = &[OBJECT, SPATIAL, PRIMITIVE, BOX, CYLINDER];
+pub(crate) const BUILTINS: &[Class] = &[OBJECT, SPATIAL, PRIMITIVE, BOX, CYLINDER, MATERIAL];
 
 pub(crate) mod box_help {
     pub const EMPTY: &str = "Add a top-level block such as Box { width: 1 height: 1 depth: 1 }.";
-    pub const RENAME: &str = "Rename this box or omit its name.";
     pub const DUPLICATE: &str = "Keep only one declaration of this property in the box.";
     pub const NESTED: &str = "Move the inner block outside the box.";
-    pub const PROPERTY: &str = "Use 'width', 'height', 'depth', 'x', 'y' or 'z' for a box.";
+    pub const PROPERTY: &str =
+        "Use 'width', 'height', 'depth', 'x', 'y', 'z' or 'material' for a box.";
     pub const MISSING_DIMENSION: &str = "Give the missing dimension a positive value in meters.";
 }

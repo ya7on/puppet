@@ -15,6 +15,7 @@
 # Built-in classes
 
 - [Object](object.md)
+    - [Material](material.md)
     - [Spatial](spatial.md)
         - [Primitive](primitive.md)
             - [Box](box.md)

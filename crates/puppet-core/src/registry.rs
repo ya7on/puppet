@@ -1,7 +1,7 @@
 //! Resolve single inheritance before processing any source blocks.
 use std::collections::{HashMap, HashSet};
 
-use crate::{constraints, parameter::Parameter};
+use crate::{constraints, parameter::Parameter, types::Type};
 
 /// Index into one immutable registry, independent of the class's geometry.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -25,6 +25,7 @@ pub(crate) struct Class {
 pub(crate) enum RegistryError {
     DuplicateClass(&'static str),
     UnknownParent(&'static str, &'static str),
+    UnknownReference(&'static str, &'static str),
     UnknownChild(&'static str, &'static str),
     InheritanceCycle(&'static str),
     DuplicateParameter(&'static str, &'static str),
@@ -79,6 +80,13 @@ impl ClassRegistry {
             {
                 return Err(RegistryError::UnknownParent(class.name, parent));
             }
+            for parameter in class.parameters {
+                if let Type::Ref(target) = parameter.kind
+                    && !pending.contains_key(target)
+                {
+                    return Err(RegistryError::UnknownReference(class.name, target));
+                }
+            }
             for &child in class.children {
                 if !pending.contains_key(child) {
                     return Err(RegistryError::UnknownChild(class.name, child));
@@ -132,7 +140,9 @@ impl ClassRegistry {
             if resolved.slot(parameter.name).is_some() {
                 return Err(RegistryError::DuplicateParameter(name, parameter.name));
             }
-            if constraints::maximum(parameter.kind, parameter.constraints).is_none() {
+            if !parameter.constraints.is_empty()
+                && constraints::maximum(parameter.kind, parameter.constraints).is_none()
+            {
                 return Err(RegistryError::InvalidConstraints(name, parameter.name));
             }
             if !parameter.has_valid_default() {

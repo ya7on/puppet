@@ -16,6 +16,7 @@ prisms. Choose a radius for each end and a count of flat sides.
 | `x` | [Float](types.md) | Center along X in meters | `0` | [`Spatial`](spatial.md#properties) |
 | `y` | [Float](types.md) | Center along Y (up) in meters | `0` | [`Spatial`](spatial.md#properties) |
 | `z` | [Float](types.md) | Center along Z in meters | `0` | [`Spatial`](spatial.md#properties) |
+| `material` | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | None | [`Primitive`](primitive.md#properties) |
 
 Write each `Cylinder` at the top level. The optional [name](syntax.md#names)
 goes between `Cylinder` and `{`. Cylinders cannot contain child blocks.

@@ -1,5 +1,11 @@
 use super::*;
-use crate::{constraints::Constraint, parameter::Parameter, registry::Class, types::Value};
+use crate::{
+    classes::{BOX, CYLINDER, DEPTH, HEIGHT, RADIUS_BOTTOM, RADIUS_TOP, SEGMENTS, WIDTH, X, Y, Z},
+    constraints::Constraint,
+    parameter::{Parameter, Requirement},
+    registry::Class,
+    types::Type,
+};
 
 #[test]
 fn rejects_unmapped_objects_before_lowering() {
@@ -412,5 +418,50 @@ fn cylinder_binding_accepts_equivalent_bounds_and_reordered_slots() {
             height: 3.,
             segments: 32
         }
+    );
+}
+
+#[test]
+fn rejects_incompatible_material_slots_before_lowering() {
+    use crate::classes::{ALBEDO_COLOR, MATERIAL, MATERIAL_REF};
+
+    for parameters in [
+        &[][..],
+        &[Parameter {
+            requirement: Requirement::Optional,
+            ..ALBEDO_COLOR
+        }],
+    ] {
+        let registry = ClassRegistry::new(&[Class {
+            parent: None,
+            parameters,
+            ..MATERIAL
+        }])
+        .unwrap();
+        assert_eq!(
+            Lowering::bind(registry).err(),
+            Some(BindingError::IncompatibleMaterial)
+        );
+    }
+    let registry = ClassRegistry::new(&[Class {
+        parent: None,
+        parameters: &[
+            X,
+            Y,
+            Z,
+            WIDTH,
+            HEIGHT,
+            DEPTH,
+            Parameter {
+                kind: Type::Float,
+                ..MATERIAL_REF
+            },
+        ],
+        ..BOX
+    }])
+    .unwrap();
+    assert_eq!(
+        Lowering::bind(registry).err(),
+        Some(BindingError::IncompatiblePrimitive("Box"))
     );
 }

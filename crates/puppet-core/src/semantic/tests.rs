@@ -324,3 +324,25 @@ fn abstract_only_registry_offers_no_block_suggestions() {
     assert_eq!(diagnostics[0].label, "unknown block");
     assert_eq!(diagnostics[0].help, None);
 }
+
+#[test]
+fn typed_references_accept_descendants_and_keep_their_instance_ids() {
+    let owner = Class {
+        name: "Owner",
+        parent: None,
+        parameters: &[Parameter {
+            name: "target",
+            kind: Type::Ref("Item"),
+            constraints: &[],
+            requirement: Requirement::Required,
+        }],
+        ..LEAF
+    };
+    let registry = ClassRegistry::new(&[owner, ITEM, LEAF]).unwrap();
+    let doc = parse("Owner {target:later} Leaf later {}").unwrap();
+    let tree = validate(&doc, &registry).unwrap();
+    let reference = tree.properties(tree.roots[0])[0].unwrap().value();
+    assert_eq!(reference, Value::Ref(tree.roots[1]));
+    // IDs belong to a single document, so they cannot be a registry default.
+    assert!(!reference.valid_constant_for(Type::Ref("Item")));
+}

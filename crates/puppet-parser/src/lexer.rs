@@ -11,13 +11,14 @@ use crate::{
 pub(crate) enum Token<'src> {
     Ident(&'src str),
     Number(&'src str),
+    Color(&'src str),
     Punct(char),
 }
 
 impl fmt::Display for Token<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Ident(text) | Self::Number(text) => f.write_str(text),
+            Self::Ident(text) | Self::Number(text) | Self::Color(text) => f.write_str(text),
             Self::Punct(c) => c.fmt(f),
         }
     }
@@ -54,9 +55,27 @@ pub(crate) fn lex(id: SourceId, source: &str) -> Result<Vec<(Token<'_>, Span)>, 
             }
             Token::Number(literal)
         });
+    // Consume the whole candidate, including extra digits and glued identifiers.
+    let color = just('#')
+        .then(
+            any()
+                .filter(|c: &char| !c.is_whitespace() && !"{}:/".contains(*c))
+                .repeated(),
+        )
+        .to_slice()
+        .validate(|literal: &str, extra, emitter| {
+            if literal.len() != 7 || !literal[1..].bytes().all(|c| c.is_ascii_hexdigit()) {
+                emitter.emit(Rich::custom(
+                    extra.span(),
+                    format!("Malformed color literal '{literal}'"),
+                ));
+            }
+            Token::Color(literal)
+        });
     let token = choice((
         text::ascii::ident().map(Token::Ident),
         number,
+        color,
         one_of("{}:").map(Token::Punct),
     ));
 
@@ -88,6 +107,11 @@ pub(crate) fn lex(id: SourceId, source: &str) -> Result<Vec<(Token<'_>, Span)>, 
                 .map(|error| {
                     let span = *error.span();
                     if let RichReason::Custom(message) = error.reason() {
+                        if source[span.into_range()].starts_with('#') {
+                            return Diagnostic::new(DiagnosticCode::InvalidSyntax, span, message)
+                                .with_label("expected #RRGGBB")
+                                .with_help("Use exactly six hexadecimal digits after #, for example #FF0000.");
+                        }
                         return Diagnostic::new(DiagnosticCode::InvalidSyntax, span, message)
                             .with_label("expected a number like 1 or -0.5")
                             .with_help("Omit units and exponents. Separate the next property with whitespace.");

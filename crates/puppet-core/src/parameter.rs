@@ -15,10 +15,6 @@ pub(crate) struct Parameter {
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum Requirement {
     Required,
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "no built-in has an optional slot yet")
-    )]
     Optional,
     Default(Value),
 }
@@ -34,7 +30,7 @@ impl Parameter {
     pub fn has_valid_default(&self) -> bool {
         match self.requirement {
             Requirement::Default(value) => {
-                value.valid_for(self.kind) && self.violation(value).is_none()
+                value.valid_constant_for(self.kind) && self.violation(value).is_none()
             }
             _ => true,
         }

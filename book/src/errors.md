@@ -7,11 +7,11 @@ a class of problems. Read the message and the help line for the specific fix.
 
 | Code | Class | Examples |
 | --- | --- | --- |
-| [`P001`](#p001) | Invalid syntax | Malformed number, unexpected character, missing delimiter, excessive nesting |
+| [`P001`](#p001) | Invalid syntax | Malformed number or color, unexpected character, missing delimiter, excessive nesting |
 | [`P002`](#p002) | Duplicate declaration | Repeated name or property |
 | [`P003`](#p003) | Invalid structure | Unknown or abstract class, nested block, unknown property |
 | [`P004`](#p004) | Missing declaration | Empty model or missing dimension |
-| [`P005`](#p005) | Invalid value | Invalid coordinate or dimension |
+| [`P005`](#p005) | Invalid value | Invalid number, color value or material reference |
 | [`P006`](#p006) | File error | Input, output or path conflict |
 | [`P007`](#p007) | Export error | GLB encoding failure or size limit |
 
@@ -30,7 +30,7 @@ unfinished statement, or counted more than 32 levels of nesting.
 Box { width: 1 height: 2 depth: 3 position: [1, 2, 0] }
 ```
 
-The opening bracket starts an array. Puppet accepts one number per property.
+The opening bracket starts an array. Each coordinate takes a single number.
 
 **How to fix**
 
@@ -45,6 +45,9 @@ If Puppet marks a malformed number, check where it ends. Change
 For example, write `0.1` for `10cm`, `1000` for `1e+3` and `0.001` for
 `1e-3`. Puppet highlights the entire invalid number, including the exponent
 sign. A number can contain at most one decimal point.
+
+For a malformed color, use six hexadecimal digits after `#`. For example,
+replace `#F00` with `#FF0000`.
 
 For other syntax errors, check the marked character and the text just
 before it. Match opening and closing braces, put a colon after each
@@ -110,9 +113,10 @@ Box base { width: 4 height: 1 depth: 4 y: 0.5 }
 Box tower { width: 1 height: 2 depth: 1 y: 1.5 }
 ```
 
-Class and property names are case-sensitive. Write `Box` or `Cylinder`
+Class and property names are case-sensitive. Write `Box`, `Cylinder` or `Material`
 and use lowercase property names. For a cylinder, specify `radius_top` and
 `radius_bottom` separately. A single `radius` property is unsupported.
+Use `albedo_color` inside `Material` and `material` inside a shape.
 
 Puppet reports [abstract classes](object.md#reading-the-class-tree) as
 unknown block types. To raise a box by one meter from the origin,
@@ -152,7 +156,7 @@ For an empty model, start with `Box { width: 1 height: 1 depth: 1 }`. You can om
 **Invalid value**
 
 Box dimensions and cylinder heights must stay positive when halved.
-Each coordinate takes one number. All values must fall within the
+Each coordinate takes one number. All numbers must fall within the
 [allowed range](types.md#bounds-and-precision).
 
 **Example**
@@ -198,6 +202,10 @@ Box post {
 
 If a coordinate contains a name such as `y: low`, replace the name with
 a number or omit the property to use zero.
+
+For `material: red`, check that a [material](material.md) named `red`
+exists. A shape with that name cannot supply a material. To use a hex color,
+write `Material red { albedo_color: #FF0000 }` outside the box.
 
 An overflow means the magnitude is too large. An underflow means a nonzero
 value rounds to zero. Use positive box dimensions and cylinder heights.

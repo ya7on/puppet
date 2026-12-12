@@ -12,6 +12,7 @@ use crate::{
     hir::{Argument, InstanceId, ObjectTree},
     parameter::Requirement,
     registry::{ClassRegistry, ResolvedClass},
+    symbols::Symbols,
     types::Value,
 };
 
@@ -28,13 +29,34 @@ pub(crate) fn validate<'doc>(
         check_argument,
         check_instance,
         tree: ObjectTree::new(registry, document.blocks.len()),
+        symbols: Symbols::default(),
         slots: Vec::new(),
         errors: Vec::new(),
     };
-    collect_names(document, registry, &mut validator.errors);
+    // Declare all roots first. Preserve source order for body and class diagnostics.
+    let mut roots = Vec::with_capacity(document.blocks.len());
     for block in &document.blocks {
-        if let Some(id) = validator.block(block, None) {
+        let target = registry.concrete(&block.kind.inner).map(|class| {
+            let id = validator
+                .tree
+                .declare(class.id, block.name.as_ref().map(|n| n.inner.as_str()));
             validator.tree.roots.push(id);
+            (id, class)
+        });
+        if let Some(name) = &block.name {
+            validator
+                .symbols
+                .declare(name, target, &mut validator.errors);
+        }
+        roots.push((block, target));
+    }
+    for (block, target) in roots {
+        if let Some((id, class)) = target {
+            validator.block(block, id, class);
+        } else {
+            validator
+                .errors
+                .push(diagnostics::unknown_block(&block.kind, registry));
         }
     }
     if validator.errors.is_empty() {
@@ -44,21 +66,10 @@ pub(crate) fn validate<'doc>(
     }
 }
 
-fn collect_names(document: &Document, registry: &ClassRegistry, errors: &mut Vec<Diagnostic>) {
-    let mut names = HashMap::new();
-    for name in document
-        .blocks
-        .iter()
-        .filter_map(|block| block.name.as_ref())
-    {
-        check_unique(&mut names, name, Declaration::Name(registry), errors);
-    }
-}
-
 fn check_unique<'a>(
     seen: &mut HashMap<&'a str, Span>,
     name: &'a Spanned<String>,
-    kind: Declaration<'_>,
+    kind: Declaration,
     errors: &mut Vec<Diagnostic>,
 ) -> bool {
     match seen.entry(name.inner.as_str()) {
@@ -73,27 +84,6 @@ fn check_unique<'a>(
     }
 }
 
-fn resolve_class<'a>(
-    block: &Block,
-    registry: &'a ClassRegistry,
-    parent: Option<&ResolvedClass>,
-    errors: &mut Vec<Diagnostic>,
-) -> Option<&'a ResolvedClass> {
-    let name = block.kind.inner.as_str();
-    let resolved = registry.concrete(name);
-    // A forbidden child gets one containment error, even if its class is unknown.
-    if let Some(parent) = parent
-        && !resolved.is_some_and(|child| parent.allows_child(child))
-    {
-        errors.push(diagnostics::forbidden_child(parent.name, &block.kind));
-        return None;
-    }
-    if resolved.is_none() {
-        errors.push(diagnostics::unknown_block(&block.kind, registry));
-    }
-    resolved
-}
-
 #[derive(Default)]
 pub(crate) struct Slot<'doc> {
     first: Option<Span>,
@@ -104,6 +94,7 @@ struct Validator<'doc, F, G> {
     check_argument: F,
     check_instance: G,
     tree: ObjectTree<'doc>,
+    symbols: Symbols<'doc>,
     // Reuse storage across siblings. Each active block has its own range.
     slots: Vec<Slot<'doc>>,
     errors: Vec<Diagnostic>,
@@ -114,8 +105,7 @@ where
     F: Fn(&ResolvedClass, usize, Value, Span) -> Option<Diagnostic>,
     G: Fn(&ResolvedClass, &[Slot], &mut Vec<Diagnostic>),
 {
-    fn block(&mut self, block: &'doc Block, parent: Option<&ResolvedClass>) -> Option<InstanceId> {
-        let class = resolve_class(block, self.tree.registry(), parent, &mut self.errors)?;
+    fn block(&mut self, block: &'doc Block, id: InstanceId, class: &'doc ResolvedClass) {
         let before = self.errors.len();
         let start = self.slots.len();
         self.slots
@@ -124,21 +114,32 @@ where
         let mut children = Vec::new();
         for item in &block.body {
             match &item.inner {
-                Item::Block(child) => children.extend(self.block(child, Some(class))),
+                Item::Block(child) => {
+                    let Some(kind) = self
+                        .tree
+                        .registry()
+                        .concrete(&child.kind.inner)
+                        .filter(|kind| class.allows_child(kind))
+                    else {
+                        self.errors
+                            .push(diagnostics::forbidden_child(class.name, &child.kind));
+                        continue;
+                    };
+                    let child_id = self
+                        .tree
+                        .declare(kind.id, child.name.as_ref().map(|n| n.inner.as_str()));
+                    self.block(child, child_id, kind);
+                    children.push(child_id);
+                }
                 Item::Property(prop) => self.property(class, start, prop, &mut unknown),
             }
         }
         self.apply_defaults(class, start, block.kind.span);
         (self.check_instance)(class, &self.slots[start..], &mut self.errors);
         let slots = self.slots.drain(start..);
-        (self.errors.len() == before).then(|| {
-            self.tree.insert(
-                class.id,
-                block.name.as_ref().map(|name| name.inner.as_str()),
-                children,
-                slots.map(|slot| slot.value),
-            )
-        })
+        if self.errors.len() == before {
+            self.tree.define(id, children, slots.map(|slot| slot.value));
+        }
     }
 
     fn property(
@@ -169,9 +170,10 @@ where
         }
         slot.first = Some(prop.name.span);
         let parameter = &class.parameters[index];
-        let Some(value) = parameter
-            .kind
-            .convert(parameter.name, &prop.value, &mut self.errors)
+        let Some(value) =
+            parameter
+                .kind
+                .convert(parameter.name, &prop.value, &self.symbols, &mut self.errors)
         else {
             return;
         };

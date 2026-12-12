@@ -10,19 +10,22 @@ The root [Cargo.toml](../Cargo.toml) defines the Rust workspace and dependency v
 | [puppet-gltf](puppet-gltf/README.md) | Encodes meshed scenes as self-contained GLB files. |
 
 The CLI calls each stage through its typed API. The parser owns source spans,
-keeps duplicate properties and preserves integer and decimal spellings.
+keeps duplicate properties, preserves numeric spellings and decodes six-digit
+color literals into three sRGB bytes. Identifier values stay unresolved.
 
 The core crate matches block types exactly against the PascalCase names of
 built-in classes. Its immutable class registry resolves single inheritance for
 parameters and child permissions. It checks parameter types, constraints and
 defaults once. The [type system](../crates/puppet-core/src/types.rs) converts
 literals to typed values. [Constraints](../crates/puppet-core/src/constraints.rs)
-check strict and inclusive numeric bounds. Each concrete class's conversion plan
+check strict and inclusive numeric bounds. Each primitive's conversion plan
 selects [geometry checks](../crates/puppet-core/src/geometry.rs) by resolved
 slot. These run on each valid argument and then on the instance after
 defaults are applied. Instance checks can compare arguments, such as the
 two radii of a cylinder, before insertion into the object tree.
-The validator builds an `ObjectTree`, the
+The validator allocates root identities before checking bodies. The
+[symbol table](../crates/puppet-core/src/symbols.rs) resolves typed references
+against named roots in either declaration order. The validator builds an `ObjectTree`, the
 high-level intermediate representation (HIR). It preserves each object's
 identity, class and argument origins without constructing geometry.
 
@@ -31,11 +34,14 @@ class. Validation and lowering share the same plan and property slots.
 Lowering assembles the three scalar coordinates into a scene translation.
 The HIR borrows that registry so lowering can check its identity before
 reading class IDs or property slots. The resulting `Scene<Primitive>` combines
-placement with geometry in source order. The registry, HIR and
+placement with geometry in source order. Materials are separate resources.
+A node can reference one scene-local `MaterialId`. Only referenced materials
+enter the scene, in first-use order. The registry, HIR and
 lowering stay private to `puppet-core` behind `analyze`.
 
 Only validated scenes can be converted to meshes. The exporter maps `Scene<Mesh>`
-to a typed `gltf::json::Root` and an embedded buffer. It writes the GLB to a
+to a typed `gltf::json::Root` and an embedded buffer. It converts sRGB colors
+to linear factors and assigns material indices to mesh primitives. It writes the GLB to a
 caller-supplied stream without interpreting Puppet block types. Only the CLI
 accesses files.
 

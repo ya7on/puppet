@@ -1,0 +1,10 @@
+Material red {
+    albedo_color: #FF0000
+}
+
+Box cube {
+    width: 1
+    height: 1
+    depth: 1
+    material: red
+}

@@ -252,3 +252,36 @@ fn numbers_can_touch_comments_and_delimiters() {
     assert_eq!(doc.blocks.len(), 2);
     assert_eq!(doc.blocks[0].body.len(), 4);
 }
+
+#[test]
+fn colors_are_generic_values_with_their_own_spans() {
+    let source = "// 📦\nThing{tint:#01aBF0// comment\n}";
+    let doc = parse_source(SourceId(9), source).unwrap();
+    let Item::Property(prop) = &doc.blocks[0].body[0].inner else {
+        panic!()
+    };
+    assert_eq!(prop.value.inner, Value::Color([1, 171, 240]));
+    assert_eq!(prop.value.span.context, SourceId(9));
+    assert_eq!(&source[prop.value.span.into_range()], "#01aBF0");
+}
+
+#[test]
+fn rejects_invalid_colors_as_one_literal() {
+    for literal in [
+        "#",
+        "#fff",
+        "#000000FF",
+        "#ZZZZZZ",
+        "#123456x",
+        "#123456.0",
+        "#12é456",
+    ] {
+        let source = format!("Thing {{ tint:{literal}}}");
+        let errors = parse(&source).unwrap_err();
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        let error = &errors[0];
+        assert_eq!(error.code, DiagnosticCode::InvalidSyntax);
+        assert_eq!(&source[error.span.into_range()], literal);
+        assert!(error.label.contains("#RRGGBB"));
+    }
+}

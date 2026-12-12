@@ -41,6 +41,18 @@ fn builtins_have_reflexive_direct_and_transitive_ancestry() {
         assert_eq!(cuboid.slot(axis), spatial.slot(axis));
         assert_eq!(cylinder.slot(axis), spatial.slot(axis));
     }
+    let material = registry.concrete("Material").unwrap();
+    assert!(material.is_a("Object"));
+    assert!(!material.is_a("Spatial"));
+    assert!(spatial.slot("material").is_none());
+    let slot = primitive.slot("material").unwrap();
+    assert_eq!(cuboid.slot("material"), Some(slot));
+    assert_eq!(cylinder.slot("material"), Some(slot));
+    assert_eq!(cuboid.parameters[slot].kind, Type::Ref(material.name));
+    assert!(matches!(
+        cuboid.parameters[slot].requirement,
+        Requirement::Optional
+    ));
     assert!(primitive.is_a("Spatial"));
     assert!(spatial.is_a("Object"));
     assert!(!object.is_a("Spatial"));
@@ -128,6 +140,7 @@ fn defaults_must_be_finite_and_satisfy_declared_constraints() {
             constraints: match kind {
                 Type::Float => &[Constraint::Gt(Float(0.))],
                 Type::Int => &[Constraint::Gte(Int(3)), Constraint::Lte(Int(32))],
+                _ => &[],
             },
             ..REQUIRED
         }
@@ -243,4 +256,31 @@ fn rejects_incompatible_or_unsatisfiable_constraints_without_defaults() {
         ..BASE
     };
     assert!(ClassRegistry::new(&[SINGLETON]).is_ok());
+}
+
+#[test]
+fn registry_rejects_unknown_reference_targets_and_nonnumeric_bounds() {
+    let unknown = Class {
+        parameters: &[Parameter {
+            kind: Type::Ref("Missing"),
+            ..REQUIRED
+        }],
+        ..BASE
+    };
+    assert_eq!(
+        ClassRegistry::new(&[unknown]).err(),
+        Some(RegistryError::UnknownReference("Base", "Missing"))
+    );
+    let bounded = Class {
+        parameters: &[Parameter {
+            kind: Type::Color,
+            constraints: &[Constraint::Gt(Value::Color(crate::Color::WHITE))],
+            ..REQUIRED
+        }],
+        ..BASE
+    };
+    assert_eq!(
+        ClassRegistry::new(&[bounded]).err(),
+        Some(RegistryError::InvalidConstraints("Base", "offset"))
+    );
 }

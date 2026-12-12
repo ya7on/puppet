@@ -22,7 +22,7 @@ impl Argument<'_> {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct InstanceId(usize);
 
 pub(crate) struct Instance<'doc> {
@@ -59,23 +59,29 @@ impl<'doc> ObjectTree<'doc> {
         self.registry
     }
 
-    pub fn insert(
-        &mut self,
-        class_id: ClassId,
-        name: Option<&'doc str>,
-        children: Vec<InstanceId>,
-        properties: impl IntoIterator<Item = Option<Argument<'doc>>>,
-    ) -> InstanceId {
-        let start = self.properties.len();
-        self.properties.extend(properties);
+    /// Allocate identity before checking properties so references can point forward.
+    pub fn declare(&mut self, class_id: ClassId, name: Option<&'doc str>) -> InstanceId {
         let id = InstanceId(self.instances.len());
         self.instances.push(Instance {
             class_id,
             name,
-            children: children.into_boxed_slice(),
-            properties: start..self.properties.len(),
+            children: Box::default(),
+            properties: 0..0,
         });
         id
+    }
+
+    pub fn define(
+        &mut self,
+        id: InstanceId,
+        children: Vec<InstanceId>,
+        properties: impl IntoIterator<Item = Option<Argument<'doc>>>,
+    ) {
+        let start = self.properties.len();
+        self.properties.extend(properties);
+        let instance = &mut self.instances[id.0];
+        instance.properties = start..self.properties.len();
+        instance.children = children.into_boxed_slice();
     }
 
     pub fn properties(&self, id: InstanceId) -> &[Option<Argument<'doc>>] {
