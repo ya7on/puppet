@@ -4,7 +4,7 @@ use puppet_gltf::ExportError;
 use puppet_parser::DiagnosticCode;
 
 #[derive(Debug)]
-pub enum BakeError<'a> {
+pub enum CliError<'a> {
     Read(&'a Path, io::Error),
     CreateDirectory(&'a Path, io::Error),
     SameFile { input: &'a Path, output: &'a Path },
@@ -13,7 +13,7 @@ pub enum BakeError<'a> {
     Export(&'a Path, ExportError),
 }
 
-impl BakeError<'_> {
+impl CliError<'_> {
     fn code(&self) -> DiagnosticCode {
         match self {
             Self::Export(_, ExportError::Encode(_) | ExportError::SizeLimit) => {
@@ -52,7 +52,7 @@ impl BakeError<'_> {
     }
 }
 
-impl Error for BakeError<'_> {
+impl Error for CliError<'_> {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::Read(_, error)
@@ -65,7 +65,7 @@ impl Error for BakeError<'_> {
     }
 }
 
-impl fmt::Display for BakeError<'_> {
+impl fmt::Display for CliError<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let code = self.code();
         write!(f, "error[{code}]: ")?;

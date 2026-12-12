@@ -1,8 +1,21 @@
 # puppet-cli
 
 The `puppet` executable uses `clap` in [main.rs](../../crates/puppet-cli/src/main.rs)
-to dispatch commands. [bake.rs](../../crates/puppet-cli/src/bake.rs) connects the
-parser, scene builder and exporter and handles file I/O.
+to dispatch commands. Both commands call `compile` to read the UTF-8 source,
+parse it and build a validated scene. [bake.rs](../../crates/puppet-cli/src/bake.rs)
+handles mesh generation, export and output file I/O.
+
+## `puppet check <INPUT>`
+
+```sh
+cargo run -- check examples/box.puppet
+```
+
+An explicit input path overrides `PUPPET_INPUT`. On success, `check` prints
+`OK` to stdout and exits with code `0`. Input or source errors go to stderr
+with exit code `1`. Invalid arguments, including a missing input, give code `2`.
+The command drops the scene without generating meshes or accessing output
+paths. It ignores `PUPPET_OUTPUT` and accepts no bake options.
 
 ## `puppet bake [--open] <INPUT> [-o <OUTPUT>]`
 
@@ -38,7 +51,7 @@ a warning on stderr and leaves the successful exit code unchanged.
 
 ## Diagnostics
 
-[`BakeError`](../../crates/puppet-cli/src/error.rs) maps file failures,
+[`CliError`](../../crates/puppet-cli/src/error.rs) maps file failures,
 including writer failures during export, to `P006`. Encoding and size
 failures use `P007`. Both use the same `error[Pnnn]` header as source
 diagnostics. The following lines show `path` and an optional `cause`, or
@@ -48,14 +61,14 @@ errors through `Error::source`.
 Each coded diagnostic includes a help link to its section of the
 [error catalog](../../book/src/errors.md), such as
 [`P006`](https://ya7on.github.io/puppet/errors.html#p006). The URL follows
-the suggested fix on a separate line. Both `puppet --help` and
-`puppet bake --help` link to the catalog index.
+the suggested fix on a separate line. The top-level help and both subcommands'
+help link to the catalog index.
 
 Source errors retain their Ariadne reports. For a mistyped reference the
 header points to the use, and the excerpt also marks the target declaration.
 A file containing only materials points to the first `Material` keyword.
 Argument errors use clap's
 usage messages. Viewer launch warnings have no diagnostic code. A failure
-to write a diagnostic or warning to stderr leaves the bake status unchanged.
+to write a diagnostic or warning to stderr leaves the command status unchanged.
 
-Run `cargo test -p puppet-cli` to execute the [integration tests](../../crates/puppet-cli/tests/bake.rs).
+Run `cargo test -p puppet-cli` to execute the [integration tests](../../crates/puppet-cli/tests/).

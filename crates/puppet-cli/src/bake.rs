@@ -2,35 +2,20 @@ use std::{
     fs,
     io::{self, Write},
     path::{Path, PathBuf, absolute},
-    process::ExitCode,
 };
 
-use puppet_core::analyze;
+use puppet_core::Scene;
 use puppet_gltf::ExportError;
-use puppet_parser::{parse, write_errors};
 use tempfile::NamedTempFile;
 
-use crate::error::BakeError;
+use crate::error::CliError;
 
 pub fn run<'a>(
+    scene: Scene,
     input: &'a Path,
     output: &'a Path,
     open: Option<impl FnOnce(PathBuf) -> io::Result<()>>,
-) -> Result<ExitCode, BakeError<'a>> {
-    let source = fs::read_to_string(input).map_err(|error| BakeError::Read(input, error))?;
-    let scene = match parse(&source).and_then(|doc| analyze(&doc)) {
-        Ok(scene) => scene,
-        Err(errors) => {
-            // If stderr itself fails, the bake still exits with a source error.
-            let _ = write_errors(
-                io::stderr().lock(),
-                &input.to_string_lossy(),
-                &source,
-                &errors,
-            );
-            return Ok(ExitCode::FAILURE);
-        }
-    };
+) -> Result<(), CliError<'a>> {
     let meshes = scene.into_meshes();
     save(input, output, |file| puppet_gltf::write_glb(&meshes, file))?;
     // The model is already published. A downstream reader may have exited early.
@@ -51,39 +36,39 @@ pub fn run<'a>(
             output.display()
         );
     }
-    Ok(ExitCode::SUCCESS)
+    Ok(())
 }
 
 fn save<'a>(
     input: &'a Path,
     output: &'a Path,
     export: impl FnOnce(&mut fs::File) -> Result<(), ExportError>,
-) -> Result<(), BakeError<'a>> {
+) -> Result<(), CliError<'a>> {
     let directory = output
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
         .unwrap_or(Path::new("."));
-    fs::create_dir_all(directory).map_err(|error| BakeError::CreateDirectory(directory, error))?;
+    fs::create_dir_all(directory).map_err(|error| CliError::CreateDirectory(directory, error))?;
     // A path like new/../input.puppet may only resolve once new exists.
     if output
         .try_exists()
-        .map_err(|error| BakeError::Resolve(output, error))?
+        .map_err(|error| CliError::Resolve(output, error))?
         && resolve(input)? == resolve(output)?
     {
-        return Err(BakeError::SameFile { input, output });
+        return Err(CliError::SameFile { input, output });
     }
     // Publish a complete model in one rename, even when replacing an existing output.
     let mut file =
-        NamedTempFile::new_in(directory).map_err(|error| BakeError::Write(output, error))?;
-    export(file.as_file_mut()).map_err(|error| BakeError::Export(output, error))?;
+        NamedTempFile::new_in(directory).map_err(|error| CliError::Write(output, error))?;
+    export(file.as_file_mut()).map_err(|error| CliError::Export(output, error))?;
     file.persist(output)
-        .map_err(|error| BakeError::Write(output, error.error))?;
+        .map_err(|error| CliError::Write(output, error.error))?;
     Ok(())
 }
 
-fn resolve(path: &Path) -> Result<PathBuf, BakeError<'_>> {
+fn resolve(path: &Path) -> Result<PathBuf, CliError<'_>> {
     path.canonicalize()
-        .map_err(|error| BakeError::Resolve(path, error))
+        .map_err(|error| CliError::Resolve(path, error))
 }
 
 #[cfg(test)]
@@ -102,7 +87,8 @@ mod tests {
         fs::write(&output, "old model").unwrap();
 
         let mut opened = None;
-        let status = run(
+        run(
+            crate::compile(&input).unwrap(),
             &input,
             &output,
             Some(|path: PathBuf| {
@@ -112,7 +98,6 @@ mod tests {
             }),
         )
         .unwrap();
-        assert_eq!(status, ExitCode::SUCCESS);
         assert_eq!(opened, Some(output));
     }
 
@@ -122,13 +107,13 @@ mod tests {
         let input = dir.path().join("input.puppet");
         let output = input.with_extension("glb");
         fs::write(&input, "Box { width:1 height:2 depth:3 }").unwrap();
-        let status = run(
+        run(
+            crate::compile(&input).unwrap(),
             &input,
             &output,
             Some(|_| Err(io::Error::other("no viewer"))),
         )
         .unwrap();
-        assert_eq!(status, ExitCode::SUCCESS);
         gltf::Gltf::open(output).unwrap();
     }
 

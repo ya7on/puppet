@@ -1,0 +1,28 @@
+# The check command
+
+Use `check` while editing a model to find errors without creating or replacing
+a GLB file.
+
+```text
+puppet check <INPUT>
+```
+
+From the repository root, try checking the example with a shared material.
+
+```sh
+cargo run -- check examples/red_cube.puppet
+```
+
+Puppet reads one UTF-8 file. You can supply the path through `PUPPET_INPUT`
+when you omit the argument. An explicit path takes precedence.
+
+| Exit code | Result |
+| --- | --- |
+| `0` | The source passed. Puppet prints `OK` to standard output. |
+| `1` | Puppet could not read the file or found [source errors](errors.md). |
+| `2` | The input path is missing or the arguments are invalid. |
+
+On failure, read the messages on standard error. Standard output stays empty.
+You get the same checks for syntax, properties, material references and shape
+dimensions as with [`bake`](bake.md). Only `bake` checks the output path,
+generates meshes and exports the model. `check` ignores `PUPPET_OUTPUT`.
