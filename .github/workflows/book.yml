@@ -1,7 +1,8 @@
 name: Book
 
 on:
-  workflow_call:
+  push:
+    branches: [master]
 
 concurrency:
   group: book
@@ -29,11 +30,6 @@ jobs:
 
       - name: Build book
         run: '"$RUNNER_TEMP/mdbook" build book'
-
-      - uses: actions/download-artifact@v8
-        with:
-          name: coverage
-          path: target/book/coverage
 
       - uses: actions/upload-pages-artifact@v5
         with:

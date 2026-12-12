@@ -18,7 +18,8 @@ cargo fmt --all --check
 cargo check --workspace --locked
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
-cargo llvm-cov --workspace --locked --fail-under-lines 95 --show-missing-lines
+cargo llvm-cov --workspace --locked --lcov --output-path target/lcov.info
+cargo llvm-cov report --fail-under-lines 95 --show-missing-lines
 ```
 
 Use `cargo fmt --all` to fix formatting. Clippy treats warnings as errors.
@@ -46,10 +47,8 @@ Use the code alone as the heading, for example `## P005`. mdBook generates
 printed code in the URL. Give each section a title, an example and a fix.
 Check the matching fragment in `target/book/errors.html` after editing the book.
 
-After the checks pass on a push to `master`, CI calls the
-[Book workflow](../.github/workflows/book.yml) to publish the book and
-[coverage report](https://ya7on.github.io/puppet/coverage/) together on
-GitHub Pages using the `book` environment.
+On pushes to `master`, the [Book workflow](../.github/workflows/book.yml)
+builds the book and publishes it to GitHub Pages using the `book` environment.
 
 ## Tests and coverage
 
@@ -72,10 +71,10 @@ cargo llvm-cov --workspace --fail-under-lines 95 --show-missing-lines
 
 Run `cargo llvm-cov --workspace --open` to view the HTML report in a browser.
 
-CI saves the HTML report and `badge.json` in the `coverage` artifact for
-seven days. The README badge uses Shields.io to display the workspace line
-coverage from the latest published report. Pull requests produce an artifact
-without updating the public badge.
+CI uploads the LCOV report to [Codecov](https://app.codecov.io/gh/ya7on/puppet)
+even when coverage falls below 95%. Pushes to `master` and pull requests
+from this repository use GitHub OIDC. Pull requests from public forks use
+Codecov's tokenless upload. The README badge tracks `master`.
 
 ## Validating GLB output
 

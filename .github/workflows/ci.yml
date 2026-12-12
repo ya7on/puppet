@@ -32,6 +32,9 @@ jobs:
 
   coverage:
     name: Line coverage
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -50,33 +53,18 @@ jobs:
           tar -xzf llvm-cov.tar.gz -C "$RUNNER_TEMP" cargo-llvm-cov
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
 
+      - name: Generate LCOV report
+        id: lcov
+        run: cargo llvm-cov --workspace --locked --lcov --output-path target/lcov.info
+
       - name: Check workspace line coverage
-        run: cargo llvm-cov --workspace --locked --fail-under-lines 95 --show-missing-lines
+        run: cargo llvm-cov report --fail-under-lines 95 --show-missing-lines
 
-      - name: Build coverage report and badge
-        shell: bash
-        run: |
-          cargo llvm-cov report --html
-          cargo llvm-cov report --json --summary-only |
-            jq -e '{
-              schemaVersion: 1,
-              label: "coverage",
-              message: ((.data[0].totals.lines.percent * 100 | round / 100 | tostring) + "%"),
-              color: "brightgreen"
-            }' > target/llvm-cov/html/badge.json
-
-      - uses: actions/upload-artifact@v7
+      - name: Upload coverage to Codecov
+        if: ${{ !cancelled() && steps.lcov.outcome == 'success' }}
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
-          name: coverage
-          path: target/llvm-cov/html
-          if-no-files-found: error
-          retention-days: 7
-
-  pages:
-    if: github.event_name == 'push'
-    needs: [rust, coverage]
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    uses: ./.github/workflows/book.yml
+          use_oidc: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
+          files: target/lcov.info
+          disable_search: true
+          fail_ci_if_error: true
