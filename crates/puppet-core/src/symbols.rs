@@ -72,7 +72,7 @@ impl<'a> Symbols<'a> {
                     "Expected {expected} for '{property}', found {} '{name}'",
                     actual.name
                 ))
-                .with_previous(symbol.span)
+                .with_related(symbol.span, format!("{} declared here", actual.name))
                 .with_help("Use an object of the expected class."),
             );
             return None;

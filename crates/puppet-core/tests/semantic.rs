@@ -34,7 +34,7 @@ fn size_is_unknown_and_does_not_supply_any_dimension() {
     for (missing, name) in diagnostics[1..].iter().zip(["width", "height", "depth"]) {
         assert_eq!(missing.code, MissingDeclaration);
         assert_eq!(missing.label, format!("missing {name}"));
-        assert!(unknown.help.unwrap().contains(name));
+        assert!(unknown.help.as_deref().unwrap().contains(name));
     }
 }
 

@@ -48,8 +48,9 @@ Brackets and commas are invalid characters.
 
 [`DiagnosticCode`](../../crates/puppet-parser/src/diagnostics.rs) defines
 the seven public error classes. A `Diagnostic` pairs a typed code with a
-message, primary byte span and label. Use `with_help` for a suggested fix,
-`with_note` for context and `with_previous` for an earlier declaration.
+message, primary byte span and label. Use `with_help` for a static or generated
+suggestion and `with_note` for context. Read the suggestion as an optional
+string slice with `error.help.as_deref()`.
 Compare `error.code` with an enum variant in Rust. Its `Display` value is
 the code printed in the CLI header. `error.code.documentation_url()` appends
 the lowercase code as a fragment to `DiagnosticCode::CATALOG_URL`. Both renderers
@@ -60,7 +61,9 @@ unexpected tokens and block nesting beyond 32 levels.
 Pass the original text to `write_errors` so Ariadne can index its lines once
 for the whole batch.
 Diagnostics appear in the order supplied. Use `write_error` for a single diagnostic.
-For duplicate declarations, one header identifies the duplicate. The excerpt
+For duplicates, `with_previous` marks the first declaration. For other
+relationships, `with_related` attaches a custom label to a span before or after
+the primary span. The header identifies the primary location and the excerpt
 shows both labels in source order.
 
 ```rust

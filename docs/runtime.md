@@ -38,7 +38,8 @@
    coordinate, and assembles the translation in axis order. A material defaults
    to white. Each referenced material enters the scene once. Unreferenced
    blocks still undergo validation. A model with only materials fails with
-   `P004` before file creation.
+   `P004` at the first `Material` keyword before file creation. An empty
+   document reports `P004` at the start of the file.
    The mesh stage converts primitives to local-space triangles while preserving
    names, translations and material IDs.
 4. The CLI creates missing output directories, then rejects an output path
@@ -66,6 +67,10 @@ The CLI passes all source diagnostics to
 `puppet_parser::write_errors`, which indexes the original text once and renders
 each report in order with Ariadne. The header identifies the class
 (`P001` through `P005`). Labels, help and optional notes explain the failure.
+Unknown properties list the class's inherited and local parameters.
+When a reference has the wrong type, the header points to the use and
+the excerpt labels the target declaration with its actual class, even for
+forward references. Only duplicates use `first declared here`.
 
 File (`P006`) and export (`P007`) diagnostics go to stderr with the affected
 path, any underlying cause and a suggested fix. Writer failures use `P006`.

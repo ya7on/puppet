@@ -240,6 +240,20 @@ fn nested_property_slots_are_isolated_from_parents_and_siblings() {
 }
 
 #[test]
+fn unknown_property_help_uses_the_resolved_parameters() {
+    let diagnostics = errors("Container { extent:1 bad:2 } Leaf { bad:3 }");
+    assert_eq!(diagnostics.len(), 2);
+    assert_eq!(
+        diagnostics[0].help.as_deref(),
+        Some("Available properties for 'Container': extent, offset.")
+    );
+    assert_eq!(
+        diagnostics[1].help.as_deref(),
+        Some("Remove this property. 'Leaf' accepts no properties.")
+    );
+}
+
+#[test]
 fn structural_help_for_other_classes_does_not_suggest_box_properties() {
     let diagnostics = errors("Container { bad:1 bad:2 offset:bad offset:1 Container {} }");
     let labels: Vec<_> = diagnostics.iter().map(|d| d.label.as_ref()).collect();
@@ -268,20 +282,23 @@ fn document_and_name_help_use_the_registered_concrete_classes() {
     let empty = errors("");
     assert_eq!(empty[0].message, "Expected at least one block");
     assert_eq!(
-        empty[0].help,
+        empty[0].help.as_deref(),
         Some("Add a top-level block of a supported type.")
     );
     let diagnostics = errors("Leaf a {} Leaf a {} typo {}");
     assert_eq!(diagnostics.len(), 2);
     assert_eq!(
-        diagnostics[0].help,
+        diagnostics[0].help.as_deref(),
         Some("Rename this block or omit its name.")
     );
     assert_eq!(
         diagnostics[1].label,
         "unknown block, expected one of: Container, Leaf"
     );
-    assert_eq!(diagnostics[1].help, Some("Use a supported block type."));
+    assert_eq!(
+        diagnostics[1].help.as_deref(),
+        Some("Use a supported block type.")
+    );
 }
 
 #[test]
@@ -301,16 +318,19 @@ fn help_includes_other_concrete_classes_when_box_is_registered() {
         panic!("expected a duplicate name and an unknown block, got {diagnostics:?}");
     };
     assert_eq!(duplicate.code, DuplicateDeclaration);
-    assert_eq!(duplicate.help, Some("Rename this block or omit its name."));
+    assert_eq!(
+        duplicate.help.as_deref(),
+        Some("Rename this block or omit its name.")
+    );
     assert_eq!(unknown.code, InvalidStructure);
     assert_eq!(unknown.label, "unknown block, expected one of: Box, Leaf");
-    assert_eq!(unknown.help, Some("Use a supported block type."));
+    assert_eq!(unknown.help.as_deref(), Some("Use a supported block type."));
 
     let empty = parse("").unwrap();
     let errors = validate(&empty, &registry).err().expect("empty document");
     assert_eq!(errors[0].message, "Expected at least one block");
     assert_eq!(
-        errors[0].help,
+        errors[0].help.as_deref(),
         Some("Add a top-level block of a supported type.")
     );
 }
@@ -322,7 +342,7 @@ fn abstract_only_registry_offers_no_block_suggestions() {
     let diagnostics = validate(&doc, &registry).err().expect("abstract block");
     assert_eq!(diagnostics.len(), 1);
     assert_eq!(diagnostics[0].label, "unknown block");
-    assert_eq!(diagnostics[0].help, None);
+    assert_eq!(diagnostics[0].help.as_deref(), None);
 }
 
 #[test]

@@ -51,7 +51,10 @@ Each coded diagnostic includes a help link to its section of the
 the suggested fix on a separate line. Both `puppet --help` and
 `puppet bake --help` link to the catalog index.
 
-Source errors retain their Ariadne reports. Argument errors use clap's
+Source errors retain their Ariadne reports. For a mistyped reference the
+header points to the use, and the excerpt also marks the target declaration.
+A file containing only materials points to the first `Material` keyword.
+Argument errors use clap's
 usage messages. Viewer launch warnings have no diagnostic code. A failure
 to write a diagnostic or warning to stderr leaves the bake status unchanged.
 

@@ -175,6 +175,7 @@ fn invalid_sources_never_replace_the_previous_model() {
     fs::write(dir.join("old.glb"), "previous").unwrap();
     for (source, code, position) in [
         ("", "P004", "1:1"),
+        ("// Paints\n  Material red {}", "P004", "2:3"),
         ("Box {}", "P004", "1:1"),
         ("box {width:1 height:2 depth:3}", "P003", "1:1"),
         ("Box {width:1 width:4 height:2 depth:3}", "P002", "1:14"),
@@ -183,6 +184,16 @@ fn invalid_sources_never_replace_the_previous_model() {
         ("Box {position:[1,2,3]}", "P001", "1:15"),
         ("Box {width:1height:2depth:3}", "P001", "1:12"),
         ("Box {width:1 height:2 depth:3 y:bad}", "P005", "1:33"),
+        (
+            "Box {\nmaterial:other width:1 height:1 depth:1}\nBox other {width:1 height:1 depth:1}",
+            "P005",
+            "2:10",
+        ),
+        (
+            "Box other {width:1 height:1 depth:1}\nBox {material:other width:1 height:1 depth:1}",
+            "P005",
+            "2:15",
+        ),
         ("// hello\n@", "P001", "2:1"),
     ] {
         fs::write(dir.join("bad.puppet"), source).unwrap();

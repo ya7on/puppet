@@ -105,7 +105,13 @@ fn syntax_errors_point_to_the_offending_token_or_eof() {
         assert_eq!(error.code, DiagnosticCode::InvalidSyntax, "{error:?}");
         assert_eq!(&source[error.span.into_range()], expected, "{error:?}");
         if matches!(expected, "[" | "]" | ",") {
-            assert!(error.help.unwrap().contains("one value per property"));
+            assert!(
+                error
+                    .help
+                    .as_deref()
+                    .unwrap()
+                    .contains("one value per property")
+            );
         }
         if expected.is_empty() {
             assert_eq!(error.span.start, source.len());
@@ -240,7 +246,7 @@ fn malformed_numbers_have_independent_literal_spans() {
             assert!(error.message.contains(literal), "{literal}: {error:?}");
             assert_eq!(error.span.context, SourceId(12));
             assert_eq!(&source[error.span.into_range()], *literal);
-            assert!(error.help.unwrap().contains("whitespace"));
+            assert!(error.help.as_deref().unwrap().contains("whitespace"));
         }
     }
 }

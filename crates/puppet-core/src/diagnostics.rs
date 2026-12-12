@@ -5,8 +5,8 @@ use puppet_parser::{
 };
 
 use crate::{
-    classes::{BOX, CYLINDER, MATERIAL, box_help},
-    registry::ClassRegistry,
+    classes::{BOX, CYLINDER, box_help},
+    registry::{ClassRegistry, ResolvedClass},
 };
 
 pub(crate) fn empty_document(source: SourceId, registry: &ClassRegistry) -> Diagnostic {
@@ -27,6 +27,16 @@ pub(crate) fn empty_document(source: SourceId, registry: &ClassRegistry) -> Diag
     Diagnostic::new(DiagnosticCode::MissingDeclaration, span, message)
         .with_label("no blocks found")
         .with_help(help)
+}
+
+pub(crate) fn missing_geometry(span: Span) -> Diagnostic {
+    Diagnostic::new(
+        DiagnosticCode::MissingDeclaration,
+        span,
+        "A model needs at least one Box or Cylinder",
+    )
+    .with_label("materials alone provide no geometry")
+    .with_help(box_help::EMPTY)
 }
 
 pub(crate) enum Declaration {
@@ -93,22 +103,31 @@ pub(crate) fn forbidden_child(parent: &str, kind: &Spanned<String>) -> Diagnosti
     })
 }
 
-pub(crate) fn unknown_property(class: &str, name: &Spanned<String>) -> Diagnostic {
+pub(crate) fn unknown_property(class: &ResolvedClass, name: &Spanned<String>) -> Diagnostic {
+    let properties = class
+        .parameters
+        .iter()
+        .map(|param| param.name)
+        .collect::<Vec<_>>();
+    let help = if properties.is_empty() {
+        format!(
+            "Remove this property. '{}' accepts no properties.",
+            class.name
+        )
+    } else {
+        format!(
+            "Available properties for '{}': {}.",
+            class.name,
+            properties.join(", ")
+        )
+    };
     Diagnostic::new(
         DiagnosticCode::InvalidStructure,
         name.span,
-        format!("Unknown property '{}' for '{class}'", name.inner),
+        format!("Unknown property '{}' for '{}'", name.inner, class.name),
     )
     .with_label("unknown property")
-    .with_help(if class == BOX.name {
-        box_help::PROPERTY
-    } else if class == CYLINDER.name {
-        "Use 'radius_top', 'radius_bottom', 'height', 'segments', 'x', 'y', 'z' or 'material' for a cylinder."
-    } else if class == MATERIAL.name {
-        "Use 'albedo_color' for a material."
-    } else {
-        "Use a property declared by this class or its ancestors."
-    })
+    .with_help(help)
 }
 
 pub(crate) fn missing_property(class: &str, name: &str, span: Span) -> Diagnostic {

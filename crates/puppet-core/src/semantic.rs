@@ -159,7 +159,7 @@ where
                 &mut self.errors,
             ) {
                 self.errors
-                    .push(diagnostics::unknown_property(class.name, &prop.name));
+                    .push(diagnostics::unknown_property(class, &prop.name));
             }
             return;
         };

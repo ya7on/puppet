@@ -113,6 +113,8 @@ Box base { width: 4 height: 1 depth: 4 y: 0.5 }
 Box tower { width: 1 height: 2 depth: 1 y: 1.5 }
 ```
 
+For an unknown property, check the help line for the full list of properties
+the class accepts, including inherited ones such as `material` on a box.
 Class and property names are case-sensitive. Write `Box`, `Cylinder` or `Material`
 and use lowercase property names. For a cylinder, specify `radius_top` and
 `radius_bottom` separately. A single `radius` property is unsupported.
@@ -128,7 +130,7 @@ write `y: 1` inside `Box`. A separate `Spatial` block is invalid.
 
 **Missing declaration**
 
-The model is empty or a block is missing a required property. Puppet
+The model has no geometry or a block is missing a required property. Puppet
 reports each missing property separately. Comments alone leave a model empty.
 
 **Example**
@@ -147,6 +149,14 @@ Box shelf { width: 3 height: 0.1 depth: 1 y: 1 }
 
 For an empty model, start with `Box { width: 1 height: 1 depth: 1 }`. You can omit
 `x`, `y` and `z` to center the box at the origin.
+
+If the file contains only materials, Puppet marks the first `Material`.
+Keep your materials and add a `Box` or `Cylinder` to give the model geometry.
+
+```puppet
+Material red { albedo_color: #FF0000 }
+Box { width: 1 height: 1 depth: 1 material: red }
+```
 
 <a id="read-a-source-error"></a>
 <a id="P005"></a>
@@ -204,8 +214,9 @@ If a coordinate contains a name such as `y: low`, replace the name with
 a number or omit the property to use zero.
 
 For `material: red`, check that a [material](material.md) named `red`
-exists. A shape with that name cannot supply a material. To use a hex color,
-write `Material red { albedo_color: #FF0000 }` outside the box.
+exists. If Puppet marks `red` with `Box declared here`, that name belongs to
+a box. Give the material a unique name and use it in the `material` property.
+The material can appear before or after the shape that uses it.
 
 An overflow means the magnitude is too large. An underflow means a nonzero
 value rounds to zero. Use positive box dimensions and cylinder heights.

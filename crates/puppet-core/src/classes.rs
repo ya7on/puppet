@@ -122,7 +122,5 @@ pub(crate) mod box_help {
     pub const EMPTY: &str = "Add a top-level block such as Box { width: 1 height: 1 depth: 1 }.";
     pub const DUPLICATE: &str = "Keep only one declaration of this property in the box.";
     pub const NESTED: &str = "Move the inner block outside the box.";
-    pub const PROPERTY: &str =
-        "Use 'width', 'height', 'depth', 'x', 'y', 'z' or 'material' for a box.";
     pub const MISSING_DIMENSION: &str = "Give the missing dimension a positive value in meters.";
 }

@@ -73,10 +73,13 @@ When several concrete classes are available, unknown block diagnostics list
 their names. A model needs at least one box or cylinder.
 
 - `P002` marks a duplicate name or property and references its first declaration.
-- `P003` covers unknown blocks, nested blocks and unknown properties.
-- `P004` covers a model without geometry or a missing required property.
+- `P003` covers unknown blocks, nested blocks and unknown properties. Property
+  hints use the resolved class's ordered parameters, including inherited ones.
+- `P004` covers a model without geometry or a missing required property. A
+  materials-only model points to its first `Material` keyword.
 - `P005` covers missing targets, type mismatches, numeric range errors and constraint failures.
-  Each failing property points to its own literal. Underflow during conversion
+  Each failing property points to its own literal. A reference to an object of
+  the wrong class also marks the declaration with its class name. Underflow during conversion
   and during halving have distinct diagnostics.
 
 ## Class resolution

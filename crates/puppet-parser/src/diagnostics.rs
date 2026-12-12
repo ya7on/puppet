@@ -4,7 +4,7 @@ use std::io::{self, Write};
 
 use ariadne::{Color, Config, IndexType, Label, Report, ReportKind, Source};
 
-use crate::span::Span;
+use crate::span::{Span, Spanned};
 
 /// Stable public classes shared by source diagnostics and the CLI.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,9 +52,10 @@ pub struct Diagnostic {
     pub message: String,
     pub span: Span,
     pub label: Cow<'static, str>,
-    pub help: Option<&'static str>,
+    pub help: Option<Cow<'static, str>>,
     pub note: Option<&'static str>,
     pub previous: Option<Span>,
+    pub related: Option<Spanned<Cow<'static, str>>>,
 }
 
 impl Diagnostic {
@@ -67,6 +68,7 @@ impl Diagnostic {
             help: None,
             note: None,
             previous: None,
+            related: None,
         }
     }
 
@@ -75,8 +77,8 @@ impl Diagnostic {
         self
     }
 
-    pub fn with_help(mut self, help: &'static str) -> Self {
-        self.help = Some(help);
+    pub fn with_help(mut self, help: impl Into<Cow<'static, str>>) -> Self {
+        self.help = Some(help.into());
         self
     }
 
@@ -87,6 +89,14 @@ impl Diagnostic {
 
     pub fn with_previous(mut self, previous: Span) -> Self {
         self.previous = Some(previous);
+        self
+    }
+
+    pub fn with_related(mut self, span: Span, label: impl Into<Cow<'static, str>>) -> Self {
+        self.related = Some(Spanned {
+            span,
+            inner: label.into(),
+        });
         self
     }
 }
@@ -121,7 +131,7 @@ pub fn write_errors(
             .with_message(&error.message)
             .with_label(Label::new(span).with_message(&error.label));
         let url = error.code.documentation_url();
-        report = report.with_help(match error.help {
+        report = report.with_help(match error.help.as_deref() {
             Some(help) => format!("{help}\n{url}"),
             None => url,
         });
@@ -134,6 +144,18 @@ pub fn write_errors(
                 Label::new((filename, first.into_range()))
                     .with_order(-1)
                     .with_message("first declared here"),
+            );
+        }
+        if let Some(related) = &error.related {
+            let order = if related.span.start < error.span.start {
+                -1
+            } else {
+                1
+            };
+            report = report.with_label(
+                Label::new((filename, related.span.into_range()))
+                    .with_order(order)
+                    .with_message(&related.inner),
             );
         }
         report.finish().write((filename, &source), &mut writer)?;
