@@ -1,15 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 246"
-     font-family="system-ui, sans-serif" font-size="16" fill="#172f40">
+     font-family="system-ui, sans-serif" font-size="16" style="color-scheme: light dark" fill="CanvasText">
   <title>Capsule height and radius</title>
-  <rect width="600" height="246" rx="10" fill="#f3f7f8"/>
   <!-- The profile uses 140 units per meter. -->
-  <rect x="202" y="25" width="140" height="196" rx="70" fill="#c4efe3"/>
-  <path d="M202 95H342V151H202Z" fill="#80d0c0"/>
-  <rect x="202" y="25" width="140" height="196" rx="70" fill="none" stroke="#08746c" stroke-width="2"/>
-  <g stroke="#08746c" stroke-dasharray="4 4">
+  <rect x="202" y="25" width="140" height="196" rx="70" fill="#4299d8" fill-opacity=".2" stroke="CanvasText" stroke-width="2"/>
+  <path d="M202 95H342V151H202Z" fill="#4299d8" fill-opacity=".4"/>
+  <g stroke="CanvasText" stroke-opacity=".6" stroke-dasharray="4 4">
     <path d="M202 95H342M202 151H342M272 25V221"/>
   </g>
-  <g stroke="#536f80" fill="none" stroke-width="1.3">
+  <g stroke="CanvasText" fill="none" stroke-width="1.3">
     <path d="M144 25H267M144 221H267M152 25V221"/>
     <path d="M350 95H380M350 151H380M372 95V151"/>
   </g>
@@ -19,10 +17,10 @@
     <text x="466" y="119">straight section</text>
     <text x="466" y="140" font-weight="650">0.4 m</text>
   </g>
-  <g stroke="#b45113" fill="none" stroke-width="2">
+  <g stroke="CanvasText" fill="none" stroke-width="2">
     <path d="M272 95L321.5 45.5H378"/>
     <path d="M311 47L321.5 45.5L320 56"/>
   </g>
-  <circle cx="272" cy="95" r="4" fill="#b45113"/>
-  <text x="390" y="51" fill="#9a400b" font-weight="650">radius 0.5 m</text>
+  <circle cx="272" cy="95" r="4"/>
+  <text x="390" y="51" font-weight="650">radius 0.5 m</text>
 </svg>

@@ -1,12 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 308" role="img"
      aria-labelledby="title description" font-family="system-ui, sans-serif"
-     font-size="18" fill="#172f40" text-anchor="middle">
+     font-size="18" style="color-scheme: light dark" fill="CanvasText" text-anchor="middle">
   <title id="title">Three and four segments viewed from above</title>
   <desc id="description">Both rings start at the back on negative Z and turn
     toward negative X. The triangle has an edge at the front. The square has
     a corner on each axis.</desc>
-  <rect width="720" height="308" rx="12" fill="#f3f7f8"/>
-  <path d="M360 20V288" stroke="#c8d7dc"/>
+  <path d="M360 20V288" stroke="CanvasText" stroke-opacity=".25"/>
   <g font-size="19" font-weight="650">
     <text x="180" y="32">3 segments</text>
     <text x="540" y="32">4 segments</text>
@@ -14,7 +13,7 @@
 
   <defs>
     <g id="axes">
-      <g fill="none" stroke="#8ea6b0" stroke-width="1.3" stroke-dasharray="4 4">
+      <g fill="none" stroke="CanvasText" stroke-opacity=".5" stroke-width="1.3" stroke-dasharray="4 4">
         <path d="M-110 0H110M0-84V98"/>
         <circle r="84"/>
       </g>
@@ -22,32 +21,32 @@
       <text y="117">+Z · front</text>
       <text x="-134" y="6">−X</text>
       <text x="134" y="6">+X</text>
-      <path d="M10-84H58" stroke="#b45113" stroke-width="1.6"/>
-      <text x="88" y="-78" fill="#b45113" font-weight="600">Start</text>
+      <path d="M10-84H58" stroke="CanvasText" stroke-width="1.6"/>
+      <text x="88" y="-78" font-weight="600">Start</text>
     </g>
-    <g id="direction" fill="#b45113">
+    <g id="direction">
       <path d="M0-1.8H60V-8L78 0L60 8V1.8H0Z"/>
-      <circle r="7.5" stroke="#fff" stroke-width="2"/>
+      <circle r="7.5" stroke="Canvas" stroke-width="2"/>
     </g>
   </defs>
 
   <!-- Equal radii in the XZ plane, with +Z pointing down the page. -->
   <g transform="translate(180 171)">
     <use href="#axes"/>
-    <path d="M0-84L-72.746 42H72.746Z" fill="#93d3c8" fill-opacity=".5"
-          stroke="#08746c" stroke-width="2.5"/>
+    <path d="M0-84L-72.746 42H72.746Z" fill="#4299d8" fill-opacity=".2"
+          stroke="CanvasText" stroke-width="2.5"/>
     <use href="#direction" transform="translate(0 -84) rotate(120)"/>
-    <g fill="#08746c" stroke="#fff" stroke-width="2">
+    <g stroke="Canvas" stroke-width="2">
       <circle cx="-72.746" cy="42" r="6"/>
       <circle cx="72.746" cy="42" r="6"/>
     </g>
   </g>
   <g transform="translate(540 171)">
     <use href="#axes"/>
-    <path d="M0-84L-84 0L0 84L84 0Z" fill="#93d3c8" fill-opacity=".5"
-          stroke="#08746c" stroke-width="2.5"/>
+    <path d="M0-84L-84 0L0 84L84 0Z" fill="#4299d8" fill-opacity=".2"
+          stroke="CanvasText" stroke-width="2.5"/>
     <use href="#direction" transform="translate(0 -84) rotate(135)"/>
-    <g fill="#08746c" stroke="#fff" stroke-width="2">
+    <g stroke="Canvas" stroke-width="2">
       <circle cx="-84" r="6"/>
       <circle cy="84" r="6"/>
       <circle cx="84" r="6"/>

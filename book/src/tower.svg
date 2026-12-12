@@ -1,18 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" font-family="system-ui, sans-serif" font-size="16" fill="#1a3147">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" font-family="system-ui, sans-serif" font-size="16" style="color-scheme: light dark" fill="CanvasText">
   <title>Front view of the tower in meters</title>
-  <rect width="640" height="340" rx="12" fill="#f4f7fa"/>
   <!-- One meter spans 100 units. The origin is at (300, 290). -->
-  <g stroke-width="2">
-    <rect x="100" y="240" width="400" height="50" fill="#b8dcf8" stroke="#246293"/>
-    <rect x="250" y="40" width="100" height="200" fill="#ffdda6" stroke="#a55210"/>
+  <g stroke="CanvasText" stroke-width="2">
+    <rect x="100" y="240" width="400" height="50" fill="#4299d8" fill-opacity=".2"/>
+    <rect x="250" y="40" width="100" height="200" fill="#ffa52a" fill-opacity=".4"/>
   </g>
-  <g fill="none" stroke="#52687b">
+  <g fill="none" stroke="CanvasText">
     <path d="M80 290H520 M80 40H250 M80 240H100" stroke-dasharray="5 4"/>
     <path d="M80 20V306 M74 27L80 20L86 27 M74 40H86 M74 240H86 M74 290H86"/>
     <path d="M300 140H386 M300 265H514"/>
   </g>
-  <circle cx="300" cy="140" r="5" fill="#943d00"/>
-  <circle cx="300" cy="265" r="5" fill="#164c7c"/>
+  <circle cx="300" cy="140" r="5"/>
+  <circle cx="300" cy="265" r="5"/>
   <g text-anchor="end">
     <text x="62" y="45">2.5</text>
     <text x="62" y="245">0.5</text>
@@ -20,10 +19,10 @@
   </g>
   <g font-weight="600">
     <text x="96" y="27">Y (m)</text>
-    <text x="396" y="145" fill="#943d00">tower · Y = 1.5</text>
-    <text x="524" y="270" fill="#164c7c">Y = 0.25</text>
-    <text x="122" y="270" fill="#164c7c">base</text>
+    <text x="396" y="145">tower · Y = 1.5</text>
+    <text x="524" y="270">Y = 0.25</text>
+    <text x="122" y="270">base</text>
   </g>
   <text x="300" y="318" text-anchor="middle">4 m wide</text>
-  <path d="M100 298V318 M100 312H246 M354 312H500 M500 298V318" stroke="#52687b"/>
+  <path d="M100 298V318 M100 312H246 M354 312H500 M500 298V318" stroke="CanvasText"/>
 </svg>
