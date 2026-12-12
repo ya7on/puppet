@@ -23,36 +23,44 @@ fn rejects_unmapped_objects_before_lowering() {
 #[test]
 fn rejects_incompatible_box_declarations_at_binding_time() {
     const INVALID: &[(&str, &[Parameter])] = &[
-        ("missing position", &[SIZE]),
-        ("missing size", &[POSITION]),
+        ("missing position", &[WIDTH, HEIGHT, DEPTH]),
+        ("missing width", &[POSITION, HEIGHT, DEPTH]),
+        ("missing height", &[POSITION, WIDTH, DEPTH]),
+        ("missing depth", &[POSITION, WIDTH, HEIGHT]),
         (
-            "unconstrained size",
+            "vector width",
             &[
                 POSITION,
                 Parameter {
                     kind: ParameterType::Vec3,
-                    ..SIZE
+                    ..WIDTH
                 },
+                HEIGHT,
+                DEPTH,
             ],
         ),
         (
-            "optional size",
+            "optional height",
             &[
                 POSITION,
+                WIDTH,
                 Parameter {
-                    requirement: Requirement::Optional(ParameterValue::Vec3([1.; 3])),
-                    ..SIZE
+                    requirement: Requirement::Optional(ParameterValue::Number(1.)),
+                    ..HEIGHT
                 },
+                DEPTH,
             ],
         ),
         (
-            "constrained position",
+            "scalar position",
             &[
                 Parameter {
                     name: POSITION.name,
-                    ..SIZE
+                    ..WIDTH
                 },
-                SIZE,
+                WIDTH,
+                HEIGHT,
+                DEPTH,
             ],
         ),
     ];
@@ -71,7 +79,7 @@ fn rejects_incompatible_box_declarations_at_binding_time() {
     }
     let registry = ClassRegistry::new(&[Class {
         parent: None,
-        parameters: &[POSITION, SIZE],
+        parameters: &[POSITION, WIDTH, HEIGHT, DEPTH],
         children: &["Box"],
         ..BOX
     }])
@@ -101,7 +109,7 @@ fn distinct_class_ids_can_share_box_lowering_with_reordered_properties() {
         },
         Class {
             parent: Some("Object"),
-            parameters: &[SIZE, POSITION],
+            parameters: &[DEPTH, HEIGHT, WIDTH, POSITION],
             ..BOX
         },
     ])
@@ -112,8 +120,11 @@ fn distinct_class_ids_can_share_box_lowering_with_reordered_properties() {
     })
     .unwrap();
     let registry = lowering.registry();
-    let doc = puppet_parser::parse("Derived a {position:[-2,0,1] size:[1,2,3]} Box {size:[3,2,1]}")
-        .unwrap();
+    let doc = puppet_parser::parse(
+        "Derived a {position:[-2,0,1] width:1 height:2 depth:3}
+         Box {width:3 height:2 depth:1}",
+    )
+    .unwrap();
     let tree = crate::semantic::validate(&doc, registry).unwrap();
     let a = tree[tree.roots[0]].class_id;
     let b = tree[tree.roots[1]].class_id;
@@ -138,21 +149,21 @@ fn each_root_uses_its_own_class_property_order() {
     let registry = ClassRegistry::new(&[
         Class {
             parent: None,
-            parameters: &[POSITION, SIZE],
+            parameters: &[POSITION, WIDTH, HEIGHT, DEPTH],
             ..BOX
         },
         Class {
             name: "Panel",
             parent: None,
-            parameters: &[SIZE, POSITION],
+            parameters: &[DEPTH, HEIGHT, WIDTH, POSITION],
             ..BOX
         },
     ])
     .unwrap();
     let lowering = Lowering::bind_with(registry, Plan::bind_box).unwrap();
     let doc = puppet_parser::parse(
-        "Box   { size:[1,2,3] position:[0,1,0] }
-         Panel { size:[3,2,1] position:[-4,0,5] }",
+        "Box   { width:1 height:2 depth:3 position:[0,1,0] }
+         Panel { width:3 height:2 depth:1 position:[-4,0,5] }",
     )
     .unwrap();
     let tree = crate::semantic::validate(&doc, lowering.registry()).unwrap();
@@ -176,7 +187,7 @@ fn descendants_must_choose_a_conversion_and_account_for_all_properties() {
     };
     const ROOT: Class = Class {
         parent: None,
-        parameters: &[POSITION, SIZE],
+        parameters: &[POSITION, WIDTH, HEIGHT, DEPTH],
         ..BOX
     };
     let registry = ClassRegistry::new(&[ROOT, DERIVED]).unwrap();
@@ -187,7 +198,7 @@ fn descendants_must_choose_a_conversion_and_account_for_all_properties() {
 
     const REQUIRED: Parameter = Parameter {
         name: "bevel",
-        ..SIZE
+        ..WIDTH
     };
     const OPTIONAL: Parameter = Parameter {
         name: "bevel",
@@ -224,9 +235,9 @@ fn rejects_a_tree_from_another_registry_before_reading_property_slots() {
         .unwrap();
         Lowering::bind(registry).unwrap()
     }
-    let a = bind(&[SIZE, POSITION]);
-    let b = bind(&[POSITION, SIZE]);
-    let doc = puppet_parser::parse("Box { size:[1,2,3] position:[-4,0,5] }").unwrap();
+    let a = bind(&[DEPTH, HEIGHT, WIDTH, POSITION]);
+    let b = bind(&[POSITION, WIDTH, HEIGHT, DEPTH]);
+    let doc = puppet_parser::parse("Box { width:1 height:2 depth:3 position:[-4,0,5] }").unwrap();
     let tree = crate::semantic::validate(&doc, a.registry()).unwrap();
     assert_eq!(b.lower(&tree), Err(RegistryMismatch));
     let scene = a.lower(&tree).unwrap();

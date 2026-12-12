@@ -3,6 +3,8 @@ use std::{fs, path::Path, process::Command};
 use gltf::Gltf;
 use tempfile::tempdir;
 
+const UNIT_BOX: &str = "Box { width: 1 height: 1 depth: 1 }";
+
 fn bake(directory: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_puppet"));
     command
@@ -46,7 +48,7 @@ fn bakes_example_beside_source_and_replaces_an_older_output() {
 fn closed_stdout_pipe_keeps_the_model_and_success_status() {
     let tmp = tempdir().unwrap();
     let dir = tmp.path();
-    fs::write(dir.join("input.puppet"), "Box {size:[1,1,1]}").unwrap();
+    fs::write(dir.join("input.puppet"), UNIT_BOX).unwrap();
     let (reader, writer) = std::io::pipe().unwrap();
     drop(reader);
 
@@ -86,7 +88,7 @@ fn closed_stderr_pipe_preserves_the_bake_failure_status() {
 fn uses_both_environment_variables_and_creates_directories() {
     let tmp = tempdir().unwrap();
     let dir = tmp.path();
-    fs::write(dir.join("env.puppet"), "Box {size:[1,1,1]}").unwrap();
+    fs::write(dir.join("env.puppet"), UNIT_BOX).unwrap();
     let output = bake(dir)
         .env("PUPPET_INPUT", "env.puppet")
         .env("PUPPET_OUTPUT", "out/env.glb")
@@ -133,7 +135,7 @@ fn missing_launcher_warns_only_after_a_successful_bake() {
     command
         .env("PATH", dir)
         .args(["--open", "./input.puppet", "-o", "my model.glb"]);
-    fs::write(dir.join("input.puppet"), "Box {size:[1,1,1]}").unwrap();
+    fs::write(dir.join("input.puppet"), UNIT_BOX).unwrap();
     let output = command.output().unwrap();
     assert!(output.status.success(), "{output:?}");
     assert_eq!(output.stdout, b"my model.glb\n");
@@ -174,11 +176,11 @@ fn invalid_sources_never_replace_the_previous_model() {
     for (source, code, position) in [
         ("", "P004", "1:1"),
         ("Box {}", "P004", "1:1"),
-        ("box {size:[1,2,3]}", "P003", "1:1"),
-        ("Box {size:[1,2,3] size:[4,5,6]}", "P002", "1:19"),
-        ("Box {size:[1,2,3]\n Box {}}", "P003", "2:2"),
-        ("Box {\n size:[1,-2,3]}", "P005", "2:10"),
-        ("Box {size:[1,2,3}", "P001", "1:17"),
+        ("box {width:1 height:2 depth:3}", "P003", "1:1"),
+        ("Box {width:1 width:4 height:2 depth:3}", "P002", "1:14"),
+        ("Box {width:1 height:2 depth:3\n Box {}}", "P003", "2:2"),
+        ("Box {\n height: -2 width:1 depth:3}", "P005", "2:10"),
+        ("Box {position:[1,2,3}", "P001", "1:21"),
         ("// hello\n@", "P001", "2:1"),
     ] {
         fs::write(dir.join("bad.puppet"), source).unwrap();
@@ -207,14 +209,14 @@ fn invalid_sources_never_replace_the_previous_model() {
 }
 
 #[test]
-fn reports_every_missing_size_in_one_bake() {
+fn reports_every_missing_dimension_in_one_bake() {
     let tmp = tempdir().unwrap();
     fs::write(tmp.path().join("boxes.puppet"), "Box {}\nBox {}").unwrap();
     let output = bake(tmp.path()).arg("boxes.puppet").output().unwrap();
     assert_eq!(output.status.code(), Some(1));
     let stderr = String::from_utf8(output.stderr).unwrap();
-    assert_eq!(stderr.matches("error[P004]:").count(), 2);
-    assert_eq!(stderr.matches("errors.html#p004").count(), 2);
+    assert_eq!(stderr.matches("error[P004]:").count(), 6);
+    assert_eq!(stderr.matches("errors.html#p004").count(), 6);
     assert!(stderr.contains("boxes.puppet:1:1"));
     assert!(stderr.contains("boxes.puppet:2:1"));
 }
@@ -224,7 +226,7 @@ fn refuses_to_overwrite_source_through_a_missing_directory() {
     let tmp = tempdir().unwrap();
     let dir = tmp.path();
     let input = dir.join("input.puppet");
-    let source = b"Box {size:[1,1,1]}";
+    let source = UNIT_BOX.as_bytes();
     fs::write(&input, source).unwrap();
 
     let output = bake(dir)
@@ -251,7 +253,7 @@ fn refuses_to_overwrite_source_through_a_missing_directory() {
 fn reports_file_errors_and_refuses_to_overwrite_source() {
     let tmp = tempdir().unwrap();
     let dir = tmp.path();
-    let source = "Box {size:[1,1,1]}";
+    let source = UNIT_BOX;
     fs::write(dir.join("input.puppet"), source).unwrap();
     for (input, destination, context, help) in [
         (
@@ -298,7 +300,7 @@ fn reports_file_errors_and_refuses_to_overwrite_source() {
 fn reports_an_unresolvable_output_without_replacing_the_link() {
     let tmp = tempdir().unwrap();
     let dir = tmp.path();
-    fs::write(dir.join("input.puppet"), "Box {size:[1,1,1]}").unwrap();
+    fs::write(dir.join("input.puppet"), UNIT_BOX).unwrap();
     let link = dir.join("loop.glb");
     std::os::unix::fs::symlink("loop.glb", &link).unwrap();
     let output = bake(dir)
@@ -333,7 +335,8 @@ fn unreadable_encoding_suggests_utf8() {
 #[test]
 fn invalid_values_share_a_code_but_explain_each_problem() {
     let tmp = tempdir().unwrap();
-    let source = "Box { size:[1,2] position:[0,0,9999999999999999999999999999999999999999] }";
+    let source =
+        "Box { position:[1,2] height:2 depth:3 width:9999999999999999999999999999999999999999 }";
     fs::write(tmp.path().join("bad.puppet"), source).unwrap();
     let output = bake(tmp.path()).arg("bad.puppet").output().unwrap();
     assert_eq!(output.status.code(), Some(1));

@@ -5,7 +5,7 @@ use puppet_parser::{
 };
 
 use crate::{
-    classes::{BOX, SIZE, box_help},
+    classes::{BOX, box_help},
     registry::ClassRegistry,
 };
 
@@ -119,8 +119,8 @@ pub(crate) fn missing_property(class: &str, name: &str, span: Span) -> Diagnosti
         format!("Missing required property '{name}' for '{class}'"),
     )
     .with_label(format!("missing {name}"))
-    .with_help(if class == BOX.name && name == SIZE.name {
-        box_help::MISSING_SIZE
+    .with_help(if class == BOX.name {
+        box_help::MISSING_DIMENSION
     } else {
         "Add the required property to this block."
     })

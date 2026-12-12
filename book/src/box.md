@@ -3,13 +3,15 @@
 **Concrete class** · Extends [`Primitive`](primitive.md)
 
 A `Box` is a solid rectangular shape with edges parallel to the coordinate
-axes. Use one block per part. For a cube, give all three axes the same size.
+axes. Use one block per part. For a cube, set all three dimensions equal.
 
 ## Properties
 
 | Property | Value in meters | Default | Defined by |
 | --- | --- | --- | --- |
-| [`size`](#size) | `[width, height, depth]` | Required | `Box` |
+| [`width`](#dimensions) | Positive length along X | Required | `Box` |
+| [`height`](#dimensions) | Positive length along Y | Required | `Box` |
+| [`depth`](#dimensions) | Positive length along Z | Required | `Box` |
 | [`position`](#position) | `[x, y, z]` | `[0, 0, 0]` | [`Spatial`](spatial.md#position) |
 
 Write each `Box` at the top level. The optional [name](syntax.md#names)
@@ -19,27 +21,30 @@ goes between `Box` and `{`. Boxes cannot contain child blocks.
 
 ```puppet
 Box shelf {
-    size: [1.2, 0.04, 0.3]
+    width: 1.2
+    height: 0.04
+    depth: 0.3
     position: [0, 1.4, -0.15]
 }
 ```
 
-## size
+## Dimensions
 
-Supply [three positive numbers](syntax.md#numbers-and-vectors). Each gives
-the full length along one axis. X controls width, Y controls height and Z
-controls depth. The shelf above is 1.2 m wide, 4 cm
-thick and 30 cm deep. Doubling its thickness adds 2 cm above and 2 cm below
-its center.
+Set `width`, `height` and `depth` once each, in any order. Each takes one
+[positive number](syntax.md#numbers-and-vectors) giving the full length
+along its axis in meters.
+
+The shelf above is 1.2 m wide, 4 cm thick and 30 cm deep. Changing
+`height` to `0.08` adds 2 cm above and 2 cm below its center.
 
 ## position
 
 The [position inherited from `Spatial`](spatial.md#position) locates the
 **center** of the box. Y points up. Negative, zero and positive coordinates
-are allowed. For each axis, subtract half the size to find one face
+are allowed. For each axis, subtract half the length to find one face
 and add half to find the opposite face.
 
-| Shelf axis | Center | Half of size | Extent in meters |
+| Shelf axis | Center | Half length | Extent in meters |
 | --- | ---: | ---: | --- |
 | X | 0 | 0.6 | −0.6 to 0.6 |
 | Y | 1.4 | 0.02 | 1.38 to 1.42 |
@@ -50,7 +55,7 @@ To place another part on this shelf, use 1.42 m as the surface height in
 
 ## Limits and export
 
-Puppet stores coordinates as 32-bit floating-point numbers. They must be
+Puppet stores dimensions and coordinates as 32-bit floating-point numbers. They must be
 finite, and nonzero values must survive conversion without rounding to zero.
 If even a very long decimal fraction rounds to zero, Puppet reports [`P005`](errors.md#p005).
 You can write an exact zero as `0`, `0.0` or `-0.0` in a position.

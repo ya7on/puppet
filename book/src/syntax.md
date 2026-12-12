@@ -7,13 +7,17 @@ only [`Box`](box.md) can start a block.
 ```puppet
 // Two posts with a gap between them
 Box left_post {
-    size: [0.2, 2, 0.2]
+    width: 0.2
+    height: 2
+    depth: 0.2
     position: [-1, 1, 0]
 }
 
 Box right_post {
     position: [1, 1, 0] // Same height, opposite side
-    size: [0.2, 2, 0.2]
+    width: 0.2
+    height: 2
+    depth: 0.2
 }
 ```
 
@@ -22,7 +26,7 @@ Box right_post {
 - Write the class name, an optional instance name and a body enclosed in `{ }`.
   Put all blocks at the top level. There is no surrounding scene block.
 - Inside the braces, write each property as `key: value`. Properties can
-  appear in either order. Write each at most once per block.
+  appear in any order. Write each at most once per block.
 - Use commas between vector components only. Leave out commas and semicolons
   between properties and between blocks.
 - Spaces, indentation and line breaks can separate tokens. A `//` comment
@@ -33,7 +37,7 @@ Box right_post {
 A small unnamed box fits on one line.
 
 ```puppet
-Box { size: [0.1, 0.1, 0.1] }
+Box { width: 0.1 height: 0.1 depth: 0.1 }
 ```
 
 ## Names
@@ -44,12 +48,13 @@ that, digits are also allowed. Write names without quotes. For instance,
 
 Names must be unique across the file. You can leave any number of boxes
 unnamed. Spelling is case-sensitive, so `Left` and `left` are distinct names.
-Class names use PascalCase. Write `Box` with a capital B. Property names
-`size` and `position` are lowercase.
+Class names use PascalCase. Write `Box` with a capital B. Write `width`, `height`,
+`depth` and `position` in lowercase.
 
 ## Numbers and vectors
 
-Both box properties take a vector of **exactly three numbers** in X, Y, Z
+Each [box dimension](box.md#dimensions) takes one positive number in meters.
+The optional `position` takes a vector of **exactly three numbers** in X, Y, Z
 order. Enclose it in square brackets and separate the numbers with commas.
 A final comma is optional, so `[1, 2, 3,]` and `[1, 2, 3]` mean the same thing.
 
@@ -62,4 +67,4 @@ A final comma is optional, so `[1, 2, 3,]` and `[1, 2, 3]` mean the same thing.
 
 Use a decimal point with digits on both sides for fractions. Write literal
 numbers throughout. You cannot refer to another box, a variable or a formula
-inside a vector.
+in a property value.

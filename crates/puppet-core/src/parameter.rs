@@ -21,15 +21,12 @@ pub(crate) enum Requirement {
 #[derive(Clone, Copy)]
 pub(crate) enum ParameterType {
     Vec3,
-    PositiveVec3 {
-        message: &'static str,
-        help: &'static str,
-        too_small: &'static str,
-    },
+    PositiveNumber,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum ParameterValue {
+    Number(f32),
     Vec3([f32; 3]),
 }
 
@@ -43,31 +40,45 @@ pub(crate) enum Argument<'doc> {
 }
 
 impl Argument<'_> {
+    fn value(&self) -> ParameterValue {
+        match self {
+            Self::Explicit { value, .. } | Self::Default(value) => *value,
+        }
+    }
+
     pub fn vec3(&self) -> [f32; 3] {
-        let ParameterValue::Vec3(vector) = match self {
-            Self::Explicit { value, .. } => *value,
-            Self::Default(value) => *value,
+        let ParameterValue::Vec3(vector) = self.value() else {
+            unreachable!("expected a vector slot")
         };
         vector
     }
+
+    pub fn number(&self) -> f32 {
+        let ParameterValue::Number(number) = self.value() else {
+            unreachable!("expected a number slot")
+        };
+        number
+    }
 }
 
-impl ParameterType {
-    fn accepts(self, component: f32) -> bool {
-        match self {
-            Self::Vec3 => true,
-            Self::PositiveVec3 { .. } => component * 0.5 > 0.0,
-        }
-    }
+// The mesh extends half a dimension to either side of the center.
+fn valid_dimension(value: f32) -> bool {
+    value.is_finite() && value * 0.5 > 0.0
 }
 
 impl Parameter {
     pub fn has_valid_default(&self) -> bool {
-        match self.requirement {
-            Requirement::Required => true,
-            Requirement::Optional(ParameterValue::Vec3(values)) => values
-                .into_iter()
-                .all(|n| n.is_finite() && self.kind.accepts(n)),
+        let Requirement::Optional(default) = self.requirement else {
+            return true;
+        };
+        match (self.kind, default) {
+            (ParameterType::Vec3, ParameterValue::Vec3(values)) => {
+                values.into_iter().all(f32::is_finite)
+            }
+            (ParameterType::PositiveNumber, ParameterValue::Number(value)) => {
+                valid_dimension(value)
+            }
+            _ => false,
         }
     }
 
@@ -76,6 +87,51 @@ impl Parameter {
         value: &'doc Spanned<Value>,
         errors: &mut Vec<Diagnostic>,
     ) -> Option<Argument<'doc>> {
+        let parsed = match self.kind {
+            ParameterType::Vec3 => self.parse_vector(value, errors)?,
+            ParameterType::PositiveNumber => self.parse_dimension(value, errors)?,
+        };
+        Some(Argument::Explicit {
+            value: parsed,
+            span: &value.span,
+        })
+    }
+
+    fn parse_dimension(
+        &self,
+        value: &Spanned<Value>,
+        errors: &mut Vec<Diagnostic>,
+    ) -> Option<ParameterValue> {
+        let number = coordinate(self.name, value, errors)?;
+        if valid_dimension(number) {
+            return Some(ParameterValue::Number(number));
+        }
+        let error = if number <= 0.0 {
+            Diagnostic::new(
+                DiagnosticCode::InvalidValue,
+                value.span,
+                format!("'{}' must be positive", self.name),
+            )
+            .with_label("expected a positive number")
+            .with_help("Use a positive length in meters.")
+        } else {
+            Diagnostic::new(
+                DiagnosticCode::InvalidValue,
+                value.span,
+                format!("'{}' is too small to halve", self.name),
+            )
+            .with_label("half of this dimension rounds to zero")
+            .with_help("Increase this dimension or rescale the model.")
+        };
+        errors.push(error);
+        None
+    }
+
+    fn parse_vector(
+        &self,
+        value: &Spanned<Value>,
+        errors: &mut Vec<Diagnostic>,
+    ) -> Option<ParameterValue> {
         let elements = match &value.inner {
             Value::Array(elements) if elements.len() == 3 => elements,
             other => {
@@ -98,37 +154,15 @@ impl Parameter {
         let mut result = [0.0; 3];
         let before = errors.len();
         for (component, element) in result.iter_mut().zip(elements) {
-            let Some(value) = coordinate(element, errors) else {
-                continue;
-            };
-            *component = value;
-            if let ParameterType::PositiveVec3 {
-                message,
-                help,
-                too_small,
-            } = self.kind
-                && !self.kind.accepts(value)
-            {
-                let error = if value <= 0.0 {
-                    Diagnostic::new(DiagnosticCode::InvalidValue, element.span, message)
-                        .with_label("expected a positive number")
-                        .with_help(help)
-                } else {
-                    Diagnostic::new(DiagnosticCode::InvalidValue, element.span, too_small)
-                        .with_label("half of this dimension rounds to zero")
-                        .with_help("Increase this dimension or rescale the model.")
-                };
-                errors.push(error);
+            if let Some(value) = coordinate(self.name, element, errors) {
+                *component = value;
             }
         }
-        (errors.len() == before).then_some(Argument::Explicit {
-            value: ParameterValue::Vec3(result),
-            span: &value.span,
-        })
+        (errors.len() == before).then_some(ParameterValue::Vec3(result))
     }
 }
 
-fn coordinate(element: &Spanned<Value>, errors: &mut Vec<Diagnostic>) -> Option<f32> {
+fn coordinate(name: &str, element: &Spanned<Value>, errors: &mut Vec<Diagnostic>) -> Option<f32> {
     let label = match element.inner {
         Value::Number(number) => {
             let component = number as f32;
@@ -147,10 +181,10 @@ fn coordinate(element: &Spanned<Value>, errors: &mut Vec<Diagnostic>) -> Option<
                 Diagnostic::new(
                     DiagnosticCode::InvalidValue,
                     element.span,
-                    "Expected a numeric component",
+                    format!("Expected a number for '{name}'"),
                 )
                 .with_label("expected a number")
-                .with_help("Replace the identifier or nested array with a number."),
+                .with_help("Replace the identifier or array with a number."),
             );
             return None;
         }

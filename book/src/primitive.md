@@ -17,9 +17,9 @@ The only built-in shape is [`Box`](box.md).
 ## Example
 
 ```puppet
-Box slab { size: [3, 0.1, 2] }
+Box slab { width: 3 height: 0.1 depth: 2 }
 ```
 
-The [`size` property of `Box`](box.md#size) makes the slab 10 cm thick.
+The [`height` property of `Box`](box.md#dimensions) makes the slab 10 cm thick.
 With the default position inherited from [`Spatial`](spatial.md#position),
 its top and bottom faces sit 5 cm above and below the origin.

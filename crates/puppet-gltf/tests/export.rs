@@ -10,8 +10,11 @@ use puppet_parser::parse;
 
 #[test]
 fn multiple_meshes_round_trip_through_the_binary_container() {
-    let ast =
-        parse("Box floor { size:[4,0.5,8] position:[2.5,-0.25,1.4] } Box {size:[1,2,3]}").unwrap();
+    let ast = parse(
+        "Box floor { width:4 height:0.5 depth:8 position:[2.5,-0.25,1.4] }
+         Box { depth:3 width:1 height:2 }",
+    )
+    .unwrap();
     let scene = analyze(&ast).unwrap().into_meshes();
     let mut bytes = Vec::new();
     write_glb(&scene, &mut bytes).unwrap();
@@ -131,7 +134,7 @@ fn each_stream_has_its_own_tightly_packed_aligned_view() {
 
 #[test]
 fn propagates_write_failures() {
-    let scene = analyze(&parse("Box {size:[1,1,1]}").unwrap())
+    let scene = analyze(&parse("Box {width:1 height:1 depth:1}").unwrap())
         .unwrap()
         .into_meshes();
     let mut tiny = [0; 4];

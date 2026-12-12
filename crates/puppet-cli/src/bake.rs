@@ -98,7 +98,7 @@ mod tests {
         let dir = tempdir().unwrap();
         let input = dir.path().join("input.puppet");
         let output = dir.path().join("my model.glb");
-        fs::write(&input, "Box { size: [1,2,3] }").unwrap();
+        fs::write(&input, "Box { width:1 height:2 depth:3 }").unwrap();
         fs::write(&output, "old model").unwrap();
 
         let mut opened = None;
@@ -121,7 +121,7 @@ mod tests {
         let dir = tempdir().unwrap();
         let input = dir.path().join("input.puppet");
         let output = input.with_extension("glb");
-        fs::write(&input, "Box { size: [1,2,3] }").unwrap();
+        fs::write(&input, "Box { width:1 height:2 depth:3 }").unwrap();
         let status = run(
             &input,
             &output,
@@ -157,7 +157,7 @@ mod tests {
         let tmp = tempdir().unwrap();
         let input = tmp.path().join("in.puppet");
         let output = tmp.path().join("model.glb");
-        fs::write(&input, "Box {size:[1,1,1]}").unwrap();
+        fs::write(&input, "Box {width:1 height:1 depth:1}").unwrap();
         fs::write(&output, b"previous").unwrap();
         let json_error = gltf::json::Root::from_slice(b"{").unwrap_err();
         for (error, code) in [
