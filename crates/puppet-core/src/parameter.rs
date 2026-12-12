@@ -1,5 +1,5 @@
 //! Parameter declarations, typed values and conversion from source literals.
-use puppet_parser::{Diagnostic, ast::Value, span::Spanned};
+use puppet_parser::{Diagnostic, DiagnosticCode, ast::Value, span::Spanned};
 
 #[derive(Clone, Copy)]
 pub(crate) struct Parameter {
@@ -17,7 +17,11 @@ pub(crate) enum Requirement {
 #[derive(Clone, Copy)]
 pub(crate) enum ParameterType {
     Vec3,
-    PositiveVec3 { message: &'static str },
+    PositiveVec3 {
+        message: &'static str,
+        help: &'static str,
+        too_small: &'static str,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -41,10 +45,10 @@ impl Argument {
 }
 
 impl ParameterType {
-    fn check_component(self, component: f32) -> Result<(), &'static str> {
+    fn accepts(self, component: f32) -> bool {
         match self {
-            Self::PositiveVec3 { message } if component * 0.5 <= 0.0 => Err(message),
-            Self::Vec3 | Self::PositiveVec3 { .. } => Ok(()),
+            Self::Vec3 => true,
+            Self::PositiveVec3 { .. } => component * 0.5 > 0.0,
         }
     }
 }
@@ -55,33 +59,54 @@ impl Parameter {
             Requirement::Required => true,
             Requirement::Optional(ParameterValue::Vec3(values)) => values
                 .into_iter()
-                .all(|n| n.is_finite() && self.kind.check_component(n).is_ok()),
+                .all(|n| n.is_finite() && self.kind.accepts(n)),
         }
     }
 
     pub fn parse(&self, value: &Spanned<Value>, errors: &mut Vec<Diagnostic>) -> Option<Argument> {
         let elements = match &value.inner {
             Value::Array(elements) if elements.len() == 3 => elements,
-            _ => {
-                errors.push(Diagnostic::new(
-                    "P0406",
-                    value.span,
-                    format!("'{}' requires an array of three numbers", self.name),
-                ));
+            other => {
+                let label = match other {
+                    Value::Array(items) => format!("expected 3 components, found {}", items.len()),
+                    _ => "expected an array".to_owned(),
+                };
+                errors.push(
+                    Diagnostic::new(
+                        DiagnosticCode::InvalidValue,
+                        value.span,
+                        format!("'{}' requires an array of three numbers", self.name),
+                    )
+                    .with_label(label)
+                    .with_help("Write three numbers in brackets, for example [1, 2, 3]."),
+                );
                 return None;
             }
         };
         let mut result = [0.0; 3];
         let before = errors.len();
         for (component, element) in result.iter_mut().zip(elements) {
-            match coordinate(element) {
-                Ok(value) => {
-                    *component = value;
-                    if let Err(message) = self.kind.check_component(value) {
-                        errors.push(Diagnostic::new("P0409", element.span, message));
-                    }
-                }
-                Err(error) => errors.push(error),
+            let Some(value) = coordinate(element, errors) else {
+                continue;
+            };
+            *component = value;
+            if let ParameterType::PositiveVec3 {
+                message,
+                help,
+                too_small,
+            } = self.kind
+                && !self.kind.accepts(value)
+            {
+                let error = if value <= 0.0 {
+                    Diagnostic::new(DiagnosticCode::InvalidValue, element.span, message)
+                        .with_label("expected a positive number")
+                        .with_help(help)
+                } else {
+                    Diagnostic::new(DiagnosticCode::InvalidValue, element.span, too_small)
+                        .with_label("half of this dimension rounds to zero")
+                        .with_help("Increase this dimension or rescale the model.")
+                };
+                errors.push(error);
             }
         }
         (errors.len() == before).then_some(Argument::Explicit(Spanned {
@@ -91,26 +116,42 @@ impl Parameter {
     }
 }
 
-fn coordinate(element: &Spanned<Value>) -> Result<f32, Diagnostic> {
-    match element.inner {
+fn coordinate(element: &Spanned<Value>, errors: &mut Vec<Diagnostic>) -> Option<f32> {
+    let label = match element.inner {
         Value::Number(number) => {
             let component = number as f32;
             if component.is_finite() && (component != 0.0 || number == 0.0) {
-                return Ok(component);
+                return Some(component);
+            }
+            if component == 0.0 {
+                "rounds to zero"
+            } else {
+                "magnitude is too large"
             }
         }
-        Value::NumberUnderflow => {}
+        Value::NumberUnderflow => "rounds to zero",
         _ => {
-            return Err(Diagnostic::new(
-                "P0407",
-                element.span,
-                "Expected a numeric component",
-            ));
+            errors.push(
+                Diagnostic::new(
+                    DiagnosticCode::InvalidValue,
+                    element.span,
+                    "Expected a numeric component",
+                )
+                .with_label("expected a number")
+                .with_help("Replace the identifier or nested array with a number."),
+            );
+            return None;
         }
-    }
-    Err(Diagnostic::new(
-        "P0408",
-        element.span,
-        "Number is outside the GLB coordinate range",
-    ))
+    };
+    errors.push(
+        Diagnostic::new(
+            DiagnosticCode::InvalidValue,
+            element.span,
+            "Number is outside the GLB coordinate range",
+        )
+        .with_label(label)
+        .with_help("Rescale the model to bring the coordinate into range.")
+        .with_note("GLB coordinates use 32-bit floating-point numbers."),
+    );
+    None
 }

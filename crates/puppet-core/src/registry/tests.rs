@@ -119,6 +119,8 @@ fn defaults_must_be_finite_and_satisfy_dimension_constraints() {
     }
     const POSITIVE: ParameterType = ParameterType::PositiveVec3 {
         message: "Invalid dimension",
+        help: "Use a positive dimension.",
+        too_small: "Dimension is too small to halve",
     };
     const INVALID: &[(&str, &[Parameter])] = &[
         ("NaN", &[optional(ParameterType::Vec3, f32::NAN)]),

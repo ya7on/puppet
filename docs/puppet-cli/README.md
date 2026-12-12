@@ -36,4 +36,23 @@ a warning on stderr and leaves the successful exit code unchanged.
 | `1` | Source, file I/O, or export error. Diagnostics go to stderr. |
 | `2` | Invalid command-line arguments. |
 
+## Diagnostics
+
+[`BakeError`](../../crates/puppet-cli/src/error.rs) maps file failures,
+including writer failures during export, to `P006`. Encoding and size
+failures use `P007`. Both use the same `error[Pnnn]` header as source
+diagnostics. The following lines show `path` and an optional `cause`, or
+both `input` and `output` for a path conflict. The CLI preserves the original
+errors through `Error::source`.
+
+Each coded diagnostic includes a help link to its section of the
+[error catalog](../../book/src/errors.md), such as
+[`P006`](https://ya7on.github.io/puppet/errors.html#p006). The URL follows
+the suggested fix on a separate line. Both `puppet --help` and
+`puppet bake --help` link to the catalog index.
+
+Source errors retain their Ariadne reports. Argument errors use clap's
+usage messages. Viewer launch warnings have no diagnostic code. A failure
+to write a diagnostic or warning to stderr leaves the bake status unchanged.
+
 Run `cargo test -p puppet-cli` to execute the [integration tests](../../crates/puppet-cli/tests/bake.rs).

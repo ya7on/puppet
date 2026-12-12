@@ -3,7 +3,11 @@ use crate::{
     parameter::{Parameter, ParameterType, ParameterValue},
     registry::{Class, ClassKind},
 };
-use puppet_parser::{parse, parse_source, span::SourceId};
+use puppet_parser::{
+    DiagnosticCode::{InvalidStructure, InvalidValue, MissingDeclaration},
+    parse, parse_source,
+    span::SourceId,
+};
 
 const BASE: Class = Class {
     name: "base",
@@ -13,6 +17,8 @@ const BASE: Class = Class {
         name: "extent",
         kind: ParameterType::PositiveVec3 {
             message: "Invalid extent",
+            help: "Use a positive extent.",
+            too_small: "Extent is too small to halve",
         },
         requirement: Requirement::Required,
     }],
@@ -68,7 +74,7 @@ fn errors(source: &str) -> Vec<Diagnostic> {
 fn inherits_required_parameters_and_validates_explicit_values() {
     let missing = errors("container {}");
     assert_eq!(missing.len(), 1);
-    assert_eq!(missing[0].code, "P0405");
+    assert_eq!(missing[0].code, MissingDeclaration);
     assert_eq!(
         missing[0].message,
         "Missing required property 'extent' for 'container'"
@@ -76,7 +82,7 @@ fn inherits_required_parameters_and_validates_explicit_values() {
 
     let invalid = errors("container { extent: [1,0,1] }");
     assert_eq!(invalid.len(), 1);
-    assert_eq!(invalid[0].code, "P0409");
+    assert_eq!(invalid[0].code, InvalidValue);
     assert_eq!(invalid[0].message, "Invalid extent");
 }
 
@@ -145,7 +151,10 @@ fn inherited_child_permissions_keep_identity_order_and_parent_properties() {
 fn validates_permitted_children_and_skips_forbidden_bodies() {
     let errors = errors("container { extent:[2,2,2] leaf { bad: 1 } item {} container {} }");
     let codes: Vec<_> = errors.iter().map(|error| error.code).collect();
-    assert_eq!(codes, ["P0404", "P0402", "P0402"]);
+    assert_eq!(
+        codes,
+        [InvalidStructure, InvalidStructure, InvalidStructure]
+    );
 }
 
 #[test]
@@ -188,4 +197,25 @@ fn nested_property_slots_are_isolated_from_parents_and_siblings() {
             "'extent' requires an array of three numbers",
         ]
     );
+}
+
+#[test]
+fn structural_help_for_other_classes_does_not_suggest_box_properties() {
+    let diagnostics = errors("container { bad:1 bad:2 offset:0 offset:1 container {} }");
+    let labels: Vec<_> = diagnostics.iter().map(|d| d.label.as_ref()).collect();
+    assert_eq!(
+        labels,
+        [
+            "unknown property",
+            "declared again here",
+            "expected an array",
+            "declared again here",
+            "nested block",
+            "missing extent"
+        ]
+    );
+    for diagnostic in diagnostics {
+        let help = diagnostic.help.unwrap();
+        assert!(!help.contains("box") && !help.contains("size"), "{help}");
+    }
 }

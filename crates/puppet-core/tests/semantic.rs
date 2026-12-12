@@ -1,5 +1,9 @@
 use puppet_core::{Primitive, analyze};
-use puppet_parser::{Diagnostic, parse};
+use puppet_parser::{
+    Diagnostic,
+    DiagnosticCode::{DuplicateDeclaration, InvalidStructure, InvalidValue, MissingDeclaration},
+    parse,
+};
 
 fn errors(source: &str) -> Vec<Diagnostic> {
     analyze(&parse(source).expect("valid syntax")).unwrap_err()
@@ -22,37 +26,43 @@ fn builds_named_and_anonymous_boxes_in_order() {
 #[test]
 fn schema_errors_point_to_the_offending_syntax() {
     for (source, code, target) in [
-        ("// empty", "P0400", ""),
-        ("sphere {}", "P0401", "sphere"),
+        ("// empty", MissingDeclaration, ""),
+        ("sphere {}", InvalidStructure, "sphere"),
         (
             "box {size:[1,1,1] box child {size:[1,1,1]}}",
-            "P0402",
+            InvalidStructure,
             "box",
         ),
-        ("box {size:[1,1,1] colour: green}", "P0404", "colour"),
-        ("box {}", "P0405", "box"),
-        ("box {size:1}", "P0406", "1"),
-        ("box {size:[1,2]}", "P0406", "[1,2]"),
+        (
+            "box {size:[1,1,1] colour: green}",
+            InvalidStructure,
+            "colour",
+        ),
+        ("box {}", MissingDeclaration, "box"),
+        ("box {size:1}", InvalidValue, "1"),
+        ("box {size:[1,2]}", InvalidValue, "[1,2]"),
         (
             "box {size:[1,2,3] position:[1,2,3,4]}",
-            "P0406",
+            InvalidValue,
             "[1,2,3,4]",
         ),
-        ("box {size:[1,x,3]}", "P0407", "x"),
-        ("box {size:[1,[2],3]}", "P0407", "[2]"),
+        ("box {size:[1,x,3]}", InvalidValue, "x"),
+        ("box {size:[1,[2],3]}", InvalidValue, "[2]"),
         (
             "box {size:[1,2,3] position:[0,0,9999999999999999999999999999999999999999]}",
-            "P0408",
+            InvalidValue,
             "9999999999999999999999999999999999999999",
         ),
-        ("box {size:[1,0,3]}", "P0409", "0"),
-        ("box {size:[1,-2,3]}", "P0409", "-2"),
+        ("box {size:[1,0,3]}", InvalidValue, "0"),
+        ("box {size:[1,-2,3]}", InvalidValue, "-2"),
     ] {
         let errors = errors(source);
         assert_eq!(errors.len(), 1, "{source}: {errors:?}");
         assert_eq!(errors[0].code, code, "{source}");
+        assert!(errors[0].help.is_some(), "{source}");
+        assert_ne!(errors[0].label, "here", "{source}");
         assert_eq!(&source[errors[0].span.into_range()], target);
-        if code == "P0402" {
+        if target == "box" && code == InvalidStructure {
             assert_eq!(errors[0].span.start, source.rfind("box").unwrap());
         }
     }
@@ -66,10 +76,22 @@ fn rejects_nonzero_components_that_round_to_zero_at_either_precision() {
         let diagnostics = errors(&source);
         assert_eq!(diagnostics.len(), 2);
         for (error, literal) in diagnostics.iter().zip([tiny.clone(), format!("-{tiny}")]) {
-            assert_eq!(error.code, "P0408");
+            assert_eq!(error.code, InvalidValue);
+            assert_eq!(error.label, "rounds to zero");
             assert_eq!(&source[error.span.into_range()], literal);
         }
     }
+}
+
+#[test]
+fn distinguishes_rounding_to_zero_during_halving_from_a_negative_dimension() {
+    let source = format!("box {{size:[0.{}1, -1, 1]}}", "0".repeat(44));
+    let diagnostics = errors(&source);
+    assert_eq!(diagnostics.len(), 2);
+    assert!(diagnostics.iter().all(|error| error.code == InvalidValue));
+    assert!(diagnostics[0].label.contains("half"));
+    assert!(diagnostics[1].label.contains("positive"));
+    assert_ne!(diagnostics[0].help, diagnostics[1].help);
 }
 
 #[test]
@@ -88,11 +110,12 @@ fn duplicates_reference_the_first_occurrence() {
     let errors = errors(source);
     assert_eq!(errors.len(), 3);
     for error in &errors[..2] {
-        assert_eq!(error.code, "P0300");
+        assert_eq!(error.code, DuplicateDeclaration);
         assert_eq!(error.previous.unwrap().start, source.find('a').unwrap());
         assert_eq!(&source[error.span.into_range()], "a");
     }
-    assert_eq!(errors[2].code, "P0403");
+    assert_eq!(errors[2].code, DuplicateDeclaration);
+    assert_ne!(errors[0].help, errors[2].help);
     assert_eq!(
         errors[2].previous.unwrap().start,
         source.find("size").unwrap()
@@ -104,18 +127,26 @@ fn duplicates_reference_the_first_occurrence() {
 fn collects_multiple_errors_in_one_pass() {
     let errors = errors("box {size:[0,1,-2] colour:red} box other {}");
     let codes: Vec<_> = errors.iter().map(|e| e.code).collect();
-    assert_eq!(codes, ["P0409", "P0409", "P0404", "P0405"]);
+    assert_eq!(
+        codes,
+        [
+            InvalidValue,
+            InvalidValue,
+            InvalidStructure,
+            MissingDeclaration
+        ]
+    );
 }
 
 #[test]
 fn distinguishes_missing_properties_from_invalid_values() {
     for (body, codes) in [
-        ("position:[1,2,3]", &["P0405"][..]),
-        ("size:1 position:[1,2,3]", &["P0406"]),
-        ("size:[1,2,3] position:bad", &["P0406"]),
+        ("position:[1,2,3]", &[MissingDeclaration][..]),
+        ("size:1 position:[1,2,3]", &[InvalidValue]),
+        ("size:[1,2,3] position:bad", &[InvalidValue]),
         (
             "position:bad position:[1,2,3]",
-            &["P0406", "P0403", "P0405"],
+            &[InvalidValue, DuplicateDeclaration, MissingDeclaration],
         ),
     ] {
         let diagnostics = errors(&format!("box {{ {body} }}"));
@@ -130,7 +161,7 @@ fn abstract_classes_keep_unknown_block_diagnostics() {
         let source = format!("{name} {{ size: 0 }}");
         let diagnostics = errors(&source);
         assert_eq!(diagnostics.len(), 1);
-        assert_eq!(diagnostics[0].code, "P0401");
+        assert_eq!(diagnostics[0].code, InvalidStructure);
         assert_eq!(
             diagnostics[0].message,
             format!("Unknown block type '{name}'")
@@ -147,7 +178,13 @@ fn reports_names_before_body_errors_and_skips_forbidden_children() {
     assert_eq!(
         codes,
         [
-            "P0300", "P0404", "P0402", "P0403", "P0402", "P0406", "P0405"
+            DuplicateDeclaration,
+            InvalidStructure,
+            InvalidStructure,
+            DuplicateDeclaration,
+            InvalidStructure,
+            InvalidValue,
+            MissingDeclaration
         ]
     );
     assert_eq!(
@@ -164,7 +201,7 @@ fn dimensions_must_survive_halving_even_when_representable() {
     let source = format!("box {{ size:[1,1,{tiny}] }}");
     let diagnostics = errors(&source);
     assert_eq!(diagnostics.len(), 1);
-    assert_eq!(diagnostics[0].code, "P0409");
+    assert_eq!(diagnostics[0].code, InvalidValue);
     assert_eq!(&source[diagnostics[0].span.into_range()], tiny);
 }
 

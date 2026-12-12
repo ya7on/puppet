@@ -8,6 +8,7 @@ use puppet_parser::{
 };
 
 use crate::{
+    diagnostics::{self, Declaration},
     hir::{InstanceId, ObjectTree},
     parameter::{Argument, Requirement},
     registry::{ClassRegistry, ResolvedClass},
@@ -43,15 +44,14 @@ fn collect_names(document: &Document, errors: &mut Vec<Diagnostic>) {
         .iter()
         .filter_map(|block| block.name.as_ref())
     {
-        check_unique(&mut names, name, "P0300", "name", errors);
+        check_unique(&mut names, name, Declaration::Name, errors);
     }
 }
 
 fn check_unique<'a>(
     seen: &mut HashMap<&'a str, Span>,
     name: &'a Spanned<String>,
-    code: &'static str,
-    kind: &str,
+    kind: Declaration,
     errors: &mut Vec<Diagnostic>,
 ) -> bool {
     match seen.entry(name.inner.as_str()) {
@@ -60,19 +60,10 @@ fn check_unique<'a>(
             true
         }
         Entry::Occupied(first) => {
-            errors.push(duplicate(name, *first.get(), code, kind));
+            errors.push(kind.duplicate(name, *first.get()));
             false
         }
     }
-}
-
-fn duplicate(name: &Spanned<String>, first: Span, code: &'static str, kind: &str) -> Diagnostic {
-    Diagnostic::new(
-        code,
-        name.span,
-        format!("Duplicate {kind} '{}'", name.inner),
-    )
-    .with_previous(first)
 }
 
 fn resolve_class<'a>(
@@ -87,19 +78,11 @@ fn resolve_class<'a>(
     if let Some(parent) = parent
         && !resolved.is_some_and(|child| parent.allows_child(child))
     {
-        errors.push(Diagnostic::new(
-            "P0402",
-            block.kind.span,
-            format!("'{}' cannot contain a '{name}' block", parent.name),
-        ));
+        errors.push(diagnostics::forbidden_child(parent.name, &block.kind));
         return None;
     }
     if resolved.is_none() {
-        errors.push(Diagnostic::new(
-            "P0401",
-            block.kind.span,
-            format!("Unknown block type '{name}'"),
-        ));
+        errors.push(diagnostics::unknown_block(&block.kind));
     }
     resolved
 }
@@ -154,22 +137,21 @@ impl<'doc> Validator<'_, 'doc> {
     ) {
         let Some(index) = class.slot(&prop.name.inner) else {
             // Only unknown names need a separate map for duplicate diagnostics.
-            if check_unique(unknown, &prop.name, "P0403", "property", &mut self.errors) {
-                self.errors.push(Diagnostic::new(
-                    "P0404",
-                    prop.name.span,
-                    format!(
-                        "Unknown property '{}' for '{}'",
-                        prop.name.inner, class.name
-                    ),
-                ));
+            if check_unique(
+                unknown,
+                &prop.name,
+                Declaration::Property(class.name),
+                &mut self.errors,
+            ) {
+                self.errors
+                    .push(diagnostics::unknown_property(class.name, &prop.name));
             }
             return;
         };
         let slot = &mut self.slots[start + index];
         if let Some(first) = slot.first {
             self.errors
-                .push(duplicate(&prop.name, first, "P0403", "property"));
+                .push(Declaration::Property(class.name).duplicate(&prop.name, first));
         } else {
             slot.first = Some(prop.name.span);
             slot.value = class.parameters[index].parse(&prop.value, &mut self.errors);
@@ -183,13 +165,10 @@ impl<'doc> Validator<'_, 'doc> {
                 continue;
             }
             match parameter.requirement {
-                Requirement::Required => self.errors.push(Diagnostic::new(
-                    "P0405",
+                Requirement::Required => self.errors.push(diagnostics::missing_property(
+                    class.name,
+                    parameter.name,
                     span,
-                    format!(
-                        "Missing required property '{}' for '{}'",
-                        parameter.name, class.name
-                    ),
                 )),
                 Requirement::Optional(default) => slot.value = Some(Argument::Default(default)),
             }

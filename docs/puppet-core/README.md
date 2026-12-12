@@ -18,9 +18,20 @@ must be unique. All built-in child lists are empty.
 | `position` | No | Center in meters, default `[0, 0, 0]` |
 
 Coordinates must fit finite 32-bit floats. A nonzero decimal that rounds to zero
-during parsing or conversion to `f32` produces `P0408`. Half of each dimension must remain
-positive. Duplicate declarations reference the first occurrence. Name errors
-use code `P0300`. Class and value errors use `P0400` through `P0409`.
+during parsing or conversion to `f32` produces an invalid value diagnostic.
+Half of each dimension must remain positive.
+
+## Diagnostics
+
+[Source diagnostics](../../crates/puppet-core/src/diagnostics.rs) keep the
+wording and help for built-in classes separate from the validation algorithm.
+
+- `P002` marks a duplicate name or property and references its first declaration.
+- `P003` covers unknown blocks, nested blocks and unknown properties.
+- `P004` covers an empty document or a missing required property.
+- `P005` covers vector shape, component types, coordinate range and dimensions.
+  Labels distinguish rounding to zero during conversion from a dimension
+  that becomes zero only when halved.
 
 ## Class resolution
 
@@ -48,8 +59,8 @@ source spans. Defaults have no source location. An invalid explicit value
 counts as present, so it never triggers a missing-property diagnostic.
 
 The [validator](../../crates/puppet-core/src/semantic.rs) checks each block
-against its resolved class. Abstract and unknown top-level classes both
-produce `P0401`. Forbidden children produce `P0402`. For known properties the
+against its resolved class. Abstract top-level classes, unknown classes
+and forbidden child blocks produce `P003`. For known properties the
 validator reuses slot storage across sibling blocks. It tracks unknown names
 separately so repeated misspellings still point to the first occurrence.
 

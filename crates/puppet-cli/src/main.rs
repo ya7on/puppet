@@ -1,14 +1,25 @@
 mod bake;
+mod error;
 
-use std::{path::PathBuf, process::ExitCode};
+use std::{
+    io::{self, Write},
+    path::PathBuf,
+    process::ExitCode,
+};
 
 use clap::{Parser, Subcommand};
+use puppet_parser::DiagnosticCode;
+
+fn error_reference() -> String {
+    format!("Look up error codes at {}", DiagnosticCode::CATALOG_URL)
+}
 
 #[derive(Parser)]
 #[command(
     name = "puppet",
     version,
-    about = "Build 3D models from Puppet source files"
+    about = "Build 3D models from Puppet source files",
+    after_help = error_reference()
 )]
 struct Cli {
     #[command(subcommand)]
@@ -18,6 +29,7 @@ struct Cli {
 #[derive(Subcommand)]
 enum Command {
     /// Compile a .puppet file into a .glb model.
+    #[command(after_help = error_reference())]
     Bake {
         /// Path to the .puppet source file.
         #[arg(env = "PUPPET_INPUT")]
@@ -44,7 +56,7 @@ fn main() -> ExitCode {
             match bake::run(&input, &output, open.then_some(open::that_detached)) {
                 Ok(status) => status,
                 Err(error) => {
-                    eprintln!("error: {error}");
+                    let _ = writeln!(io::stderr().lock(), "{error}");
                     ExitCode::FAILURE
                 }
             }

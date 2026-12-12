@@ -37,7 +37,9 @@ const PRIMITIVE: Class = Class {
 pub(crate) const SIZE: Parameter = Parameter {
     name: "size",
     kind: ParameterType::PositiveVec3 {
-        message: "Box dimensions must be positive and large enough to halve",
+        message: "Box dimensions must be positive",
+        help: "Use a positive size and change 'position' to move the box.",
+        too_small: "Box dimension is too small to halve",
     },
     requirement: Requirement::Required,
 };

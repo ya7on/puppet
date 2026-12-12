@@ -58,7 +58,7 @@ Each component must fit a finite 32-bit float. Nonzero values must stay nonzero.
 Without `-o` or `--output`, Puppet saves the model beside the source with
 the extension changed to `.glb`. It creates missing directories and replaces
 the output on success. If the output path resolves to the source file,
-Puppet exits with code `1` and leaves the source unchanged.
+Puppet reports `P006`, exits with code `1` and leaves the source unchanged.
 
 Puppet prints the saved path to standard output. A closed pipe leaves the
 model in place and the exit code at `0`.
@@ -69,3 +69,13 @@ precedence over environment variables.
 ```sh
 PUPPET_INPUT=examples/cube.puppet PUPPET_OUTPUT=output/cube.glb cargo run -- bake
 ```
+
+## Troubleshooting
+
+Puppet groups bake errors into [seven classes](https://ya7on.github.io/puppet/errors.html).
+For example, `error[P005]` means a value is invalid. Read the message and
+highlighted text to see which value failed. The help line suggests a fix
+and links to the [matching section](https://ya7on.github.io/puppet/errors.html#p005).
+Use `puppet --help` or `puppet bake --help` for the full catalog link.
+File errors (`P006`) and GLB export errors (`P007`) show the affected path
+and any underlying cause.

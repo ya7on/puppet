@@ -1,6 +1,7 @@
 //! Validate Puppet syntax, build a typed scene, and generate triangle meshes.
 
 mod classes;
+mod diagnostics;
 mod hir;
 mod lowering;
 mod mesh;
@@ -10,7 +11,7 @@ mod semantic;
 
 use std::sync::LazyLock;
 
-use puppet_parser::{Diagnostic, Document, span::Span};
+use puppet_parser::{Diagnostic, Document};
 
 use lowering::Lowering;
 pub use mesh::Mesh;
@@ -25,16 +26,7 @@ static BUILTINS: LazyLock<(ClassRegistry, Lowering)> = LazyLock::new(|| {
 /// Validate the complete object tree before constructing any scene nodes.
 pub fn analyze(document: &Document) -> Result<Scene, Vec<Diagnostic>> {
     if document.blocks.is_empty() {
-        let span = Span {
-            context: document.source,
-            start: 0,
-            end: 0,
-        };
-        return Err(vec![Diagnostic::new(
-            "P0400",
-            span,
-            "Expected at least one box",
-        )]);
+        return Err(vec![diagnostics::empty_document(document.source)]);
     }
     let (registry, lowering) = &*BUILTINS;
     let tree = semantic::validate(document, registry)?;
