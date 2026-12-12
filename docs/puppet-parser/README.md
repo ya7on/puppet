@@ -26,6 +26,8 @@ nested blocks and empty documents. The semantic stage decides which are valid.
 `P0100` identifies a lexical error and `P0200` a syntax error. Combined block and
 array nesting is limited to 32 levels (`P0201`). Pass the original
 text to `write_error` so Ariadne can map byte offsets to line and column numbers.
+For duplicate declarations, one header identifies the duplicate. The excerpt
+shows both labels in source order.
 
 ```rust
 use puppet_parser::{parse, write_error};
