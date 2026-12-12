@@ -52,14 +52,14 @@ Box base {
     width: 4
     height: 0.5
     depth: 3
-    y: 0.25
+    position_y: 0.25
 }
 
 Box tower {
     width: 1
     height: 2
     depth: 1
-    y: 1.5
+    position_y: 1.5
 }
 ```
 
@@ -72,7 +72,7 @@ next line break, including Unicode line and paragraph separators.
 Write properties in any order. Use meters for all lengths and coordinates.
 Y points up. Write integers or decimals such as `2` or `0.5` without units or
 exponents. Separate a number from the next property with whitespace or a
-`//` comment and a line break. Lengths and coordinates must fit finite 32-bit floats. Nonzero
+`//` comment and a line break. Lengths and transform values must fit finite 32-bit floats. Nonzero
 values must stay nonzero. Box dimensions and all heights must remain
 positive when halved.
 
@@ -81,13 +81,39 @@ positive when halved.
 | `width` | Positive length along X | Required |
 | `height` | Positive length along Y | Required |
 | `depth` | Positive length along Z | Required |
-| `x` | Center along X | `0` |
-| `y` | Center along Y | `0` |
-| `z` | Center along Z | `0` |
 | `material` | Name of a `Material` | None |
 
-Set only the coordinates you need. The base above is 0.5 m tall, so
-`y: 0.25` puts its bottom at ground level. Both `x` and `z` default to zero.
+## Transform any shape
+
+Set only the axes you need. The base above is 0.5 m tall, so
+`position_y: 0.25` puts its bottom at ground level.
+
+| Properties | Meaning | Default per axis |
+| --- | --- | --- |
+| `position_x`, `position_y`, `position_z` | Center in meters | `0` |
+| `rotation_x`, `rotation_y`, `rotation_z` | Turn around each local axis in degrees | `0` |
+| `scale_x`, `scale_y`, `scale_z` | Positive multiplier along each local axis | `1` |
+
+Puppet scales along local axes, rotates about the center in local Y, X, Z
+order, then moves the center. Positive angles follow the right-hand rule.
+
+```puppet
+Box beam {
+    width: 0.2
+    height: 2
+    depth: 0.2
+    scale_y: 1.5
+    rotation_z: -90
+    position_y: 0.1
+}
+```
+
+The beam grows to 3 m along its local Y axis, turns to lie along X and
+rests on the ground.
+
+```sh
+cargo run -- bake examples/beam.puppet -o output/beam.glb
+```
 
 ## Describe a cylinder
 
@@ -97,7 +123,7 @@ Cylinder pillar {
     radius_bottom: 0.5
     height: 2
     segments: 12
-    y: 1
+    position_y: 1
 }
 ```
 
@@ -106,8 +132,7 @@ straight cylinder. Different radii taper the sides. Either radius can be
 zero to make a cone, provided the other is positive. Negative radii are
 invalid. Each radius reaches a corner of the end polygon.
 
-The cylinder stands along Y. As for a box, `x`, `y` and `z` locate the
-center and default to zero. The pillar above runs from Y = 0 to Y = 2.
+The cylinder stands along local Y. The pillar above runs from Y = 0 to Y = 2.
 Each nonzero end is closed. Set `segments` to an integer from 3 to 256
 to control the number of flat sides. It defaults to 32. Very small radii
 must still produce distinct corners after rounding.
@@ -121,16 +146,15 @@ cargo run -- bake examples/cylinder.puppet -o output/cylinder.glb
 ## Describe a sphere and a capsule
 
 ```puppet
-Capsule body { radius: 0.3 height: 1.4 y: 0.7 }
-Sphere head { radius: 0.25 y: 1.65 }
+Capsule body { radius: 0.3 height: 1.4 position_y: 0.7 }
+Sphere head { radius: 0.25 position_y: 1.65 }
 ```
 
-Both shapes require a positive `radius` in meters. A capsule stands along Y.
+Both shapes require a positive `radius` in meters. A capsule stands along local Y.
 Its required `height` includes both hemispheres and must be at least twice
 the radius. At exactly twice the radius it forms a sphere.
 
-The center coordinates `x`, `y` and `z` default to zero. Both shapes use smooth
-shading. Set `segments` to an integer from 3 to 256 around the circumference
+Both shapes use smooth shading. Set `segments` to an integer from 3 to 256 around the circumference
 (default 32). Vertical detail follows automatically. If rounding merges
 rings or sectors, increase the radius or reduce the segment count.
 If the straight section is too short to represent, increase the height.

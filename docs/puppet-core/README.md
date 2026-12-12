@@ -11,7 +11,7 @@ constructing the scene.
 
 The [class declarations](../../crates/puppet-core/src/classes.rs) define a
 single-inheritance hierarchy. The abstract root `Object` has no properties.
-`Spatial` introduces `x`, `y` and `z`. `Primitive` adds `material`. Both
+`Spatial` introduces position, rotation and scale. `Primitive` adds `material`. Both
 are abstract. The concrete classes `Box`, `Cylinder`, `Sphere` and `Capsule` extend `Primitive`.
 `Material` extends `Object` directly and defines `albedo_color`.
 Built-in class names use PascalCase and lookup is case-sensitive. A document
@@ -26,7 +26,9 @@ optional and must be unique across classes. All built-in child lists are empty.
 | `radius_top`, `radius_bottom` | Float | Required | Nonnegative cylinder radii in meters, at least one positive |
 | `radius` | Float | Required | Positive sphere or capsule radius in meters |
 | `segments` | Int | Default `32` | Segments around a cylinder, sphere or capsule, 3 through 256 |
-| `x`, `y`, `z` | Float | Default `0` per axis | Center in meters |
+| `position_x`, `position_y`, `position_z` | Float | Default `0` per axis | Center in meters |
+| `rotation_x`, `rotation_y`, `rotation_z` | Float | Default `0` per axis | Intrinsic YXZ rotation in degrees |
+| `scale_x`, `scale_y`, `scale_z` | Float | Default `1` per axis | Positive local scale factors |
 | `material` | `Ref<Material>` | Optional | Surface shared by primitives |
 | `albedo_color` | Color | Default `#FFFFFF` | Opaque sRGB color |
 
@@ -115,7 +117,8 @@ errors in the built-ins and fail registry initialization independently of
 source diagnostics. During the same initialization, [lowering](../../crates/puppet-core/src/lowering.rs)
 binds each concrete class explicitly to a conversion plan. A subclass must
 select a conversion even if its parent already has one. All primitive plans require
-three guaranteed Float coordinates and no permitted children. Box dimensions
+the nine Float transform parameters with their declared defaults and
+constraints and no permitted children. Box dimensions
 and cylinder or capsule height must be required positive Floats whose bounds allow a
 representable positive half-extent. Each plan checks the geometry roles of
 its own slots. The cylinder plan tests the allowed intervals for radii and
@@ -134,7 +137,7 @@ box dimensions or a cylinder or capsule height by slot, including inherited slot
 [geometry validation](../../crates/puppet-core/src/geometry.rs). It shares
 the half-extent calculation with mesh generation. Zero and negative lengths
 fail `Gt(Float(0))` first. A positive length whose half rounds to zero produces
-one `P005` on the literal. Coordinates and radii skip this check.
+one `P005` on the literal. Transform components and radii skip this check.
 
 After defaults are applied, the cylinder plan checks both radii together.
 Two zero radii produce one `P005` on the later literal. For subnormal
@@ -188,7 +191,9 @@ The tree borrows the registry used for validation. Lowering returns
 class ID or property slot. This is an internal error independent of source diagnostics.
 
 Lowering reads the plan for each root's class. All primitive plans assemble
-`Node::position` from `[x, y, z]` regardless of source or registry order.
+`Node::transform` from the inherited properties regardless of source or registry order.
+`Transform::position`, `rotation` and `scale` each store `[f32; 3]` in XYZ order.
+Scale acts first, followed by rotation around the local center and translation.
 `Primitive::Box` stores `size` in width, height, depth order.
 `Primitive::Cylinder` stores both radii and height as `f32` and the bounded
 segment count as `u32`. `Primitive::Sphere` and `Primitive::Capsule` store
@@ -206,10 +211,10 @@ The parser and exporter remain independent of the class hierarchy.
 ## Geometry
 
 `scene.into_meshes()` returns a `Scene<Mesh>` with the same names,
-positions, material IDs and material table.
+transforms, material IDs and material table.
 Each box is centered on its local origin. Its six faces have four independent
 vertices each, flat outward normals, and two counterclockwise triangles as
-viewed from outside. Translation stays on the node.
+viewed from outside. The transform stays on the node.
 
 The box retains the converted length. The mesh stores signed half-lengths
 as `f32`. Near zero, rounding can move both faces. For example, stored lengths

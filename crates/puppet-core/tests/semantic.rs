@@ -11,16 +11,16 @@ fn errors(source: &str) -> Vec<Diagnostic> {
 
 #[test]
 fn builds_named_and_anonymous_boxes_in_order() {
-    let source = "Box base { depth: 4 y: 2.5 x: -1 width: 2 height: 3 }
+    let source = "Box base { depth: 4 position_y: 2.5 position_x: -1 width: 2 height: 3 }
                   Box { width:1 height:1 depth:1 } Box {width:2 height:2 depth:2}";
     let scene = analyze(&parse(source).unwrap()).unwrap().into_scene();
     let nodes = scene.nodes();
     assert_eq!(nodes.len(), 3);
     assert_eq!(nodes[0].name.as_deref(), Some("base"));
-    assert_eq!(nodes[0].position, [-1., 2.5, 0.]);
+    assert_eq!(nodes[0].transform.position, [-1., 2.5, 0.]);
     assert_eq!(nodes[0].geometry, Primitive::Box { size: [2., 3., 4.] });
     assert_eq!(nodes[1].name, None);
-    assert_eq!(nodes[1].position, [0.; 3]);
+    assert_eq!(nodes[1].transform.position, [0.; 3]);
 }
 
 #[test]
@@ -79,9 +79,13 @@ fn schema_errors_point_to_the_offending_syntax() {
         ),
         ("Box {width:1 height:2 depth:3 X:1}", InvalidStructure, "X"),
         ("Box {width:1 height:x depth:3}", InvalidValue, "x"),
-        ("Box {width:1 height:2 depth:3 y:bad}", InvalidValue, "bad"),
         (
-            "Box {width:1 height:2 depth:3 z:9999999999999999999999999999999999999999}",
+            "Box {width:1 height:2 depth:3 position_y:bad}",
+            InvalidValue,
+            "bad",
+        ),
+        (
+            "Box {width:1 height:2 depth:3 position_z:9999999999999999999999999999999999999999}",
             InvalidValue,
             "9999999999999999999999999999999999999999",
         ),
@@ -104,7 +108,7 @@ fn schema_errors_point_to_the_offending_syntax() {
 fn rejects_nonzero_values_that_round_to_zero_at_either_precision() {
     for zeros in [45, 323] {
         let tiny = format!("0.{}1", "0".repeat(zeros));
-        let source = format!("Box {{width:1 height:{tiny} depth:1 x:-{tiny}}}");
+        let source = format!("Box {{width:1 height:{tiny} depth:1 position_x:-{tiny}}}");
         let diagnostics = errors(&source);
         assert_eq!(diagnostics.len(), 2);
         for (error, literal) in diagnostics.iter().zip([tiny.clone(), format!("-{tiny}")]) {
@@ -129,11 +133,14 @@ fn distinguishes_rounding_to_zero_during_halving_from_a_negative_dimension() {
 #[test]
 fn accepts_signed_zero_and_the_smallest_nonzero_position() {
     let source = format!(
-        "Box {{width:1 height:1 depth:1 x:-0.00 y:0.0 z:0.{}1}}",
+        "Box {{width:1 height:1 depth:1 position_x:-0.00 position_y:0.0 position_z:0.{}1}}",
         "0".repeat(44)
     );
     let scene = analyze(&parse(&source).unwrap()).unwrap().into_scene();
-    assert_eq!(scene.nodes()[0].position, [0., 0., f32::from_bits(1)]);
+    assert_eq!(
+        scene.nodes()[0].transform.position,
+        [0., 0., f32::from_bits(1)]
+    );
 }
 
 #[test]
@@ -175,11 +182,17 @@ fn collects_multiple_errors_in_one_pass() {
 #[test]
 fn distinguishes_missing_properties_from_invalid_values() {
     for (body, codes) in [
-        ("width:1 height:2 x:1 y:2 z:3", &[MissingDeclaration][..]),
-        ("width:1 depth:2 height:bad x:1 y:2 z:3", &[InvalidValue]),
-        ("width:1 height:2 depth:3 x:bad", &[InvalidValue]),
         (
-            "height:1 depth:1 x:bad x:1 y:2 z:3",
+            "width:1 height:2 position_x:1 position_y:2 position_z:3",
+            &[MissingDeclaration][..],
+        ),
+        (
+            "width:1 depth:2 height:bad position_x:1 position_y:2 position_z:3",
+            &[InvalidValue],
+        ),
+        ("width:1 height:2 depth:3 position_x:bad", &[InvalidValue]),
+        (
+            "height:1 depth:1 position_x:bad position_x:1 position_y:2 position_z:3",
             &[InvalidValue, DuplicateDeclaration, MissingDeclaration],
         ),
     ] {
@@ -228,7 +241,7 @@ fn abstract_classes_keep_unknown_block_diagnostics() {
 
 #[test]
 fn reports_names_before_body_errors_and_skips_forbidden_children() {
-    let source = "Box a { width:1 depth:1 bad:0 unknown {height:1} bad:1 Box {} z:no }
+    let source = "Box a { width:1 depth:1 bad:0 unknown {height:1} bad:1 Box {} position_z:no }
                   Box a {width:1 height:1 depth:1}";
     let diagnostics = errors(source);
     let codes: Vec<_> = diagnostics.iter().map(|e| e.code).collect();
@@ -278,7 +291,7 @@ fn lowers_example_models_with_explicit_and_inherited_positions() {
             let Primitive::Box { size } = node.geometry else {
                 panic!("expected a box")
             };
-            (node.name.as_deref(), node.position, size)
+            (node.name.as_deref(), node.transform.position, size)
         })
         .collect();
     assert_eq!(
@@ -297,7 +310,7 @@ fn rounds_decimal_literals_once_to_the_nearest_float() {
     // through f64 would erase the final digit and round the tie down to 1.
     let above = "1.000000059604644775390625000001";
     let source = format!(
-        "Box {{width:{above} height:1.000000059604644775390625 depth:16777217 x:{above} y:-0 z:-0.0}}"
+        "Box {{width:{above} height:1.000000059604644775390625 depth:16777217 position_x:{above} position_y:-0 position_z:-0.0}}"
     );
     let scene = analyze(&parse(&source).unwrap()).unwrap().into_scene();
     let node = &scene.nodes()[0];
@@ -308,22 +321,23 @@ fn rounds_decimal_literals_once_to_the_nearest_float() {
             size: [next, 1., 16777216.]
         }
     );
-    assert_eq!(node.position[0], next);
-    assert_eq!(node.position[1].to_bits(), (-0.0_f32).to_bits());
-    assert_eq!(node.position[2].to_bits(), (-0.0_f32).to_bits());
+    assert_eq!(node.transform.position[0], next);
+    assert_eq!(node.transform.position[1].to_bits(), (-0.0_f32).to_bits());
+    assert_eq!(node.transform.position[2].to_bits(), (-0.0_f32).to_bits());
 }
 
 #[test]
 fn accepts_extreme_finite_floats_when_box_half_extents_survive() {
     let max = "340282346638528859811704183484516925440";
     let tiny = format!("0.{}3", "0".repeat(44));
-    let source = format!("Box {{width:{max} height:1 depth:{tiny} x:-{max} z:{max}}}");
+    let source =
+        format!("Box {{width:{max} height:1 depth:{tiny} position_x:-{max} position_z:{max}}}");
     let meshes = analyze(&parse(&source).unwrap())
         .unwrap()
         .into_scene()
         .into_meshes();
     let node = &meshes.nodes()[0];
-    assert_eq!(node.position, [f32::MIN, 0., f32::MAX]);
+    assert_eq!(node.transform.position, [f32::MIN, 0., f32::MAX]);
     for [x, y, z] in &node.geometry.positions {
         assert_eq!(x.abs(), f32::MAX * 0.5);
         assert_eq!(y.abs(), 0.5);
@@ -335,14 +349,16 @@ fn accepts_extreme_finite_floats_when_box_half_extents_survive() {
 fn reports_dimension_and_coordinate_errors_independently_at_their_own_spans() {
     let huge = "9".repeat(400);
     let tiny = format!("-0.{}1", "0".repeat(400));
-    let source = format!("// 📦\nBox {{width:bad height:2 depth:3 x:left y:{huge} z:{tiny}}}");
+    let source = format!(
+        "// 📦\nBox {{width:bad height:2 depth:3 position_x:left position_y:{huge} position_z:{tiny}}}"
+    );
     let doc = puppet_parser::parse_source(puppet_parser::span::SourceId(5), &source).unwrap();
     let diagnostics = analyze(&doc).unwrap_err();
     let expected = [
         ("bad", "number", "'width'"),
-        ("left", "number", "'x'"),
-        (huge.as_str(), "overflow", "'y'"),
-        (tiny.as_str(), "underflow", "'z'"),
+        ("left", "number", "'position_x'"),
+        (huge.as_str(), "overflow", "'position_y'"),
+        (tiny.as_str(), "underflow", "'position_z'"),
     ];
     assert_eq!(diagnostics.len(), expected.len());
     for (error, (literal, detail, target)) in diagnostics.iter().zip(expected) {
@@ -359,7 +375,7 @@ fn distinguishes_underflow_from_a_nonzero_subnormal_at_the_rounding_boundary() {
     let prefix = format!("0.{}7006492321624085", "0".repeat(45));
     let below = format!("{prefix}3");
     let above = format!("{prefix}4");
-    let source = format!("Box {{width:1 height:2 depth:3 x:{below} y:{above}}}");
+    let source = format!("Box {{width:1 height:2 depth:3 position_x:{below} position_y:{above}}}");
     let diagnostics = errors(&source);
     assert_eq!(diagnostics.len(), 1);
     assert!(diagnostics[0].message.contains("underflow"));
@@ -398,12 +414,57 @@ fn box_width_must_survive_halving_after_a_single_rounding() {
 #[test]
 fn coordinates_default_independently_and_do_not_leak_between_boxes() {
     let doc = parse(
-        "Box {z:3 width:1 height:1 depth:1}
-         Box {width:1 x:-1 height:1 depth:1}
-         Box {width:1 height:1 depth:1 y:2}",
+        "Box {position_z:3 width:1 height:1 depth:1}
+         Box {width:1 position_x:-1 height:1 depth:1}
+         Box {width:1 height:1 depth:1 position_y:2}",
     )
     .unwrap();
     let scene = analyze(&doc).unwrap().into_scene();
-    let centers: Vec<_> = scene.nodes().iter().map(|node| node.position).collect();
+    let centers: Vec<_> = scene
+        .nodes()
+        .iter()
+        .map(|node| node.transform.position)
+        .collect();
     assert_eq!(centers, [[0., 0., 3.], [-1., 0., 0.], [0., 2., 0.]]);
+}
+
+#[test]
+fn short_coordinates_are_unknown_and_help_lists_the_full_names() {
+    for axis in ["x", "y", "z"] {
+        let source = format!("Sphere {{radius:1 {axis}:2}}");
+        let diagnostics = errors(&source);
+        let [error] = diagnostics.as_slice() else {
+            panic!("{source}: {diagnostics:?}")
+        };
+        assert_eq!(error.code, InvalidStructure, "{source}");
+        assert_eq!(&source[error.span.into_range()], axis, "{source}");
+        assert!(
+            error
+                .help
+                .as_ref()
+                .unwrap()
+                .contains(&format!("position_{axis}")),
+            "{error:?}"
+        );
+    }
+}
+
+#[test]
+fn scale_must_be_positive_and_rotation_must_be_numeric() {
+    for (property, literal) in [
+        ("scale_x", "0"),
+        ("scale_y", "-0.0"),
+        ("scale_z", "-0.5"),
+        ("scale_x", "large"),
+        ("rotation_z", "left"),
+    ] {
+        let source = format!("Sphere {{radius:1 {property}:{literal}}}");
+        let diagnostics = errors(&source);
+        let [error] = diagnostics.as_slice() else {
+            panic!("{source}: {diagnostics:?}")
+        };
+        assert_eq!(error.code, InvalidValue, "{source}");
+        assert!(error.message.contains(property), "{error:?}");
+        assert_eq!(&source[error.span.into_range()], literal, "{source}");
+    }
 }

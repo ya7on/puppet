@@ -88,7 +88,7 @@ fn unused_materials_still_require_valid_colors() {
 
 #[test]
 fn material_and_primitive_properties_are_distinct() {
-    for name in ["metallic", "x"] {
+    for name in ["metallic", "position_x", "rotation_y", "scale_z"] {
         check_error(
             &format!("Material {{ {name}:1 }}"),
             InvalidStructure,

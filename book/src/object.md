@@ -23,8 +23,8 @@ Each name must be unique in the file.
 ## Example
 
 ```puppet
-Box left  { width: 1 height: 1 depth: 1 x: -1 }
-Box right { width: 1 height: 1 depth: 1 x: 1 }
+Box left  { width: 1 height: 1 depth: 1 position_x: -1 }
+Box right { width: 1 height: 1 depth: 1 position_x: 1 }
 ```
 
 The exported model has two nodes named `left` and `right`. Omitting both

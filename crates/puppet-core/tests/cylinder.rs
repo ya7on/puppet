@@ -15,7 +15,7 @@ fn mixed_model_keeps_class_order_positions_and_segment_defaults() {
     };
     assert!(matches!(foundation.geometry, Primitive::Box { .. }));
     assert_eq!(base.name.as_deref(), Some("base"));
-    assert_eq!(base.position, [0., 0.4, 0.]);
+    assert_eq!(base.transform.position, [0., 0.4, 0.]);
     assert_eq!(
         base.geometry,
         Primitive::Cylinder {
@@ -244,7 +244,7 @@ fn closed_flat_faces_follow_both_radii_with_outward_winding() {
         (1., 0., 9),
     ] {
         let source = format!(
-            "Cylinder part {{x:3 segments:{n} radius_bottom:{bottom} z:-1 height:4 radius_top:{top} y:2}}"
+            "Cylinder part {{position_x:3 segments:{n} radius_bottom:{bottom} position_z:-1 height:4 radius_top:{top} position_y:2}}"
         );
         let meshes = analyze(&parse(&source).unwrap())
             .unwrap()
@@ -252,7 +252,7 @@ fn closed_flat_faces_follow_both_radii_with_outward_winding() {
             .into_meshes();
         let node = &meshes.nodes()[0];
         assert_eq!(node.name.as_deref(), Some("part"), "{source}");
-        assert_eq!(node.position, [3., 2., -1.], "{source}");
+        assert_eq!(node.transform.position, [3., 2., -1.], "{source}");
         let mesh = &node.geometry;
         let caps = usize::from(top > 0.) + usize::from(bottom > 0.);
         assert_eq!(mesh.indices.len(), 6 * n * caps, "{source}");

@@ -43,8 +43,8 @@ fn figure_keeps_dimensions_default_segments_and_shared_material() {
     };
     assert_eq!(body.name.as_deref(), Some("body"), "first node");
     assert_eq!(head.name.as_deref(), Some("head"), "second node");
-    assert_eq!(body.position, [0., 0.7, 0.], "body center");
-    assert_eq!(head.position, [0., 1.65, 0.], "head center");
+    assert_eq!(body.transform.position, [0., 0.7, 0.], "body center");
+    assert_eq!(head.transform.position, [0., 1.65, 0.], "head center");
     assert_eq!(body.material, head.material, "shared paint");
     assert_eq!(
         meshes.materials()[head.material.unwrap().index()].name,
@@ -175,10 +175,12 @@ fn smooth_closed_mesh_follows_radius_total_height_and_segment_count() {
     for (segments, bands) in [(3, 1), (7, 2), (32, 8), (256, 64)] {
         for (shape, offset) in [("Sphere", 0.), ("Capsule", 1.5)] {
             let height = if offset == 0. { "" } else { "height:4" };
-            let source = format!("{shape} {{x:2 z:-1 {height} segments:{segments} radius:0.5}}");
+            let source = format!(
+                "{shape} {{position_x:2 position_z:-1 {height} segments:{segments} radius:0.5}}"
+            );
             let meshes = scene(&source).into_meshes();
             let node = &meshes.nodes()[0];
-            assert_eq!(node.position, [2., 0., -1.], "{source}");
+            assert_eq!(node.transform.position, [2., 0., -1.], "{source}");
             let mesh = &node.geometry;
             for sign in [-1., 1.] {
                 assert!(

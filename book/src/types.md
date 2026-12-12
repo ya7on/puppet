@@ -8,7 +8,7 @@ Write just the value. Puppet has no type annotations in model files.
 
 | Type | Accepted literals | Storage | Used by |
 | --- | --- | --- | --- |
-| `Float` | Integer or decimal, e.g. `2`, `-1.25` | Finite 32-bit floating point | Lengths, radii and coordinates |
+| `Float` | Integer or decimal, e.g. `2`, `-1.25` | Finite 32-bit floating point | Lengths, radii, positions, angles and scale factors |
 | `Int` | Integer only, e.g. `2` | Exact signed 64-bit integer | `segments` on cylinders, spheres and capsules |
 
 Use a period for fractions and put digits on both sides. A minus sign
@@ -38,14 +38,14 @@ its declaration. A missing name or a reference to a shape produces
 ## Required properties and defaults
 
 ```puppet
-Box step { width: 1 height: 0.2 depth: 0.4 y: 0.1 }
+Box step { width: 1 height: 0.2 depth: 0.4 position_y: 0.1 }
 ```
 
 - **Required** properties must appear once. Omitting `depth` here gives
   [P004](errors.md#p004).
 - **Optional** properties can stay unset. The step has no assigned `material`.
 - **Defaulted** properties use their own default when omitted. This step
-  has the same center as a step with `x: 0 y: 0.1 z: 0`. Writing `y: high` gives
+  has the same center as a step with `position_x: 0 position_y: 0.1 position_z: 0`. Writing `position_y: high` gives
   [P005](errors.md#p005). An invalid value never triggers a default.
 
 ## Bounds and precision
@@ -54,7 +54,8 @@ Puppet checks bounds after converting a literal to the property's type.
 A strict bound (`>` or `<`) excludes its endpoint. An inclusive bound
 (`>=` or `<=`) includes it. These rules belong to the class definition.
 Box dimensions, heights and sphere and capsule radii must be positive. A [cylinder](cylinder.md)
-can have one zero radius. Coordinates can be negative, zero or positive.
+can have one zero radius. Coordinates and angles can be negative, zero or positive.
+Scale factors must be positive.
 
 For a `Float` property, Puppet rounds the literal once to the nearest
 representable value, with ties to even. For example, `16777217` rounds

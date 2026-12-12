@@ -3,21 +3,21 @@ Box foundation {
     width: 2
     height: 0.2
     depth: 2
-    y: 0.1
+    position_y: 0.1
 }
 
 Cylinder base {
     radius_top: 0.6
     radius_bottom: 0.9
     height: 0.4
-    y: 0.4
+    position_y: 0.4
 }
 
 Cylinder tower {
     radius_top: 0.6
     radius_bottom: 0.6
     height: 2
-    y: 1.6
+    position_y: 1.6
 }
 
 Cylinder roof {
@@ -25,5 +25,5 @@ Cylinder roof {
     radius_bottom: 0.8
     height: 1
     segments: 8
-    y: 3.1
+    position_y: 3.1
 }

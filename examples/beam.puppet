@@ -1,0 +1,8 @@
+Box beam {
+    width: 0.2
+    height: 2
+    depth: 0.2
+    scale_y: 1.5
+    rotation_z: -90
+    position_y: 0.1
+}

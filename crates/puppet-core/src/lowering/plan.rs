@@ -2,7 +2,8 @@
 use crate::{
     classes::{
         ALBEDO_COLOR, BOX, CAPSULE, CYLINDER, DEPTH, HEIGHT, MATERIAL, MATERIAL_REF, MAX_SEGMENTS,
-        MIN_SEGMENTS, RADIUS, RADIUS_BOTTOM, RADIUS_TOP, SEGMENTS, SPHERE, WIDTH, X, Y, Z,
+        MIN_SEGMENTS, POSITION, RADIUS, RADIUS_BOTTOM, RADIUS_TOP, ROTATION, SCALE, SEGMENTS,
+        SPHERE, WIDTH,
     },
     geometry,
     parameter::{Parameter, Requirement},
@@ -11,7 +12,9 @@ use crate::{
 };
 
 pub(super) struct PrimitiveSlots {
-    pub coordinates: [usize; 3],
+    pub position: [usize; 3],
+    pub rotation: [usize; 3],
+    pub scale: [usize; 3],
     pub material: Option<usize>,
 }
 
@@ -168,19 +171,19 @@ fn bind_slots<const N: usize>(
     if class.allows_children() {
         return Err(invalid);
     }
-    let coordinate = |name| {
-        let index = class.slot(name).ok_or(invalid)?;
-        let parameter = &class.parameters[index];
-        if parameter.kind != Type::Float || matches!(parameter.requirement, Requirement::Optional) {
-            return Err(invalid);
+    let axes = |parameters: [Parameter; 3]| {
+        let mut indices = [0; 3];
+        for (index, expected) in indices.iter_mut().zip(parameters) {
+            *index = class.slot(expected.name).ok_or(invalid)?;
+            if class.parameters[*index] != expected {
+                return Err(invalid);
+            }
         }
-        Ok(index)
+        Ok(indices)
     };
-    let coordinates = [
-        coordinate(X.name)?,
-        coordinate(Y.name)?,
-        coordinate(Z.name)?,
-    ];
+    let position = axes(POSITION)?;
+    let rotation = axes(ROTATION)?;
+    let scale = axes(SCALE)?;
     let mut slots = [0; N];
     for (slot, name) in slots.iter_mut().zip(names) {
         *slot = class.slot(name).ok_or(invalid)?;
@@ -195,7 +198,10 @@ fn bind_slots<const N: usize>(
         }
     }
     for (index, parameter) in class.parameters.iter().enumerate() {
-        if !coordinates.contains(&index) && !slots.contains(&index) && Some(index) != material {
+        if Some(index) != material
+            && !slots.contains(&index)
+            && ![position, rotation, scale].as_flattened().contains(&index)
+        {
             return Err(BindingError::UnhandledProperty {
                 class: class.name,
                 property: parameter.name,
@@ -204,7 +210,9 @@ fn bind_slots<const N: usize>(
     }
     Ok((
         PrimitiveSlots {
-            coordinates,
+            position,
+            rotation,
+            scale,
             material,
         },
         slots,

@@ -39,10 +39,10 @@ The opening bracket starts an array. Each coordinate takes a single number.
 
 **How to fix**
 
-Replace `position` with separate coordinates. Here `z` defaults to zero.
+Replace `position` with separate coordinates. Here `position_z` defaults to zero.
 
 ```puppet
-Box { width: 1 height: 2 depth: 3 x: 1 y: 2 }
+Box { width: 1 height: 2 depth: 3 position_x: 1 position_y: 2 }
 ```
 
 If Puppet marks a malformed number, check where it ends. Change
@@ -103,8 +103,8 @@ Box base {
     width: 4
     height: 1
     depth: 4
-    y: 0.5
-    Box tower { width: 1 height: 2 depth: 1 y: 1.5 }
+    position_y: 0.5
+    Box tower { width: 1 height: 2 depth: 1 position_y: 1.5 }
 }
 ```
 
@@ -114,8 +114,8 @@ Move the inner box outside the closing brace. Each primitive belongs
 at the top level.
 
 ```puppet
-Box base { width: 4 height: 1 depth: 4 y: 0.5 }
-Box tower { width: 1 height: 2 depth: 1 y: 1.5 }
+Box base { width: 4 height: 1 depth: 4 position_y: 0.5 }
+Box tower { width: 1 height: 2 depth: 1 position_y: 1.5 }
 ```
 
 For an unknown property, check the help line for the full list of properties
@@ -127,7 +127,7 @@ Use `albedo_color` inside `Material` and `material` inside a shape.
 
 Puppet reports [abstract classes](object.md#reading-the-class-tree) as
 unknown block types. To raise a box by one meter from the origin,
-write `y: 1` inside `Box`. A separate `Spatial` block is invalid.
+write `position_y: 1` inside `Box`. A separate `Spatial` block is invalid.
 
 <a id="P004"></a>
 
@@ -141,7 +141,7 @@ reports each missing property separately. Comments alone leave a model empty.
 **Example**
 
 ```text
-Box shelf { width: 3 height: 0.1 y: 1 }
+Box shelf { width: 3 height: 0.1 position_y: 1 }
 ```
 
 **How to fix**
@@ -149,11 +149,11 @@ Box shelf { width: 3 height: 0.1 y: 1 }
 Add `depth` to specify how far the shelf extends along Z.
 
 ```puppet
-Box shelf { width: 3 height: 0.1 depth: 1 y: 1 }
+Box shelf { width: 3 height: 0.1 depth: 1 position_y: 1 }
 ```
 
 For an empty model, start with `Box { width: 1 height: 1 depth: 1 }`. You can omit
-`x`, `y` and `z` to center the box at the origin.
+`position_x`, `position_y` and `position_z` to center the box at the origin.
 
 If the file contains only materials, Puppet marks the first `Material`.
 Keep your materials and add a [shape](syntax.md#block-reference) to give the model geometry.
@@ -171,6 +171,7 @@ Box { width: 1 height: 1 depth: 1 material: red }
 **Invalid value**
 
 Box dimensions and heights must stay positive when halved.
+Each scale factor must be greater than zero.
 Each coordinate takes one number. All numbers must fall within the
 [allowed range](types.md#bounds-and-precision).
 
@@ -211,11 +212,11 @@ Box post {
     width: 1
     height: 2
     depth: 1
-    y: -1
+    position_y: -1
 }
 ```
 
-If a coordinate contains a name such as `y: low`, replace the name with
+If a coordinate contains a name such as `position_y: low`, replace the name with
 a number or omit the property to use zero.
 
 For `material: red`, check that a [material](material.md) named `red`

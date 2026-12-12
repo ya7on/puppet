@@ -50,7 +50,7 @@ impl Error for ExportError {
     }
 }
 
-/// Write the scene in declaration order, keeping node translations separate from geometry.
+/// Write the scene in declaration order, keeping node transforms separate from geometry.
 pub fn write_glb(scene: &Scene<Mesh>, writer: impl Write) -> Result<(), ExportError> {
     let (root, bin) = GltfBuilder::new().build(scene);
     let json = root.to_vec().map_err(gltf::Error::from)?;
