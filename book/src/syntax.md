@@ -1,0 +1,62 @@
+# Language syntax
+
+A `.puppet` file is a UTF-8 text file with one or more blocks. Each block
+describes one part of the model. Currently [`box`](box.md) is the only block
+type.
+
+```puppet
+// Two posts with a gap between them
+box left_post {
+    size: [0.2, 2, 0.2]
+    position: [-1, 1, 0]
+}
+
+box right_post {
+    position: [1, 1, 0] // Same height, opposite side
+    size: [0.2, 2, 0.2]
+}
+```
+
+## Blocks and properties
+
+- Write the block type, an optional name and a body enclosed in `{ }`.
+  Put all blocks at the top level. There is no surrounding scene block.
+- Inside the braces, write each property as `key: value`. Properties can
+  appear in either order. Write each at most once per block.
+- Use commas between vector components only. Leave out commas and semicolons
+  between properties and between blocks.
+- Spaces, indentation and line breaks can separate tokens. A `//` comment
+  runs to the end of the line.
+
+A small unnamed box fits on one line.
+
+```puppet
+box { size: [0.1, 0.1, 0.1] }
+```
+
+## Names
+
+Start a name with an ASCII letter (`A`–`Z`, `a`–`z`) or underscore. After
+that, digits are also allowed. Write names without quotes. For instance,
+`leg_2` and `_support` work. Replace `2nd-leg` with `leg_2`.
+
+Names must be unique across the file. You can leave any number of boxes
+unnamed. Spelling is case-sensitive, so `Left` and `left` are distinct names.
+Write the keywords `box`, `size` and `position` in lowercase.
+
+## Numbers and vectors
+
+Both box properties take a vector of **exactly three numbers** in X, Y, Z
+order. Enclose it in square brackets and separate the numbers with commas.
+A final comma is optional, so `[1, 2, 3,]` and `[1, 2, 3]` mean the same thing.
+
+| To express | Write | Avoid |
+| --- | --- | --- |
+| An integer | `2` | `+2`, `2.` |
+| Half a meter | `0.5` | `.5`, `50cm`, `1/2` |
+| A negative coordinate | `-1.25` | `- 1.25` |
+| One millimeter | `0.001` | `1e-3` |
+
+Use a decimal point with digits on both sides for fractions. Write literal
+numbers throughout. You cannot refer to another box, a variable or a formula
+inside a vector.

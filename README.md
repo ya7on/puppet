@@ -3,6 +3,9 @@
 Puppet builds a 3D model from a `.puppet` text file and saves it as a binary glTF
 file (`.glb`).
 
+Read [The Puppet Book](https://ya7on.github.io/puppet/) for a step-by-step
+modeling tutorial, the language reference and help with error messages.
+
 ## Build a model
 
 Install [rustup](https://rustup.rs/), then run these commands from the repository

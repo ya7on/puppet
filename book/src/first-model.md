@@ -1,0 +1,65 @@
+# Bake your first model
+
+Puppet turns a text file into a 3D model. You describe each part as a box,
+give it dimensions in meters and place it in the scene. Running `bake` produces
+a single binary glTF file (`.glb`) you can open in a viewer or import into a
+3D editor.
+
+Already writing a model? Jump to the [syntax](syntax.md), [box properties](box.md),
+[command options](bake.md) or [error codes](errors.md).
+
+## Set up Puppet
+
+Install [Git](https://git-scm.com/downloads) and [rustup](https://rustup.rs/).
+If you already have a checkout, start in the repository root and run just the
+last command.
+
+```sh
+git clone https://github.com/ya7on/puppet.git
+cd puppet
+rustup toolchain install
+```
+
+Run the commands in this book from that directory. Cargo builds Puppet on the
+first run and passes everything after `--` to the program.
+
+## Start with a cube
+
+Open `examples/cube.puppet` in a text editor. It contains one block.
+
+```puppet
+{{#include ../../examples/cube.puppet}}
+```
+
+The word `box` selects the shape. The name `cube` identifies the part in your
+viewer. The three numbers give its width, height and depth, so each edge is
+one meter long.
+
+```sh
+cargo run -- bake examples/cube.puppet -o output/cube.glb
+```
+
+Puppet prints `output/cube.glb` when the file is ready. Open it in a glTF
+viewer. With no `position` specified, the cube sits at the origin with half
+its height below the ground plane at Y = 0.
+
+## Make your own model
+
+Save this as `step.puppet` in the repository root.
+
+```puppet
+box step {
+    size: [1, 0.2, 0.4]
+    position: [0, 0.1, 0]
+}
+```
+
+```sh
+cargo run -- bake step.puppet -o output/step.glb
+```
+
+The step is 20 cm high. Its center is 10 cm above the ground, so its bottom
+rests exactly on the ground. Change the first number in `size` to `2`, bake
+again and reopen the file. The step doubles in width and stays centered.
+
+Next, [place a second box on top of the first](tower.md).
