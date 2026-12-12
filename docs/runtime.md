@@ -14,3 +14,10 @@ The [CLI](puppet-cli/README.md) and [parser](puppet-parser/README.md) run indepe
 The lexer attaches byte ranges to tokens. The parser consumes the token stream
 and produces an ordered tree of blocks, properties, and values. On failure the
 caller receives diagnostics and can render them against the original text.
+
+## Scene construction
+
+[puppet-core](puppet-core/README.md) collects names before checking block schemas.
+It reports multiple semantic problems together and returns no partial scene on
+failure. On success, meshing replaces each primitive with local-space triangles
+and preserves the node name and translation.

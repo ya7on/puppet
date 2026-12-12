@@ -1,0 +1,84 @@
+use puppet_core::{Primitive, analyze};
+use puppet_parser::{Diagnostic, parse};
+
+fn errors(source: &str) -> Vec<Diagnostic> {
+    analyze(&parse(source).expect("valid syntax")).unwrap_err()
+}
+
+#[test]
+fn builds_named_and_anonymous_boxes_in_order() {
+    let source = "box base { position: [-1, 2.5, 0] size: [2, 3, 4] }
+                  box { size: [1,1,1] } box {size:[2,2,2]}";
+    let scene = analyze(&parse(source).unwrap()).unwrap();
+    let nodes = scene.nodes();
+    assert_eq!(nodes.len(), 3);
+    assert_eq!(nodes[0].name.as_deref(), Some("base"));
+    assert_eq!(nodes[0].position, [-1., 2.5, 0.]);
+    assert_eq!(nodes[0].geometry, Primitive::Box { size: [2., 3., 4.] });
+    assert_eq!(nodes[1].name, None);
+    assert_eq!(nodes[1].position, [0.; 3]);
+}
+
+#[test]
+fn schema_errors_point_to_the_offending_syntax() {
+    for (source, code, target) in [
+        ("// empty", "P0400", ""),
+        ("sphere {}", "P0401", "sphere"),
+        (
+            "box {size:[1,1,1] box child {size:[1,1,1]}}",
+            "P0402",
+            "box",
+        ),
+        ("box {size:[1,1,1] colour: green}", "P0404", "colour"),
+        ("box {}", "P0405", "box"),
+        ("box {size:1}", "P0406", "1"),
+        ("box {size:[1,2]}", "P0406", "[1,2]"),
+        (
+            "box {size:[1,2,3] position:[1,2,3,4]}",
+            "P0406",
+            "[1,2,3,4]",
+        ),
+        ("box {size:[1,x,3]}", "P0407", "x"),
+        ("box {size:[1,[2],3]}", "P0407", "[2]"),
+        (
+            "box {size:[1,2,3] position:[0,0,9999999999999999999999999999999999999999]}",
+            "P0408",
+            "9999999999999999999999999999999999999999",
+        ),
+        ("box {size:[1,0,3]}", "P0409", "0"),
+        ("box {size:[1,-2,3]}", "P0409", "-2"),
+    ] {
+        let errors = errors(source);
+        assert_eq!(errors.len(), 1, "{source}: {errors:?}");
+        assert_eq!(errors[0].code, code, "{source}");
+        assert_eq!(&source[errors[0].span.into_range()], target);
+        if code == "P0402" {
+            assert_eq!(errors[0].span.start, source.rfind("box").unwrap());
+        }
+    }
+}
+
+#[test]
+fn duplicates_reference_the_first_occurrence() {
+    let source = "box a {size:[1,2,3] size:[4,5,6]} box a {size:[2,2,2]} box a {size:[1,1,1]}";
+    let errors = errors(source);
+    assert_eq!(errors.len(), 3);
+    for error in &errors[..2] {
+        assert_eq!(error.code, "P0300");
+        assert_eq!(error.previous.unwrap().start, source.find('a').unwrap());
+        assert_eq!(&source[error.span.into_range()], "a");
+    }
+    assert_eq!(errors[2].code, "P0403");
+    assert_eq!(
+        errors[2].previous.unwrap().start,
+        source.find("size").unwrap()
+    );
+    assert_eq!(errors[2].span.start, source.find("size:[4").unwrap());
+}
+
+#[test]
+fn collects_multiple_errors_in_one_pass() {
+    let errors = errors("box {size:[0,1,-2] colour:red} box other {}");
+    let codes: Vec<_> = errors.iter().map(|e| e.code).collect();
+    assert_eq!(codes, ["P0409", "P0409", "P0404", "P0405"]);
+}

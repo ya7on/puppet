@@ -200,6 +200,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "puppet-core"
+version = "0.1.0"
+dependencies = [
+ "puppet-parser",
+]
+
+[[package]]
 name = "puppet-parser"
 version = "0.1.0"
 dependencies = [

@@ -1,0 +1,7 @@
+[package]
+name = "puppet-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+puppet-parser.workspace = true
