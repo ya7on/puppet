@@ -185,3 +185,21 @@ fn exported_node_scales_then_rotates_in_intrinsic_yxz_then_translates() {
         }
     }
 }
+
+#[test]
+fn large_exact_angles_export_the_same_orientation_as_their_remainder() {
+    // 2^64 is exactly representable by a Float and leaves 16 degrees after full turns.
+    let ast = parse(
+        "Sphere { radius:1 rotation_y:18446744073709551616 }
+         Sphere { radius:1 rotation_y:16 }",
+    )
+    .unwrap();
+    let scene = analyze(&ast).unwrap().into_scene().into_meshes();
+    let mut bytes = Vec::new();
+    write_glb(&scene, &mut bytes).unwrap();
+    let glb = Gltf::from_slice(&bytes).unwrap();
+    let mut nodes = glb.nodes();
+    let large = nodes.next().unwrap().transform().matrix();
+    let reduced = nodes.next().unwrap().transform().matrix();
+    assert_eq!(large, reduced, "the full turns must preserve orientation");
+}
