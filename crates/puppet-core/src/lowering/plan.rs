@@ -2,8 +2,8 @@
 use crate::{
     classes::{
         ALBEDO_COLOR, BOX, CAPSULE, CYLINDER, DEPTH, HEIGHT, MATERIAL, MATERIAL_REF, MAX_SEGMENTS,
-        METALLIC, MIN_SEGMENTS, PLANE, POSITION, RADIUS, RADIUS_BOTTOM, RADIUS_TOP, ROTATION,
-        ROUGHNESS, SCALE, SEGMENTS, SPHERE, WIDTH,
+        METALLIC, MIN_SEGMENTS, PLANE, POSITION, RADIUS, RADIUS_BOTTOM, RADIUS_INNER, RADIUS_OUTER,
+        RADIUS_TOP, ROTATION, ROUGHNESS, SCALE, SEGMENTS, SPHERE, TORUS, WIDTH,
     },
     geometry,
     parameter::{Parameter, Requirement},
@@ -60,6 +60,9 @@ impl Plan {
         if class.name == SPHERE.name || class.name == CAPSULE.name {
             return Self::bind_round(class);
         }
+        if class.name == TORUS.name {
+            return Self::bind_torus(class);
+        }
         if class.name == MATERIAL.name {
             let invalid = BindingError::IncompatibleMaterial;
             let parameters = [ALBEDO_COLOR, METALLIC, ROUGHNESS];
@@ -104,6 +107,26 @@ impl Plan {
             geometry: geometry::Plan::Round {
                 radius,
                 height,
+                segments,
+            },
+        })
+    }
+
+    fn bind_torus(class: &ResolvedClass) -> Result<Self, BindingError> {
+        let (slots, [radius_inner, radius_outer, segments]) =
+            bind_slots(class, [RADIUS_INNER.name, RADIUS_OUTER.name, SEGMENTS.name])?;
+        if ![radius_inner, radius_outer]
+            .into_iter()
+            .all(|i| is_radius(&class.parameters[i], 0.0_f32.next_up()))
+            || !is_segment_count(&class.parameters[segments])
+        {
+            return Err(BindingError::IncompatiblePrimitive(class.name));
+        }
+        Ok(Self::Primitive {
+            slots,
+            geometry: geometry::Plan::Torus {
+                radius_inner,
+                radius_outer,
                 segments,
             },
         })

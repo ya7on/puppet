@@ -17,7 +17,7 @@ with the shape. [Position](spatial.md#position) always uses the world axes. See
 
 ## Round shapes
 
-On a [cylinder](cylinder.md), [sphere](sphere.md) or [capsule](capsule.md),
+On a [cylinder](cylinder.md), [sphere](sphere.md), [capsule](capsule.md) or [torus](torus.md),
 each horizontal ring starts at the back and advances toward the left.
 With four segments the corners lie on −Z, −X, +Z and +X, in that order.
 

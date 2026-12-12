@@ -71,7 +71,7 @@ fn materials_alone_point_to_the_first_material_after_comments() {
     assert!(
         error
             .message
-            .contains("Box, Plane, Cylinder, Sphere, or Capsule")
+            .contains("Box, Plane, Cylinder, Sphere, Capsule, or Torus")
     );
     assert!(error.label.contains("no geometry"));
 }

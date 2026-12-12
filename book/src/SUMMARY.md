@@ -27,6 +27,7 @@
             - [Cylinder](cylinder.md)
             - [Sphere](sphere.md)
             - [Capsule](capsule.md)
+            - [Torus](torus.md)
 
 # Commands and diagnostics
 

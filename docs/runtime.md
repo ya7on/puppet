@@ -36,6 +36,8 @@
    A capsule must be at least as tall as its diameter. A positive
    straight section must survive rounding the half-height. Spheres and capsules
    require distinct ring heights and sectors after rounding to mesh coordinates.
+   A torus needs a positive inner radius below its outer radius. Adjacent
+   rings must retain distinct radii and heights, and each must keep its sectors.
    A validated tree must have a top-level primitive. A model with only
    materials fails with `P004` at the first `Material` keyword. An empty
    document reports `P004` at the start of the file. Both diagnostics list

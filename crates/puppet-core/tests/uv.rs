@@ -54,6 +54,24 @@ fn has_uv(mesh: &Mesh, point: [f32; 3], uv: [f32; 2]) -> bool {
 }
 
 #[test]
+fn torus_wraps_at_the_back_and_along_the_inside() {
+    let scene = meshes("Torus {radius_inner:1 radius_outer:3 segments:16}");
+    let ring = &scene.nodes()[0].geometry;
+    for (y, z, v) in [
+        (0., -1., 0.),
+        (1., -2., 0.25),
+        (0., -3., 0.5),
+        (-1., -2., 0.75),
+        (0., -1., 1.),
+    ] {
+        for u in [0., 1.] {
+            assert!(has_uv(ring, [0., y, z], [u, v]), "back seam at {u}, {v}");
+        }
+        assert!(has_uv(ring, [z, y, 0.], [0.25, v]), "left side at {v}");
+    }
+}
+
+#[test]
 fn cylinder_ends_have_independent_upright_disks() {
     let scene = meshes("Cylinder {radius_top:1 radius_bottom:2 height:4 segments:4}");
     let mesh = &scene.nodes()[0].geometry;
@@ -153,6 +171,7 @@ fn every_triangle_has_finite_in_range_unmirrored_uvs() {
              Cylinder {{radius_top:0 radius_bottom:1 height:4 segments:{n}}}
              Cylinder {{radius_top:1 radius_bottom:0 height:4 segments:{n}}}
              Sphere {{radius:1 segments:{n}}}
+             Torus {{radius_inner:1 radius_outer:2 segments:{n}}}
              Capsule {{radius:0.5 height:4 segments:{n}}}"
         ));
         for (index, node) in scene.nodes().iter().enumerate() {

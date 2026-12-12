@@ -12,7 +12,7 @@ constructing the scene.
 The [class declarations](../../crates/puppet-core/src/classes.rs) define a
 single-inheritance hierarchy. The abstract root `Object` has no properties.
 `Spatial` introduces position, rotation and scale. `Primitive` adds `material`. Both
-are abstract. The concrete classes `Box`, `Plane`, `Cylinder`, `Sphere` and `Capsule` extend `Primitive`.
+are abstract. The concrete classes `Box`, `Plane`, `Cylinder`, `Sphere`, `Capsule` and `Torus` extend `Primitive`.
 `Material` extends `Object` directly and defines `albedo_color`, `metallic` and `roughness`.
 Built-in class names use PascalCase and lookup is case-sensitive. A document
 requires at least one top-level concrete primitive. Instance names are
@@ -25,7 +25,8 @@ optional and must be unique across classes. All built-in child lists are empty.
 | `depth` | Float | Required | Positive box or plane length along Z in meters |
 | `radius_top`, `radius_bottom` | Float | Required | Nonnegative cylinder radii in meters, at least one positive |
 | `radius` | Float | Required | Positive sphere or capsule radius in meters |
-| `segments` | Int | Default `32` | Segments around a cylinder, sphere or capsule, 3 through 256 |
+| `radius_inner`, `radius_outer` | Float | Required | Positive torus radii in meters, inner smaller than outer |
+| `segments` | Int | Default `32` | Segments around a cylinder, sphere, capsule or torus, 3 through 256 |
 | `position_x`, `position_y`, `position_z` | Float | Default `0` per axis | Center in meters |
 | `rotation_x`, `rotation_y`, `rotation_z` | Float | Default `0` per axis | Intrinsic YXZ rotation in degrees |
 | `scale_x`, `scale_y`, `scale_z` | Float | Default `1` per axis | Positive local scale factors |
@@ -156,6 +157,11 @@ after rounding. Capsule height includes both ends. A height below twice the
 radius produces `P005` with labels on both values. A taller capsule must
 retain two separate equators after rounding the half-height.
 
+The [torus profile](../../crates/puppet-core/src/geometry/torus.rs) starts
+at the inner wall. After checking the radius order, validation requires each
+ring to keep all sectors and adjacent rings to differ in radius and height
+after rounding. The mesh uses the same profile.
+
 **Compatibility at the Box size limit.** The smallest usable stored dimension
 is 2 × 2⁻¹⁴⁹. An input exactly at the midpoint 3 × 2⁻¹⁵⁰ rounds up to that
 value by the ties-to-even rule. A decimal just below the midpoint can round
@@ -202,6 +208,7 @@ Scale acts first, followed by rotation around the local center and translation.
 `Primitive::Cylinder` stores both radii and height as `f32` and the bounded
 segment count as `u32`. `Primitive::Sphere` and `Primitive::Capsule` store
 one radius and the segment count. Only the capsule also stores a height.
+`Primitive::Torus` stores both radii and the segment count.
 Classes can share a
 conversion plan while retaining distinct identities in the HIR.
 Every node has a scene-local `MaterialId`. Use `scene.materials()[node.material.index()]`
@@ -218,7 +225,7 @@ The parser and exporter remain independent of the class hierarchy.
 
 `scene.into_meshes()` returns a `Scene<Mesh>` with the same names,
 transforms, material IDs and material table.
-Local +X points right, +Y up and +Z forward. Cylinders, spheres and capsules
+Local +X points right, +Y up and +Z forward. Cylinders, spheres, capsules and tori
 share the same ring order in XZ, starting at −Z and advancing toward −X.
 The cross product of consecutive radius vectors points along +Y. Validation
 uses that sign to detect collapsed sectors after rounding.
@@ -270,5 +277,10 @@ calculation uses `f64` arc lengths before converting to `f32` UVs.
 At extreme aspect ratios a latitude step is at least the gap between
 1 and its preceding `f32`, keeping the bottom row distinct from the pole.
 At equal height and diameter both shapes still generate identical meshes.
+
+A [torus](../../examples/torus.puppet) sweeps a circle of diameter
+`radius_outer - radius_inner` around Y. Its profile has
+`4 × ceil(segments / 8)` sides. The smooth surface shares ring construction
+and indexing with spheres. U wraps at the back and V wraps at the inner wall.
 
 Run `cargo test -p puppet-core` for registry, validation, lowering and mesh tests.

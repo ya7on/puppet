@@ -57,6 +57,13 @@ with radius 1 and height 4, the middle takes 2 / (π + 2), about 39% of
 the image height. At height 2 the middle disappears and the map matches
 the sphere exactly.
 
+### Torus
+
+On a [torus](torus.md), U goes around the hole. The top and bottom edges
+of the image meet on the inner wall. Moving down the image, you cross the
+top of the tube at V = ¼, the outside at ½ and the underside at ¾.
+Place a stripe across the middle of the image to wrap it around the outer rim.
+
 ## Limits
 
 The maps have no padding between regions. Filtering can blend adjacent

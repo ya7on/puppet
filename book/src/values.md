@@ -48,5 +48,6 @@ when you omit the property.
 Some constraints depend on another property in the same block.
 A [`Capsule`](capsule.md) with `radius: 0.5` needs `height: 1` or more.
 A [`Cylinder`](cylinder.md) permits zero for either radius individually,
-but at least one must be positive. Violating either rule gives
+but at least one must be positive. A [`Torus`](torus.md) needs a positive
+inner radius smaller than its outer radius. Breaking any of these rules gives
 [P005](errors.md#p005).

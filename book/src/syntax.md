@@ -27,7 +27,7 @@ in this example.
 | Property | Write `name: value` once per [property](values.md), in any order. |
 
 A model needs at least one shape. Choose a [`Box`](box.md), [`Plane`](plane.md),
-[`Cylinder`](cylinder.md), [`Sphere`](sphere.md) or [`Capsule`](capsule.md).
+[`Cylinder`](cylinder.md), [`Sphere`](sphere.md), [`Capsule`](capsule.md) or [`Torus`](torus.md).
 Optional [`Material` blocks](material.md#properties) set `albedo_color`,
 `metallic` and `roughness`. An empty file or a file with only materials
 gives [P004](errors.md#p004). A nested block gives [P003](errors.md#p003).
@@ -64,7 +64,7 @@ The grammar shows the form of a model. The class determines which
 ```text
 model    = block+
 block    = class name? "{" property* "}"
-class    = "Box" | "Plane" | "Cylinder" | "Sphere" | "Capsule" | "Material"
+class    = "Box" | "Plane" | "Cylinder" | "Sphere" | "Capsule" | "Torus" | "Material"
 property = name ":" value
 value    = number | color | name
 name     = [A-Za-z_][A-Za-z0-9_]*

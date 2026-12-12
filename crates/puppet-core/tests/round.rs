@@ -57,6 +57,28 @@ fn figure_keeps_dimensions_default_segments_and_shared_material() {
 fn rejects_missing_extra_and_invalid_properties_without_cascading() {
     for (source, code, detail) in [
         ("Sphere {}", MissingDeclaration, "radius"),
+        ("Torus {radius_inner:1}", MissingDeclaration, "radius_outer"),
+        ("Torus {radius_outer:1}", MissingDeclaration, "radius_inner"),
+        (
+            "Torus {radius_inner:0 radius_outer:1}",
+            InvalidValue,
+            "radius_inner",
+        ),
+        (
+            "Torus {radius_inner:1 radius_outer:-1}",
+            InvalidValue,
+            "radius_outer",
+        ),
+        (
+            "Torus {radius_inner:1 radius_outer:2 segments:257}",
+            InvalidValue,
+            "segments",
+        ),
+        (
+            "Torus {radius_inner:1 radius_outer:2 segments:4.0}",
+            InvalidValue,
+            "integer",
+        ),
         ("Capsule {height:2}", MissingDeclaration, "radius"),
         ("Capsule {radius:1}", MissingDeclaration, "height"),
         ("Sphere {radius:1 height:2}", InvalidStructure, "height"),
@@ -113,6 +135,8 @@ fn short_capsule_marks_both_dimensions_even_with_invalid_segments() {
 fn rejects_collapsed_latitudes_and_sectors_at_float_limits() {
     let tiny = f32::from_bits(1);
     for source in [
+        format!("Torus {{radius_inner:{tiny} radius_outer:1}}"),
+        "Torus {radius_inner:1 radius_outer:1.0000001}".to_owned(),
         format!("Sphere {{radius:{tiny} segments:8}}"),
         format!("Sphere {{radius:{tiny} segments:32}}"),
         "Capsule {radius:1 height:1000000000}".to_owned(),
@@ -121,6 +145,88 @@ fn rejects_collapsed_latitudes_and_sectors_at_float_limits() {
         assert_eq!(errors.len(), 1, "{source}");
         assert_eq!(errors[0].code, InvalidValue, "{source}");
         assert!(errors[0].label.contains("collapses"), "{source}");
+    }
+}
+
+#[test]
+fn torus_marks_both_radii_when_the_hole_leaves_no_tube() {
+    for body in [
+        "radius_outer:1 radius_inner:1",
+        "radius_inner:2 radius_outer:1 segments:0",
+    ] {
+        let source = format!("Torus {{ {body} }}");
+        let errors = analyze(&parse(&source).unwrap()).unwrap_err();
+        assert_eq!(
+            errors.len(),
+            1 + usize::from(body.contains("segments")),
+            "{source}"
+        );
+        let error = errors.last().unwrap();
+        assert_eq!(error.code, InvalidValue, "{source}");
+        assert!(error.message.contains("greater"), "{source}");
+        assert_eq!(
+            error.span.start,
+            source.find("outer:").unwrap() + 6,
+            "{source}"
+        );
+        assert_eq!(
+            error.related.as_ref().unwrap().span.start,
+            source.find("inner:").unwrap() + 6,
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn torus_preserves_a_small_hole_at_the_largest_outer_radius() {
+    let source = format!("Torus {{radius_outer:{} radius_inner:1}}", f32::MAX);
+    let scene = scene(&source);
+    assert_eq!(
+        scene.nodes()[0].geometry,
+        Primitive::Torus {
+            radius_inner: 1.,
+            radius_outer: f32::MAX,
+            segments: 32
+        },
+        "defaults"
+    );
+    let meshes = scene.into_meshes();
+    let mesh = &meshes.nodes()[0].geometry;
+    assert!(
+        mesh.positions.iter().flatten().all(|v| v.is_finite()),
+        "finite tube"
+    );
+    for radius in [1., f32::MAX] {
+        assert!(
+            mesh.positions.contains(&[0., 0., -radius]),
+            "radius {radius}"
+        );
+    }
+}
+
+#[test]
+fn torus_is_closed_with_smooth_normals_pointing_away_from_the_tube_center() {
+    for (segments, sides) in [(3, 4), (9, 8), (16, 8), (256, 128)] {
+        let source = format!("Torus {{radius_inner:1 radius_outer:3 segments:{segments}}}");
+        let meshes = scene(&source).into_meshes();
+        let mesh = &meshes.nodes()[0].geometry;
+        assert_eq!(mesh.positions.len(), mesh.normals.len(), "{source}");
+        for (&[x, y, z], normal) in mesh.positions.iter().zip(&mesh.normals) {
+            // The tube center is two meters from Y and its radius is one meter.
+            let scale = 2. / x.hypot(z);
+            let radial = [x - scale * x, y, z - scale * z];
+            assert!(
+                (dot(radial, radial) - 1.).abs() < 1e-5,
+                "{source}: {radial:?}"
+            );
+            for axis in 0..3 {
+                assert!(
+                    (normal[axis] - radial[axis]).abs() < 1e-5,
+                    "{source}: {normal:?}"
+                );
+            }
+        }
+        assert_closed_and_outward(mesh, 2 * segments * sides, &source);
     }
 }
 
@@ -242,7 +348,7 @@ fn assert_closed_and_outward(mesh: &Mesh, expected_triangles: usize, source: &st
         let [u, v, w] = [0, 1, 2].map(|i| r[i] - p[i]);
         let cross = [y * w - z * v, z * u - x * w, x * v - y * u];
         assert!(
-            dot(cross, p) > 0.,
+            dot(cross, mesh.normals[a as usize]) > 0.,
             "{source}: inward or degenerate face {a} {b} {c}"
         );
         // UV seams and poles split indices at the same geometric point.

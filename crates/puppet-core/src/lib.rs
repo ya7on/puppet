@@ -87,6 +87,11 @@ pub enum Primitive {
         height: f32,
         segments: u32,
     },
+    Torus {
+        radius_inner: f32,
+        radius_outer: f32,
+        segments: u32,
+    },
     Cylinder {
         radius_top: f32,
         radius_bottom: f32,
@@ -113,6 +118,11 @@ impl Scene {
                         height,
                         segments,
                     } => Mesh::round(radius, geometry::half_extent(height), segments),
+                    Primitive::Torus {
+                        radius_inner,
+                        radius_outer,
+                        segments,
+                    } => Mesh::torus(radius_inner, radius_outer, segments),
                     Primitive::Cylinder {
                         radius_top,
                         radius_bottom,

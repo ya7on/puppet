@@ -133,6 +133,7 @@ fn every_shape_preserves_its_transform_without_changing_the_local_mesh() {
         "Sphere {radius:1",
         "Cylinder {radius_top:0 radius_bottom:1 height:2",
         "Capsule {radius:1 height:3",
+        "Torus {radius_inner:1 radius_outer:2",
     ] {
         let source = format!(
             "{shape} scale_z:2 position_y:3 rotation_x:45 scale_x:0.25 rotation_z:-90 }}

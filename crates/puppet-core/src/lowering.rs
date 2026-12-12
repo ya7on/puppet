@@ -221,6 +221,15 @@ impl geometry::Plan {
                     None => Primitive::Sphere { radius, segments },
                 }
             }
+            Self::Torus {
+                radius_inner,
+                radius_outer,
+                segments,
+            } => Primitive::Torus {
+                radius_inner: value(radius_inner).float(),
+                radius_outer: value(radius_outer).float(),
+                segments: geometry::segment_count(value(segments)),
+            },
             Self::Cylinder {
                 radius_top,
                 radius_bottom,

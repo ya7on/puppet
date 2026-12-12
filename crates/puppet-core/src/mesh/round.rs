@@ -1,7 +1,7 @@
 use std::f64::consts::FRAC_PI_2;
 
 use super::Mesh;
-use crate::geometry::{ring_point, round::hemisphere};
+use crate::geometry::{Ring, ring_point, round::hemisphere, torus};
 
 /// Fraction of the meridian per latitude band. Compute in f64 to keep
 /// arc lengths finite even at the largest radius. At the other extreme,
@@ -14,6 +14,43 @@ fn latitude_step(radius: f32, half: f32, bands: u32) -> f64 {
 }
 
 impl Mesh {
+    pub(crate) fn torus(inner: f32, outer: f32, segments: u32) -> Self {
+        let profile = torus::profile(inner, outer, segments);
+        let sides = profile.len() - 1;
+        let mut mesh = Self::with_capacity(
+            profile.len() * (segments as usize + 1),
+            6 * sides * segments as usize,
+        );
+        for (row, ring) in profile.enumerate() {
+            mesh.push_ring(ring, segments, (sides - row) as f32 / sides as f32);
+        }
+        for i in 0..segments {
+            mesh.connect_sector(i, sides as u32, segments);
+        }
+        mesh
+    }
+
+    fn push_ring(&mut self, ring: Ring, segments: u32, v: f32) {
+        for i in 0..=segments {
+            // Close the ring at the exact starting point, with U = 1.
+            let [x, z] = ring_point(ring.radius, i % segments, segments);
+            let [nx, nz] = ring_point(ring.normal_radius, i % segments, segments);
+            self.vertex(
+                [x, ring.y, z],
+                [nx, ring.normal_y, nz],
+                [i as f32 / segments as f32, v],
+            );
+        }
+    }
+
+    fn connect_sector(&mut self, mut a: u32, bands: u32, segments: u32) {
+        for _ in 0..bands {
+            let next = a + segments + 1;
+            self.indices.extend([a, a + 1, next + 1, next + 1, next, a]);
+            a = next;
+        }
+    }
+
     pub(crate) fn round(radius: f32, half: f32, segments: u32) -> Self {
         let upper = hemisphere(radius, half, segments);
         let bands = upper.len() as u32;
@@ -35,23 +72,14 @@ impl Mesh {
             } else {
                 f64::from(rings - row) * step
             };
-            for i in 0..=segments {
-                // Close the ring at the exact starting point, with U = 1.
-                let [x, z] = ring_point(ring.radius, i % segments, segments);
-                let [nx, nz] = ring_point(ring.normal_radius, i % segments, segments);
-                mesh.vertex(
-                    [x, ring.y, z],
-                    [nx, ring.normal_y, nz],
-                    [i as f32 / segments as f32, v as f32],
-                );
-            }
+            mesh.push_ring(ring, segments, v as f32);
         }
-        mesh.connect_rings(rings, segments, half);
+        mesh.connect_poles(rings, segments, half);
         mesh
     }
 
     /// Give each pole triangle its own tip at the midpoint of its U interval.
-    fn connect_rings(&mut self, rings: u32, segments: u32, half: f32) {
+    fn connect_poles(&mut self, rings: u32, segments: u32, half: f32) {
         let stride = segments + 1;
         for i in 0..segments {
             let bottom = self.positions.len() as u32;
@@ -60,13 +88,9 @@ impl Mesh {
             self.vertex([0., -half, 0.], [0., -1., 0.], [u, 1.]);
             self.vertex([0., half, 0.], [0., 1., 0.], [u, 0.]);
 
-            let mut a = i;
-            self.indices.extend([bottom, a + 1, a]);
-            for _ in 1..rings {
-                let next = a + stride;
-                self.indices.extend([a, a + 1, next + 1, next + 1, next, a]);
-                a = next;
-            }
+            self.indices.extend([bottom, i + 1, i]);
+            self.connect_sector(i, rings - 1, segments);
+            let a = i + (rings - 1) * stride;
             self.indices.extend([top, a, a + 1]);
         }
     }

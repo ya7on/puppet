@@ -8,6 +8,7 @@ work directly on each shape.
 | --- | --- |
 | Dimensions | [`width`](#width) · [`height`](#height) · [`depth`](#depth) |
 | Round shapes | [`radius`](#radius) · [`radius_top`](#radius_top) · [`radius_bottom`](#radius_bottom) · [`segments`](#segments) |
+| Torus radii | [`radius_inner`](#radius_inner) · [`radius_outer`](#radius_outer) |
 | Position | [`position_x`](#position_x) · [`position_y`](#position_y) · [`position_z`](#position_z) |
 | Rotation | [`rotation_x`](#rotation_x) · [`rotation_y`](#rotation_y) · [`rotation_z`](#rotation_z) |
 | Scale | [`scale_x`](#scale_x) · [`scale_y`](#scale_y) · [`scale_z`](#scale_z) |
@@ -50,6 +51,16 @@ Radius at the local +Y end in meters. Use zero for an upward point and a positiv
 [Cylinder](cylinder.md#radius_bottom) · Required [Float](types.md#numeric-types).
 Radius at the local −Y end in meters. Use zero for a downward point and a positive top radius.
 
+## radius_inner
+
+[Torus](torus.md#radius_inner) · Required [Float](types.md#numeric-types).
+Positive distance in meters from the center to the inside of the tube.
+
+## radius_outer
+
+[Torus](torus.md#radius_outer) · Required [Float](types.md#numeric-types).
+Distance in meters from the center to the outside of the tube. Must exceed [`radius_inner`](#radius_inner).
+
 ## segments
 
 [Int](types.md#numeric-types) · Default `32` · Range `3` through `256`.
@@ -60,6 +71,7 @@ Use a whole number such as `8`. See [why `8.0` fails](values.md#segments).
 | [Cylinder](cylinder.md#segments) | Number of flat sides around the shape. |
 | [Sphere](sphere.md#segments) | Divisions around the equator. More segments also increase detail toward the poles. |
 | [Capsule](capsule.md#segments) | Divisions around the middle and both ends. The ends follow the sphere's rule. |
+| [Torus](torus.md#segments) | Divisions around the hole. The tube uses half as many, rounded up to a multiple of four. |
 
 <a id="position_y"></a><a id="position_z"></a>
 
