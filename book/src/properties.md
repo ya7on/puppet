@@ -11,7 +11,7 @@ work directly on each shape.
 | Position | [`position_x`](#position_x) · [`position_y`](#position_y) · [`position_z`](#position_z) |
 | Rotation | [`rotation_x`](#rotation_x) · [`rotation_y`](#rotation_y) · [`rotation_z`](#rotation_z) |
 | Scale | [`scale_x`](#scale_x) · [`scale_y`](#scale_y) · [`scale_z`](#scale_z) |
-| Surface | [`material`](#material) · [`albedo_color`](#albedo_color) |
+| Surface | [`material`](#material) · [`albedo_color`](#albedo_color) · [`metallic`](#metallic) · [`roughness`](#roughness) |
 
 ## width
 
@@ -85,9 +85,20 @@ Positive multipliers along local axes. Scaling happens [before rotation](transfo
 ## material
 
 [Primitive](primitive.md#material) · All shapes · Optional [`Ref<Material>`](types.md#references).
-Use the name of a material declared anywhere in the file. Omit it to leave the shape unassigned.
+Use the name of a material declared anywhere in the file.
+Omit it to use the shared [default material](material.md#default-material).
 
 ## albedo_color
 
 [Material](material.md#albedo_color) · [Color](types.md#colors) · Default `#FFFFFF`.
 Opaque sRGB surface color. For example, `#27AE83` gives a green surface.
+
+## metallic
+
+[Material](material.md#metallic) · [Float](types.md#numeric-types) · Default `0` · Range `0` through `1`.
+Use `0` for a nonmetal such as plastic and `1` for bare metal.
+
+## roughness
+
+[Material](material.md#roughness) · [Float](types.md#numeric-types) · Default `1` · Range `0` through `1`.
+Lower values give sharper reflections. Higher values blur them.

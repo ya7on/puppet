@@ -123,7 +123,7 @@ the class accepts, including inherited ones such as `material` on a box.
 Class and property names are case-sensitive. Capitalize the class name
 and use lowercase property names. For a cylinder, specify `radius_top` and
 `radius_bottom` separately. Spheres and capsules use a single `radius`.
-Use `albedo_color` inside `Material` and `material` inside a shape.
+Use `albedo_color`, `metallic` and `roughness` inside `Material` and `material` inside a shape.
 
 Puppet reports [abstract classes](object.md#reading-the-class-tree) as
 unknown block types. To raise a box by one meter from the origin,
@@ -171,7 +171,8 @@ Box { width: 1 height: 1 depth: 1 material: red }
 **Invalid value**
 
 Widths, heights and depths must stay positive when halved.
-Each scale factor must be greater than zero.
+Each scale factor must be greater than zero. Both `metallic` and `roughness`
+must be between 0 and 1 inclusive.
 Each coordinate takes one number. All numbers must fall within the
 [allowed range](types.md#bounds-and-precision).
 

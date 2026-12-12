@@ -28,9 +28,9 @@ in this example.
 
 A model needs at least one shape. Choose a [`Box`](box.md), [`Plane`](plane.md),
 [`Cylinder`](cylinder.md), [`Sphere`](sphere.md) or [`Capsule`](capsule.md).
-[`Material`](material.md) blocks are optional. An empty file or a file with
-only materials gives [P004](errors.md#p004). A nested block gives
-[P003](errors.md#p003).
+Optional [`Material` blocks](material.md#properties) set `albedo_color`,
+`metallic` and `roughness`. An empty file or a file with only materials
+gives [P004](errors.md#p004). A nested block gives [P003](errors.md#p003).
 
 ## Names
 

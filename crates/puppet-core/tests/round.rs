@@ -47,8 +47,8 @@ fn figure_keeps_dimensions_default_segments_and_shared_material() {
     assert_eq!(head.transform.position, [0., 1.65, 0.], "head center");
     assert_eq!(body.material, head.material, "shared paint");
     assert_eq!(
-        meshes.materials()[head.material.unwrap().index()].name,
-        "jade",
+        meshes.materials()[head.material.index()].name.as_deref(),
+        Some("jade"),
         "paint name"
     );
 }

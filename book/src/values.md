@@ -20,7 +20,7 @@ leave out a property.
 | Default | Meaning | Example on [`Sphere`](sphere.md#properties) |
 | --- | --- | --- |
 | Required | You must supply a value. | Omitting `radius` gives [P004](errors.md#p004). |
-| None | The property stays unset. | Omitting `material` leaves the shape without an assigned material. |
+| Shared [default material](material.md#default-material) | Puppet supplies one material for all shapes without a reference. | Omitting `material` gives the ball a white, rough, nonmetallic surface. |
 | A value | Puppet uses that value for this object. | Omitting `segments` gives `32`. |
 
 Each axis has its own default. The ball above has its center at (0, 0.5, 0)

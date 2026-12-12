@@ -8,7 +8,7 @@ strings, arrays or arithmetic expressions.
 
 | Type | Example | Where to use it |
 | --- | --- | --- |
-| [`Float`](#numeric-types) | `radius: 1.25` | Lengths, positions, angles and scale factors |
+| [`Float`](#numeric-types) | `radius: 1.25` | Lengths, positions, angles, scale factors, [`metallic`](material.md#metallic) and [`roughness`](material.md#roughness) |
 | [`Int`](#numeric-types) | `segments: 8` | [Segment counts](properties.md#segments) |
 | [`Color`](#colors) | `albedo_color: #16876D` | The color of a [material](material.md) |
 | [`Ref<Material>`](#references) | `material: jade` | A shape's [material reference](names.md#references) |

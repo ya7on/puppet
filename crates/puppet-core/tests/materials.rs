@@ -23,22 +23,32 @@ fn references_preserve_identity_across_declaration_order_and_meshing() {
         panic!()
     };
     assert_eq!(a.name.as_deref(), Some("first"));
-    assert_eq!(plain.material, None);
+    assert_eq!(
+        scene.materials()[plain.material.index()].name,
+        None,
+        "implicit material"
+    );
     assert_eq!(b.name.as_deref(), Some("second"));
     assert_eq!(c.material, a.material);
-    let paint = a.material.unwrap();
-    let white = b.material.unwrap();
+    let paint = a.material;
+    let white = b.material;
     assert_ne!(paint, white);
-    assert_eq!(scene.materials().len(), 2);
-    assert_eq!(scene.materials()[paint.index()].name, "paint");
+    assert_eq!(scene.materials().len(), 3);
+    assert_eq!(
+        scene.materials()[paint.index()].name.as_deref(),
+        Some("paint")
+    );
     assert_eq!(
         scene.materials()[paint.index()].albedo_color,
         Color([52, 171, 205])
     );
     assert_eq!(scene.materials()[white.index()].albedo_color, Color::WHITE);
     let scene = scene.into_meshes();
-    assert_eq!(scene.nodes()[3].material, Some(paint));
-    assert_eq!(scene.materials()[white.index()].name, "white");
+    assert_eq!(scene.nodes()[3].material, paint);
+    assert_eq!(
+        scene.materials()[white.index()].name.as_deref(),
+        Some("white")
+    );
 }
 
 #[track_caller]
@@ -91,8 +101,35 @@ fn unused_materials_still_require_valid_colors() {
 }
 
 #[test]
+fn material_factors_reject_invalid_literals_even_on_unused_materials() {
+    for property in ["metallic", "roughness"] {
+        for (value, detail) in [
+            ("-0.01", "at least 0"),
+            ("1.01", "at most 1"),
+            ("#FFFFFF", "Expected a number"),
+            ("red", "Expected a number"),
+        ] {
+            check_error(
+                &format!("Material {{ {property}:{value} }}"),
+                InvalidValue,
+                value,
+                detail,
+            );
+        }
+    }
+}
+
+#[test]
 fn material_and_primitive_properties_are_distinct() {
-    for name in ["metallic", "position_x", "rotation_y", "scale_z"] {
+    for property in ["metallic", "roughness"] {
+        check_error(
+            &format!("Sphere {{ radius:1 {property}:1 }}"),
+            InvalidStructure,
+            property,
+            "Unknown property",
+        );
+    }
+    for name in ["specular", "position_x", "rotation_y", "scale_z"] {
         check_error(
             &format!("Material {{ {name}:1 }}"),
             InvalidStructure,
@@ -222,7 +259,7 @@ fn unused_materials_warn_once_in_source_order_at_the_declaration() {
     );
     let scene = analysis.into_scene();
     assert_eq!(scene.materials().len(), 1);
-    assert_eq!(scene.materials()[0].name, "paint");
+    assert_eq!(scene.materials()[0].name.as_deref(), Some("paint"));
 }
 
 #[test]

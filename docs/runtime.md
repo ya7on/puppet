@@ -50,7 +50,9 @@
    into a scene. Each shape becomes a scene node.
    Lowering groups position, rotation and scale into XYZ triples on the node.
    Omitted components default to zero for position and rotation and one
-   for scale. A material defaults to white. Each referenced material enters the scene once.
+   for scale. Material defaults are white, metallic 0 and roughness 1.
+   Each referenced declaration enters the scene once. The first shape
+   without a reference creates a shared unnamed material with these defaults.
    The mesh stage converts primitives to
    local-space triangles while preserving names, transforms and material IDs.
    Circular rings start at local −Z and advance toward −X. The mesh assigns
@@ -61,8 +63,8 @@
 5. [puppet-gltf](puppet-gltf/README.md) builds a typed glTF document and packs
    the mesh data, including `TEXCOORD_0`, into one aligned binary buffer. Each node carries translation,
    a rotation quaternion converted from intrinsic YXZ degrees and scale.
-   Each painted mesh primitive references its material by index. Opaque albedo uses linear RGB and a
-   metallic factor of zero. Unpainted primitives omit the material field.
+   Each mesh primitive references its material by index. The exporter
+   converts opaque albedo to linear RGB and copies both surface factors.
    The exporter serializes the document, checks the padded GLB size, and
    writes both chunks to the temporary file.
 6. The CLI renames the temporary file to the requested output path and tries

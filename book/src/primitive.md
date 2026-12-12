@@ -2,22 +2,22 @@
 
 **Abstract class** · [Object](object.md) → [Spatial](spatial.md) → **Primitive**
 
-A primitive is a shape with a [transform](transforms.md) and an optional
-surface material. Use a concrete shape as a top-level block.
+A primitive is a shape with a [transform](transforms.md) and a material.
+Use a concrete shape as a top-level block.
 A `Primitive` block or a child block gives [P003](errors.md#p003).
 
 ## Properties
 
 | Property | Type | Meaning | Default | Defined by |
 | --- | --- | --- | --- | --- |
-| [`material`](#material) | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | None | `Primitive` |
+| [`material`](#material) | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | Shared [default material](material.md#default-material) | `Primitive` |
 {{#include spatial-properties.md}}
 
 ## Material
 
-A shape can refer to one material. Assign it by [name](names.md#references)
-to cover the entire surface. When you omit `material`, the GLB contains
-no material assignment for that shape. A viewer uses its glTF default.
+One material covers the entire surface. Assign it by [name](names.md#references)
+to control color and reflections. Shapes that omit `material` share the
+[default material](material.md#default-material).
 
 ## A painted slab {#example}
 
