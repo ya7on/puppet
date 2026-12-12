@@ -49,31 +49,40 @@ class Chapter(HTMLParser):
             self.in_main = False
 
 
-def verify():
-    book = Path("target/book").resolve()
-    chapters = {
+def verify_links(book):
+    """Check links inside the published directory and return each chapter once."""
+    book = book.resolve()
+    pages = {
         path: Chapter(path)
         for path in book.rglob("*.html")
-        if path.name not in {"404.html", "toc.html", "print.html", "index.html"}
+        if path.name not in {"404.html", "toc.html", "print.html"}
     }
-    if not any(page.examples for page in chapters.values()):
+    for path, page in pages.items():
+        for link in page.links:
+            url = urlsplit(link)
+            if url.scheme or url.netloc:
+                continue
+            target = (path.parent / unquote(url.path)).resolve() if url.path else path
+            if book not in target.parents or not target.is_file():
+                raise SystemExit(f"{path.name} has a broken link to {link}")
+            if not url.fragment or target not in pages:
+                continue
+            if unquote(url.fragment) not in pages[target].ids:
+                raise SystemExit(f"{path.name} has a broken link to {link}")
+
+    # mdBook copies the first chapter to index.html. Run its examples once.
+    pages.pop(book / "index.html", None)
+    return pages
+
+
+def verify():
+    chapters = verify_links(Path("target/book"))
+    count = sum(len(page.examples) for page in chapters.values())
+    if not count:
         raise SystemExit("No Puppet examples found. Build the book first.")
 
     with TemporaryDirectory() as directory:
         for path, page in chapters.items():
-            for link in page.links:
-                url = urlsplit(link)
-                if url.scheme or url.netloc:
-                    continue
-                target = (path.parent / unquote(url.path)).resolve() if url.path else path
-                missing_anchor = (
-                    url.fragment
-                    and target in chapters
-                    and unquote(url.fragment) not in chapters[target].ids
-                )
-                if not target.is_file() or missing_anchor:
-                    raise SystemExit(f"{path.name} has a broken link to {link}")
-
             for number, source in enumerate(page.examples, 1):
                 example = Path(directory) / f"{path.stem}-{number}.puppet"
                 example.write_text(source, encoding="utf-8")
@@ -83,7 +92,6 @@ def verify():
                     check=True,
                 )
 
-    count = sum(len(page.examples) for page in chapters.values())
     print(f"Checked links in {len(chapters)} chapters and validated {count} examples.")
 
 

@@ -6,8 +6,11 @@ A material controls surface color and reflections. Use the material's
 [name](names.md#references) in the shape's [`material` property](primitive.md#material).
 
 ```puppet
-Material red { albedo_color: #FF0000 }
-Box cube { width: 1 height: 1 depth: 1 material: red }
+{{#include ../../examples/red_cube.puppet}}
+```
+
+```sh
+cargo run -- bake examples/red_cube.puppet -o output/red_cube.glb
 ```
 
 Top level · Optional [name](names.md) · No child blocks
@@ -71,12 +74,6 @@ named materials stay independent even when their properties match.
 Only named materials can be referenced. Puppet checks every declaration.
 Both commands report [W001](errors.md#w001) for each unused material,
 including anonymous ones. Unused materials stay out of the GLB.
-
-To bake the red cube above, run the following command from the repository root.
-
-```sh
-cargo run -- bake examples/red_cube.puppet -o output/red_cube.glb
-```
 
 ## Compare reflections
 

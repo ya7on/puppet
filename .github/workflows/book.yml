@@ -39,6 +39,7 @@ jobs:
       - name: Check links and run book examples
         run: |
           cargo build --locked -p puppet-cli
+          python3 -B -m unittest discover -s book
           python3 book/verify.py
 
       - name: Upload preview

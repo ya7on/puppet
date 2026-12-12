@@ -34,6 +34,7 @@ Run these commands from the workspace root to install
 cargo install mdbook --version 0.5.4 --locked
 mdbook build book
 cargo build --locked -p puppet-cli
+python3 -B -m unittest discover -s book
 python3 book/verify.py
 mdbook serve book --open
 ```
