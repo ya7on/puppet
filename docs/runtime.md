@@ -48,17 +48,18 @@
    It ignores `PUPPET_OUTPUT` and leaves the filesystem unchanged.
 4. Only `bake` continues. It chooses the output path and lowers the tree
    into a scene. Each shape becomes a scene node.
-   Lowering reads `x`, `y` and `z` independently, using zero for each omitted
-   coordinate, and assembles the translation in axis order. A material defaults
-   to white. Each referenced material enters the scene once.
+   Lowering groups position, rotation and scale into XYZ triples on the node.
+   Omitted components default to zero for position and rotation and one
+   for scale. A material defaults to white. Each referenced material enters the scene once.
    The mesh stage converts primitives to
-   local-space triangles while preserving names, translations and material IDs.
+   local-space triangles while preserving names, transforms and material IDs.
    The CLI creates missing output directories, then rejects an output path
    that resolves to the source file. It creates a temporary file alongside
    the destination only after this check passes.
 5. [puppet-gltf](puppet-gltf/README.md) builds a typed glTF document and packs
-   the mesh data into one aligned binary buffer. Each painted mesh primitive
-   references its material by index. Opaque albedo uses linear RGB and a
+   the mesh data into one aligned binary buffer. Each node carries translation,
+   a rotation quaternion converted from intrinsic YXZ degrees and scale.
+   Each painted mesh primitive references its material by index. Opaque albedo uses linear RGB and a
    metallic factor of zero. Unpainted primitives omit the material field.
    The exporter serializes the document, checks the padded GLB size, and
    writes both chunks to the temporary file.

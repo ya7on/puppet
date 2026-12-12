@@ -15,7 +15,7 @@ const OBJECT: Class = Class {
     children: &[],
 };
 
-const fn coordinate(name: &'static str) -> Parameter {
+const fn zero_default(name: &'static str) -> Parameter {
     Parameter {
         name,
         kind: Type::Float,
@@ -24,15 +24,30 @@ const fn coordinate(name: &'static str) -> Parameter {
     }
 }
 
-pub(crate) const X: Parameter = coordinate("x");
-pub(crate) const Y: Parameter = coordinate("y");
-pub(crate) const Z: Parameter = coordinate("z");
+const fn scale(name: &'static str) -> Parameter {
+    Parameter {
+        requirement: Requirement::Default(Value::Float(1.)),
+        ..dimension(name)
+    }
+}
 
-const SPATIAL: Class = Class {
+pub(crate) const POSITION: [Parameter; 3] = [
+    zero_default("position_x"),
+    zero_default("position_y"),
+    zero_default("position_z"),
+];
+pub(crate) const ROTATION: [Parameter; 3] = [
+    zero_default("rotation_x"),
+    zero_default("rotation_y"),
+    zero_default("rotation_z"),
+];
+pub(crate) const SCALE: [Parameter; 3] = [scale("scale_x"), scale("scale_y"), scale("scale_z")];
+
+pub(crate) const SPATIAL: Class = Class {
     name: "Spatial",
     parent: Some(OBJECT.name),
     kind: ClassKind::Abstract,
-    parameters: &[X, Y, Z],
+    parameters: [POSITION, ROTATION, SCALE].as_flattened(),
     children: &[],
 };
 

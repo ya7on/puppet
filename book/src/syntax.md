@@ -7,8 +7,8 @@ one meter to either side of the origin. Both stand on the ground.
 
 ```puppet
 // Each post is 2 m tall. Its center is 1 m above the ground.
-Box left_post  { width: 0.2 height: 2 depth: 0.2 x: -1 y: 1 }
-Box right_post { width: 0.2 height: 2 depth: 0.2 x:  1 y: 1 }
+Box left_post  { width: 0.2 height: 2 depth: 0.2 position_x: -1 position_y: 1 }
+Box right_post { width: 0.2 height: 2 depth: 0.2 position_x:  1 position_y: 1 }
 ```
 
 ## Block reference
@@ -19,9 +19,9 @@ The six box dimensions and coordinates take a [Float](types.md#numeric-types) in
 
 | Axis | Full length, required and positive | Center coordinate, default 0 |
 | --- | --- | --- |
-| X | `width` | `x` |
-| Y (up) | `height` | `y` |
-| Z | `depth` | `z` |
+| X | `width` | `position_x` |
+| Y (up) | `height` | `position_y` |
+| Z | `depth` | `position_z` |
 
 For a [cylinder](cylinder.md#properties), specify `radius_top`, `radius_bottom`
 and `height` in meters. A [sphere](sphere.md) needs only `radius`.
@@ -29,7 +29,9 @@ A [capsule](capsule.md) needs `radius` and the full `height` including both
 ends. These three shapes accept an optional integer `segments` from 3 to 256
 (default 32).
 
-All shapes use the same center coordinates and accept `material: name`. The named material accepts
+All shapes share the [position, rotation and scale properties](spatial.md).
+Angles use degrees and scale factors are positive multipliers.
+Each shape accepts `material: name`. The named material accepts
 `albedo_color: #RRGGBB`. See [colors and references](types.md#colors).
 
 - Write each property at most once, in any order. You may omit a coordinate

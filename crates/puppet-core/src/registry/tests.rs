@@ -36,7 +36,17 @@ fn builtins_have_reflexive_direct_and_transitive_ancestry() {
     let cuboid = registry.concrete("Box").unwrap();
     let cylinder = registry.concrete("Cylinder").unwrap();
     assert!(object.parameters.is_empty());
-    for axis in ["x", "y", "z"] {
+    for axis in [
+        "position_x",
+        "position_y",
+        "position_z",
+        "rotation_x",
+        "rotation_y",
+        "rotation_z",
+        "scale_x",
+        "scale_y",
+        "scale_z",
+    ] {
         assert!(spatial.slot(axis).is_some());
         assert_eq!(cuboid.slot(axis), spatial.slot(axis));
         assert_eq!(cylinder.slot(axis), spatial.slot(axis));

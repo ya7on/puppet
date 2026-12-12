@@ -41,7 +41,7 @@ underscore or extra decimal point follows a number, as in `1height`, `10cm`,
 `1e3` or `1.2.3`. Exponents remain invalid. The lexer includes the sign and
 digits in the same diagnostic span for forms such as `1e+3` and `1.5E-10`.
 Whitespace, comments and delimiters can end numbers.
-Braces and colons can touch adjacent tokens, as in `Box{x:-2}`.
+Braces and colons can touch adjacent tokens, as in `Sphere{radius:1 position_x:-2}`.
 Brackets and commas are invalid characters.
 
 ## Diagnostics

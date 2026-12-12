@@ -50,7 +50,7 @@ cargo run -- bake examples/cube.puppet -o output/cube.glb
 ```
 
 Puppet prints `output/cube.glb` when the file is ready. Open it in a glTF
-viewer. The cube omits `x`, `y` and `z`, so its center is at the origin. Half
+viewer. The cube omits `position_x`, `position_y` and `position_z`, so its center is at the origin. Half
 of the cube lies below the ground plane at Y = 0.
 
 ## Make your own model
@@ -62,7 +62,7 @@ Box step {
     width: 1
     height: 0.2
     depth: 0.4
-    y: 0.1
+    position_y: 0.1
 }
 ```
 

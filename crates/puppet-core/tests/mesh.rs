@@ -30,11 +30,13 @@ fn subnormal_widths_round_to_even_when_placing_opposite_faces() {
 
 #[test]
 fn cuboid_has_six_complete_outward_faces_with_flat_normals() {
-    let doc = parse("Box tower { width:2 height:4 depth:6 x:4 y:5 z:6 }").unwrap();
+    let doc =
+        parse("Box tower { width:2 height:4 depth:6 position_x:4 position_y:5 position_z:6 }")
+            .unwrap();
     let scene = analyze(&doc).unwrap().into_scene().into_meshes();
     let node = &scene.nodes()[0];
     assert_eq!(node.name.as_deref(), Some("tower"));
-    assert_eq!(node.position, [4., 5., 6.]);
+    assert_eq!(node.transform.position, [4., 5., 6.]);
     let mesh = &node.geometry;
     assert_eq!(mesh.positions.len(), 24);
     assert_eq!(mesh.normals.len(), 24);
@@ -97,5 +99,45 @@ fn assert_complete_face(triangles: &[[Point; 3]], axis: usize) {
             shared[0][coordinate], shared[1][coordinate],
             "shared edge {shared:?} must be a face diagonal"
         );
+    }
+}
+
+#[test]
+fn every_shape_preserves_its_transform_without_changing_the_local_mesh() {
+    use puppet_core::Transform;
+    for shape in [
+        "Box {width:1 height:2 depth:3",
+        "Sphere {radius:1",
+        "Cylinder {radius_top:0 radius_bottom:1 height:2",
+        "Capsule {radius:1 height:3",
+    ] {
+        let source = format!(
+            "{shape} scale_z:2 position_y:3 rotation_x:45 scale_x:0.25 rotation_z:-90 }}
+             {shape} }}"
+        );
+        let doc = parse(&source).unwrap();
+        let meshes = analyze(&doc).unwrap().into_scene().into_meshes();
+        let [changed, original] = meshes.nodes() else {
+            panic!("{shape}")
+        };
+        assert_eq!(
+            changed.transform,
+            Transform {
+                position: [0., 3., 0.],
+                rotation: [45., 0., -90.],
+                scale: [0.25, 1., 2.],
+            },
+            "{shape} explicit axes"
+        );
+        assert_eq!(
+            original.transform,
+            Transform {
+                position: [0.; 3],
+                rotation: [0.; 3],
+                scale: [1.; 3],
+            },
+            "{shape} defaults"
+        );
+        assert_eq!(changed.geometry, original.geometry, "{shape} local mesh");
     }
 }

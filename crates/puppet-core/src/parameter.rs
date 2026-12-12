@@ -4,7 +4,7 @@ use crate::{
     types::{Type, Value},
 };
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub(crate) struct Parameter {
     pub name: &'static str,
     pub kind: Type,

@@ -1,11 +1,37 @@
 use super::*;
 use crate::{
-    classes::{BOX, CYLINDER, DEPTH, HEIGHT, RADIUS_BOTTOM, RADIUS_TOP, SEGMENTS, WIDTH, X, Y, Z},
+    classes::{
+        BOX, CYLINDER, DEPTH, HEIGHT, POSITION, RADIUS_BOTTOM, RADIUS_TOP, ROTATION, SCALE,
+        SEGMENTS, SPATIAL, WIDTH,
+    },
     constraints::Constraint,
     parameter::{Parameter, Requirement},
     registry::Class,
     types::Type,
 };
+
+const SPATIAL_ROOT: Class = Class {
+    parent: None,
+    ..SPATIAL
+};
+const SPATIAL_BOX: Class = Class {
+    parent: Some(SPATIAL.name),
+    ..BOX
+};
+const REORDERED: &[Parameter] = &[
+    SCALE[1],
+    POSITION[2],
+    DEPTH,
+    ROTATION[0],
+    SCALE[0],
+    POSITION[1],
+    HEIGHT,
+    ROTATION[2],
+    WIDTH,
+    POSITION[0],
+    SCALE[2],
+    ROTATION[1],
+];
 
 #[test]
 fn rejects_unmapped_objects_before_lowering() {
@@ -25,39 +51,18 @@ fn rejects_unmapped_objects_before_lowering() {
 
 #[test]
 fn rejects_incompatible_box_declarations_at_binding_time() {
-    const fn with_width(width: Parameter) -> [Parameter; 6] {
-        [X, Y, Z, width, HEIGHT, DEPTH]
-    }
-    const fn with_x(x: Parameter) -> [Parameter; 6] {
-        [x, Y, Z, WIDTH, HEIGHT, DEPTH]
+    const fn with_width(width: Parameter) -> [Parameter; 3] {
+        [width, HEIGHT, DEPTH]
     }
     const INVALID: &[(&str, &[Parameter])] = &[
-        ("missing x", &[Y, Z, WIDTH, HEIGHT, DEPTH]),
-        ("missing y", &[X, Z, WIDTH, HEIGHT, DEPTH]),
-        ("missing z", &[X, Y, WIDTH, HEIGHT, DEPTH]),
-        ("missing width", &[X, Y, Z, HEIGHT, DEPTH]),
-        ("missing height", &[X, Y, Z, WIDTH, DEPTH]),
-        ("missing depth", &[X, Y, Z, WIDTH, HEIGHT]),
+        ("missing width", &[HEIGHT, DEPTH]),
+        ("missing height", &[WIDTH, DEPTH]),
+        ("missing depth", &[WIDTH, HEIGHT]),
         (
             "optional width",
             &with_width(Parameter {
                 requirement: Requirement::Optional,
                 ..WIDTH
-            }),
-        ),
-        (
-            "optional x",
-            &with_x(Parameter {
-                requirement: Requirement::Optional,
-                ..X
-            }),
-        ),
-        (
-            "integer x",
-            &with_x(Parameter {
-                kind: Type::Int,
-                requirement: Requirement::Required,
-                ..X
             }),
         ),
         (
@@ -104,11 +109,13 @@ fn rejects_incompatible_box_declarations_at_binding_time() {
         ),
     ];
     for &(reason, parameters) in INVALID {
-        let registry = ClassRegistry::new(&[Class {
-            parent: None,
-            parameters,
-            ..BOX
-        }])
+        let registry = ClassRegistry::new(&[
+            SPATIAL_ROOT,
+            Class {
+                parameters,
+                ..SPATIAL_BOX
+            },
+        ])
         .unwrap();
         assert_eq!(
             Lowering::bind(registry).err(),
@@ -116,18 +123,64 @@ fn rejects_incompatible_box_declarations_at_binding_time() {
             "{reason}"
         );
     }
-    let registry = ClassRegistry::new(&[Class {
-        parent: None,
-        parameters: &[X, Y, Z, WIDTH, HEIGHT, DEPTH],
-        children: &["Box"],
-        ..BOX
-    }])
+    let registry = ClassRegistry::new(&[
+        SPATIAL_ROOT,
+        Class {
+            children: &["Box"],
+            ..SPATIAL_BOX
+        },
+    ])
     .unwrap();
     assert_eq!(
         Lowering::bind(registry).err(),
         Some(BindingError::IncompatiblePrimitive("Box")),
         "unsupported children"
     );
+}
+
+#[test]
+fn every_transform_axis_must_bind_with_its_declared_default_and_constraints() {
+    let registry = ClassRegistry::new(&[SPATIAL_ROOT, SPATIAL_BOX]).unwrap();
+    let cuboid = registry.concrete("Box").unwrap();
+    for axis in SPATIAL.parameters {
+        let index = cuboid.slot(axis.name).unwrap();
+        let mut class = cuboid.clone();
+        class.parameters.remove(index);
+        assert_eq!(
+            Plan::bind(&class).err(),
+            Some(BindingError::IncompatiblePrimitive("Box")),
+            "missing {}",
+            axis.name
+        );
+    }
+    for invalid in [
+        Parameter {
+            requirement: Requirement::Optional,
+            ..POSITION[0]
+        },
+        Parameter {
+            kind: Type::Int,
+            requirement: Requirement::Default(Value::Int(0)),
+            ..ROTATION[1]
+        },
+        Parameter {
+            constraints: &[],
+            ..SCALE[2]
+        },
+        Parameter {
+            requirement: Requirement::Default(Value::Float(2.)),
+            ..SCALE[0]
+        },
+    ] {
+        let mut class = cuboid.clone();
+        class.parameters[cuboid.slot(invalid.name).unwrap()] = invalid;
+        assert_eq!(
+            Plan::bind(&class).err(),
+            Some(BindingError::IncompatiblePrimitive("Box")),
+            "incompatible {}",
+            invalid.name
+        );
+    }
 }
 
 #[test]
@@ -148,7 +201,7 @@ fn distinct_class_ids_can_share_box_lowering_with_reordered_properties() {
         },
         Class {
             parent: Some("Object"),
-            parameters: &[Z, DEPTH, Y, HEIGHT, WIDTH, X],
+            parameters: REORDERED,
             ..BOX
         },
     ])
@@ -160,7 +213,7 @@ fn distinct_class_ids_can_share_box_lowering_with_reordered_properties() {
     .unwrap();
     let registry = &lowering.registry;
     let doc = puppet_parser::parse(
-        "Derived a {z:1 x:-2 width:1 height:2 depth:3}
+        "Derived a {position_z:1 position_x:-2 width:1 height:2 depth:3}
          Box {width:3 height:2 depth:1}",
     )
     .unwrap();
@@ -171,12 +224,12 @@ fn distinct_class_ids_can_share_box_lowering_with_reordered_properties() {
     assert_eq!(registry.classes()[a.0].name, "Derived");
     assert_eq!(registry.classes()[b.0].name, "Box");
     let scene = lowering.lower(&tree).unwrap();
-    assert_eq!(scene.nodes()[0].position, [-2., 0., 1.]);
+    assert_eq!(scene.nodes()[0].transform.position, [-2., 0., 1.]);
     assert_eq!(
         scene.nodes()[0].geometry,
         Primitive::Box { size: [1., 2., 3.] }
     );
-    assert_eq!(scene.nodes()[1].position, [0.; 3]);
+    assert_eq!(scene.nodes()[1].transform.position, [0.; 3]);
     assert_eq!(
         scene.nodes()[1].geometry,
         Primitive::Box { size: [3., 2., 1.] }
@@ -186,23 +239,20 @@ fn distinct_class_ids_can_share_box_lowering_with_reordered_properties() {
 #[test]
 fn each_root_uses_its_own_class_property_order() {
     let registry = ClassRegistry::new(&[
-        Class {
-            parent: None,
-            parameters: &[X, Y, Z, WIDTH, HEIGHT, DEPTH],
-            ..BOX
-        },
+        SPATIAL_ROOT,
+        SPATIAL_BOX,
         Class {
             name: "Panel",
             parent: None,
-            parameters: &[Z, DEPTH, Y, HEIGHT, WIDTH, X],
+            parameters: REORDERED,
             ..BOX
         },
     ])
     .unwrap();
     let lowering = Lowering::bind_with(registry, Plan::bind_box).unwrap();
     let doc = puppet_parser::parse(
-        "Box   { width:1 height:2 depth:3 y:1 }
-         Panel { width:3 height:2 depth:1 x:-4 z:5 }",
+        "Box   { width:1 height:2 depth:3 position_y:1 }
+         Panel { width:3 height:2 depth:1 position_x:-4 position_z:5 rotation_y:-65 scale_z:2 }",
     )
     .unwrap();
     let tree = lowering.validate(&doc).unwrap();
@@ -210,9 +260,17 @@ fn each_root_uses_its_own_class_property_order() {
     let [cuboid, panel] = scene.nodes() else {
         panic!("expected a box followed by a panel");
     };
-    assert_eq!(cuboid.position, [0., 1., 0.]);
+    assert_eq!(cuboid.transform.position, [0., 1., 0.]);
     assert_eq!(cuboid.geometry, Primitive::Box { size: [1., 2., 3.] });
-    assert_eq!(panel.position, [-4., 0., 5.]);
+    assert_eq!(
+        panel.transform,
+        Transform {
+            position: [-4., 0., 5.],
+            rotation: [0., -65., 0.],
+            scale: [1., 1., 2.]
+        },
+        "reordered transform slots"
+    );
     assert_eq!(panel.geometry, Primitive::Box { size: [3., 2., 1.] });
 }
 
@@ -224,12 +282,7 @@ fn descendants_must_choose_a_conversion_and_account_for_all_properties() {
         parameters: &[],
         ..BOX
     };
-    const ROOT: Class = Class {
-        parent: None,
-        parameters: &[X, Y, Z, WIDTH, HEIGHT, DEPTH],
-        ..BOX
-    };
-    let registry = ClassRegistry::new(&[ROOT, DERIVED]).unwrap();
+    let registry = ClassRegistry::new(&[SPATIAL_ROOT, SPATIAL_BOX, DERIVED]).unwrap();
     assert_eq!(
         Lowering::bind(registry).err(),
         Some(BindingError::UnsupportedClass("Beveled"))
@@ -242,11 +295,12 @@ fn descendants_must_choose_a_conversion_and_account_for_all_properties() {
     const OPTIONAL: Parameter = Parameter {
         name: "bevel",
         requirement: Requirement::Optional,
-        ..X
+        ..POSITION[0]
     };
     for (case, parameters) in [("required", &[REQUIRED][..]), ("optional", &[OPTIONAL][..])] {
         let registry = ClassRegistry::new(&[
-            ROOT,
+            SPATIAL_ROOT,
+            SPATIAL_BOX,
             Class {
                 parameters,
                 ..DERIVED
@@ -275,13 +329,14 @@ fn rejects_a_tree_from_another_registry_before_reading_property_slots() {
         .unwrap();
         Lowering::bind(registry).unwrap()
     }
-    let a = bind(&[Z, DEPTH, Y, HEIGHT, WIDTH, X]);
-    let b = bind(&[X, Y, Z, WIDTH, HEIGHT, DEPTH]);
-    let doc = puppet_parser::parse("Box { width:1 height:2 depth:3 x:-4 z:5 }").unwrap();
+    let a = bind(REORDERED);
+    let b = Lowering::bind(ClassRegistry::new(&[SPATIAL_ROOT, SPATIAL_BOX]).unwrap()).unwrap();
+    let doc = puppet_parser::parse("Box { width:1 height:2 depth:3 position_x:-4 position_z:5 }")
+        .unwrap();
     let tree = a.validate(&doc).unwrap();
     assert_eq!(b.lower(&tree), Err(RegistryMismatch));
     let scene = a.lower(&tree).unwrap();
-    assert_eq!(scene.nodes()[0].position, [-4., 0., 5.]);
+    assert_eq!(scene.nodes()[0].transform.position, [-4., 0., 5.]);
     assert_eq!(
         scene.nodes()[0].geometry,
         Primitive::Box { size: [1., 2., 3.] }
@@ -293,7 +348,7 @@ fn box_geometry_checks_follow_inherited_slots_and_preserve_error_order() {
     let registry = ClassRegistry::new(&[
         Class {
             parent: None,
-            parameters: &[DEPTH, X, Y, Z, WIDTH, HEIGHT],
+            parameters: REORDERED,
             ..BOX
         },
         Class {
@@ -307,7 +362,7 @@ fn box_geometry_checks_follow_inherited_slots_and_preserve_error_order() {
     let lowering = Lowering::bind_with(registry, Plan::bind_box).unwrap();
     let tiny = format!("0.{}1", "0".repeat(44));
     let source = format!(
-        "Panel {{width:{tiny} x:{tiny} height:-2 depth:{tiny}}}
+        "Panel {{width:{tiny} position_x:{tiny} height:-2 depth:{tiny}}}
                           Panel {{depth:0 width:{tiny}}}"
     );
     let doc = puppet_parser::parse(&source).unwrap();
@@ -339,11 +394,13 @@ fn box_dimensions_pass_generic_checks_before_geometry_validation() {
         ],
         ..WIDTH
     };
-    let registry = ClassRegistry::new(&[Class {
-        parent: None,
-        parameters: &[X, Y, Z, BOUNDED_WIDTH, HEIGHT, DEPTH],
-        ..BOX
-    }])
+    let registry = ClassRegistry::new(&[
+        SPATIAL_ROOT,
+        Class {
+            parameters: &[BOUNDED_WIDTH, HEIGHT, DEPTH],
+            ..SPATIAL_BOX
+        },
+    ])
     .unwrap();
     let lowering = Lowering::bind(registry).unwrap();
     let tiny = format!("0.{}1", "0".repeat(44));
@@ -371,14 +428,17 @@ fn cylinder_binding_requires_nonnegative_radii_and_bounded_segments() {
         ..SEGMENTS
     };
     for parameters in [
-        &[X, Y, Z, HEIGHT, BAD_RADIUS, RADIUS_BOTTOM, SEGMENTS],
-        &[Z, HEIGHT, RADIUS_TOP, X, Y, RADIUS_BOTTOM, BAD_COUNT],
+        &[HEIGHT, BAD_RADIUS, RADIUS_BOTTOM, SEGMENTS],
+        &[HEIGHT, RADIUS_TOP, RADIUS_BOTTOM, BAD_COUNT],
     ] {
-        let registry = ClassRegistry::new(&[Class {
-            parent: None,
-            parameters,
-            ..CYLINDER
-        }])
+        let registry = ClassRegistry::new(&[
+            SPATIAL_ROOT,
+            Class {
+                parent: Some(SPATIAL.name),
+                parameters,
+                ..CYLINDER
+            },
+        ])
         .unwrap();
         assert_eq!(
             Lowering::bind(registry).err(),
@@ -400,16 +460,20 @@ fn cylinder_binding_accepts_equivalent_bounds_and_reordered_slots() {
         constraints: &[Constraint::Gt(Value::Float(0.0_f32.next_down()))],
         ..RADIUS_TOP
     };
-    let registry = ClassRegistry::new(&[Class {
-        parent: None,
-        parameters: &[COUNT, RADIUS_BOTTOM, X, HEIGHT, Z, TOP, Y],
-        ..CYLINDER
-    }])
+    let registry = ClassRegistry::new(&[
+        SPATIAL_ROOT,
+        Class {
+            parent: Some(SPATIAL.name),
+            parameters: &[COUNT, RADIUS_BOTTOM, HEIGHT, TOP],
+            ..CYLINDER
+        },
+    ])
     .unwrap();
     let lowering = Lowering::bind(registry).unwrap();
-    let doc = puppet_parser::parse("Cylinder {height:3 radius_top:0 radius_bottom:2 y:1}").unwrap();
+    let doc = puppet_parser::parse("Cylinder {height:3 radius_top:0 radius_bottom:2 position_y:1}")
+        .unwrap();
     let scene = lowering.analyze(&doc).unwrap().into_scene();
-    assert_eq!(scene.nodes()[0].position, [0., 1., 0.]);
+    assert_eq!(scene.nodes()[0].transform.position, [0., 1., 0.]);
     assert_eq!(
         scene.nodes()[0].geometry,
         Primitive::Cylinder {
@@ -428,7 +492,7 @@ fn missing_geometry_lists_concrete_primitives_in_both_diagnostics() {
     let registry = ClassRegistry::new(&[
         Class {
             parent: None,
-            parameters: &[X, Y, Z],
+            parameters: SPATIAL.parameters,
             ..PRIMITIVE
         },
         BOX,
@@ -494,22 +558,22 @@ fn rejects_incompatible_material_slots_before_lowering() {
             "{scenario}"
         );
     }
-    let registry = ClassRegistry::new(&[Class {
-        parent: None,
-        parameters: &[
-            X,
-            Y,
-            Z,
-            WIDTH,
-            HEIGHT,
-            DEPTH,
-            Parameter {
-                kind: Type::Float,
-                ..MATERIAL_REF
-            },
-        ],
-        ..BOX
-    }])
+    let registry = ClassRegistry::new(&[
+        SPATIAL_ROOT,
+        Class {
+            parent: Some(SPATIAL.name),
+            parameters: &[
+                WIDTH,
+                HEIGHT,
+                DEPTH,
+                Parameter {
+                    kind: Type::Float,
+                    ..MATERIAL_REF
+                },
+            ],
+            ..BOX
+        },
+    ])
     .unwrap();
     assert_eq!(
         Lowering::bind(registry).err(),
@@ -534,15 +598,18 @@ fn round_shapes_require_positive_radii_and_compatible_height_and_segments() {
         ..HEIGHT
     };
     for (shape, parameters) in [
-        (SPHERE, &[X, Y, Z, ZERO_ALLOWED, SEGMENTS][..]),
-        (SPHERE, &[X, Y, Z, RADIUS, UNBOUNDED]),
-        (CAPSULE, &[X, Y, Z, RADIUS, OPTIONAL, SEGMENTS]),
+        (SPHERE, &[ZERO_ALLOWED, SEGMENTS][..]),
+        (SPHERE, &[RADIUS, UNBOUNDED]),
+        (CAPSULE, &[RADIUS, OPTIONAL, SEGMENTS]),
     ] {
-        let registry = ClassRegistry::new(&[Class {
-            parent: None,
-            parameters,
-            ..shape
-        }])
+        let registry = ClassRegistry::new(&[
+            SPATIAL_ROOT,
+            Class {
+                parent: Some(SPATIAL.name),
+                parameters,
+                ..shape
+            },
+        ])
         .unwrap();
         assert_eq!(
             Lowering::bind(registry).err(),

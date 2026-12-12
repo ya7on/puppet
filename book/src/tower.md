@@ -1,6 +1,6 @@
 # Stack boxes into a tower
 
-A box grows equally in both directions from its center. To rest it on a
+Use the default rotation and scale for both boxes. To rest a box on a
 surface, add half its height to the height of that surface.
 
 ```text
@@ -8,12 +8,12 @@ center Y = surface Y + height / 2
 ```
 
 Do the arithmetic before writing the file. Enter the result as
-a [number](types.md#numeric-types) in the `y` property.
+a [number](types.md#numeric-types) in the `position_y` property.
 
 ## Place the base and tower
 
 Open `examples/box.puppet`. The two blocks share the same coordinate system.
-Both omit `x` and `z`. The two coordinates default to zero, so the centers
+Both omit `position_x` and `position_z`. The two coordinates default to zero, so the centers
 line up when viewed from above.
 
 ```puppet
@@ -44,7 +44,7 @@ Box cap {
     width: 1.5
     height: 0.2
     depth: 1.5
-    y: 2.6
+    position_y: 2.6
 }
 ```
 
@@ -61,6 +61,6 @@ base fixed. What else has to move?
 <details>
 <summary>Check your coordinates</summary>
 
-Set <code>y: 2</code> on the tower. Its top now reaches Y = 3.5, so set
-<code>y: 3.6</code> on the cap. Bake the file again to see the result.
+Set <code>position_y: 2</code> on the tower. Its top now reaches Y = 3.5, so set
+<code>position_y: 3.6</code> on the cap. Bake the file again to see the result.
 </details>

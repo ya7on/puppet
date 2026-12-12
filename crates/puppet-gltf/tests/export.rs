@@ -11,11 +11,11 @@ use puppet_parser::parse;
 #[test]
 fn multiple_meshes_round_trip_through_the_binary_container() {
     let ast = parse(
-        "Box floor { width:4 height:0.5 depth:8 x:2.5 y:-0.25 z:1.4 }
+        "Box floor { width:4 height:0.5 depth:8 position_x:2.5 position_y:-0.25 position_z:1.4 }
          Box { depth:3 width:1 height:2 }
-         Cylinder spire { radius_top:0 radius_bottom:1 height:6 segments:8 y:4 }
-         Sphere ball { radius:0.25 y:7.25 }
-         Capsule post { radius:0.5 height:3 segments:12 x:1 }",
+         Cylinder spire { radius_top:0 radius_bottom:1 height:6 segments:8 position_y:4 }
+         Sphere ball { radius:0.25 position_y:7.25 }
+         Capsule post { radius:0.5 height:3 segments:12 position_x:1 }",
     )
     .unwrap();
     let scene = analyze(&ast).unwrap().into_scene().into_meshes();
@@ -46,7 +46,7 @@ fn multiple_meshes_round_trip_through_the_binary_container() {
         assert_eq!(node.children().len(), 0);
         assert_eq!(
             node.transform().decomposed(),
-            (expected.position, [0., 0., 0., 1.], [1.; 3])
+            (expected.transform.position, [0., 0., 0., 1.], [1.; 3])
         );
         let mesh = node.mesh().unwrap();
         assert_eq!(mesh.primitives().len(), 1);
@@ -151,4 +151,55 @@ fn propagates_write_failures() {
         cause.downcast_ref::<std::io::Error>().unwrap().kind(),
         std::io::ErrorKind::WriteZero
     );
+}
+
+#[test]
+fn exported_node_scales_then_rotates_in_intrinsic_yxz_then_translates() {
+    let ast = parse(
+        "Box { width:1 height:2 depth:3
+               rotation_z:-90 rotation_x:30 rotation_y:450
+               position_x:5 position_y:-6 position_z:7
+               scale_x:2 scale_y:3 scale_z:4 }",
+    )
+    .unwrap();
+    let scene = analyze(&ast).unwrap().into_scene().into_meshes();
+    let mut bytes = Vec::new();
+    write_glb(&scene, &mut bytes).unwrap();
+    let glb = Gltf::from_slice(&bytes).unwrap();
+    let node = glb.nodes().next().unwrap();
+    // Columns are the transformed local basis vectors and the center.
+    let root_three = 3_f32.sqrt();
+    let expected = [
+        [-1., -root_three, 0., 0.],
+        [0., 0., -3., 0.],
+        [2. * root_three, -2., 0., 0.],
+        [5., -6., 7., 1.],
+    ];
+    let matrix = node.transform().matrix();
+    for (column, target) in matrix.iter().zip(expected) {
+        for (actual, value) in column.iter().zip(target) {
+            assert!(
+                (actual - value).abs() < 1e-6,
+                "matrix {matrix:?}, expected {expected:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn large_exact_angles_export_the_same_orientation_as_their_remainder() {
+    // 2^64 is exactly representable by a Float and leaves 16 degrees after full turns.
+    let ast = parse(
+        "Sphere { radius:1 rotation_y:18446744073709551616 }
+         Sphere { radius:1 rotation_y:16 }",
+    )
+    .unwrap();
+    let scene = analyze(&ast).unwrap().into_scene().into_meshes();
+    let mut bytes = Vec::new();
+    write_glb(&scene, &mut bytes).unwrap();
+    let glb = Gltf::from_slice(&bytes).unwrap();
+    let mut nodes = glb.nodes();
+    let large = nodes.next().unwrap().transform().matrix();
+    let reduced = nodes.next().unwrap().transform().matrix();
+    assert_eq!(large, reduced, "the full turns must preserve orientation");
 }

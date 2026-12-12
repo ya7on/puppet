@@ -55,9 +55,18 @@ impl<T> Scene<T> {
 #[derive(Debug, PartialEq)]
 pub struct Node<T> {
     pub name: Option<String>,
-    pub position: [f32; 3],
+    pub transform: Transform,
     pub geometry: T,
     pub material: Option<MaterialId>,
+}
+
+/// Scale along local axes, rotate about the center, then translate in meters.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Transform {
+    pub position: [f32; 3],
+    /// Degrees in XYZ component order, applied around intrinsic Y, X, then Z.
+    pub rotation: [f32; 3],
+    pub scale: [f32; 3],
 }
 
 #[derive(Debug, PartialEq)]
@@ -89,7 +98,7 @@ impl Scene {
             .into_iter()
             .map(|node| Node {
                 name: node.name,
-                position: node.position,
+                transform: node.transform,
                 material: node.material,
                 geometry: match node.geometry {
                     Primitive::Box { size } => Mesh::cuboid(size),

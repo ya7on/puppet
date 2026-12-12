@@ -4,7 +4,7 @@ mod plan;
 use std::collections::HashMap;
 
 use crate::{
-    Material, MaterialId, Node, Primitive, Scene, diagnostics, geometry,
+    Material, MaterialId, Node, Primitive, Scene, Transform, diagnostics, geometry,
     hir::ObjectTree,
     ids::{ClassId, InstanceId},
     lint,
@@ -152,10 +152,15 @@ impl Lowering {
                         index
                     })
                 });
+            let component = |index| value(index).float();
             nodes.push(Node {
                 material,
                 name: instance.name.map(str::to_owned),
-                position: slots.coordinates.map(|index| value(index).float()),
+                transform: Transform {
+                    position: slots.position.map(component),
+                    rotation: slots.rotation.map(component),
+                    scale: slots.scale.map(component),
+                },
                 geometry,
             });
         }

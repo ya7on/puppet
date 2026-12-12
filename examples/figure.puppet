@@ -1,13 +1,13 @@
 Capsule body {
     radius: 0.3
     height: 1.4
-    y: 0.7
+    position_y: 0.7
     material: jade
 }
 
 Sphere head {
     radius: 0.25
-    y: 1.65
+    position_y: 1.65
     material: jade
 }
 

@@ -23,15 +23,15 @@ lighter or darker depending on the lighting.
 | --- | --- | --- | --- | --- |
 | `albedo_color` | [Color](types.md#colors) | Base color of the surface in sRGB | `#FFFFFF` (white) | `Material` |
 
-A material has no dimensions, coordinates or child blocks. Declare it at the
+A material has no dimensions, transforms or child blocks. Declare it at the
 top level, anywhere in the file. The model must include at least one
 concrete [primitive](primitive.md).
 
 ## Share a material
 
 ```puppet
-Box left  { width: 1 height: 1 depth: 1 x: -1 material: ocean }
-Cylinder right { radius_top: 0.5 radius_bottom: 0.5 height: 1 x: 1 material: ocean }
+Box left  { width: 1 height: 1 depth: 1 position_x: -1 material: ocean }
+Cylinder right { radius_top: 0.5 radius_bottom: 0.5 height: 1 position_x: 1 material: ocean }
 
 Material ocean { albedo_color: #3498DB }
 ```

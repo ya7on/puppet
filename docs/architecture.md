@@ -36,7 +36,8 @@ inspect the complete tree. They report warnings before lowering drops unused res
 
 Lowering owns the registry and binds a conversion explicitly for each concrete
 class. Validation and lowering share the same plan and property slots.
-Lowering assembles the three scalar coordinates into a scene translation.
+Lowering assembles the nine inherited scalar properties into a node
+`Transform` with position, rotation in degrees and positive scale.
 The HIR borrows that registry so lowering can check its identity before
 reading class IDs or property slots. The resulting `Scene<Primitive>` combines
 placement with geometry in source order. Materials are separate resources.
@@ -48,7 +49,8 @@ Both commands call `analyze` and print `Analysis::warnings()`. The `check`
 command stops there. Only `bake` calls `Analysis::into_scene()` and converts
 the resulting scene to meshes.
 The exporter maps `Scene<Mesh>`
-to a typed `gltf::json::Root` and an embedded buffer. It converts sRGB colors
+to a typed `gltf::json::Root` and an embedded buffer. It encodes each node's
+intrinsic YXZ rotation as a unit quaternion. It converts sRGB colors
 to linear factors and assigns material indices to mesh primitives. It writes the GLB to a
 caller-supplied stream without interpreting Puppet block types. Only the CLI
 accesses files.

@@ -2,7 +2,8 @@
 use crate::{
     classes::{
         ALBEDO_COLOR, BOX, CAPSULE, CYLINDER, DEPTH, HEIGHT, MATERIAL, MATERIAL_REF, MAX_SEGMENTS,
-        MIN_SEGMENTS, RADIUS, RADIUS_BOTTOM, RADIUS_TOP, SEGMENTS, SPHERE, WIDTH, X, Y, Z,
+        MIN_SEGMENTS, POSITION, RADIUS, RADIUS_BOTTOM, RADIUS_TOP, ROTATION, SCALE, SEGMENTS,
+        SPHERE, WIDTH,
     },
     geometry,
     parameter::{Parameter, Requirement},
@@ -11,7 +12,9 @@ use crate::{
 };
 
 pub(super) struct PrimitiveSlots {
-    pub coordinates: [usize; 3],
+    pub position: [usize; 3],
+    pub rotation: [usize; 3],
+    pub scale: [usize; 3],
     pub material: Option<usize>,
 }
 
@@ -159,6 +162,51 @@ fn is_segment_count(parameter: &Parameter) -> bool {
         && !accepts(MAX_SEGMENTS + 1)
 }
 
+impl PrimitiveSlots {
+    fn bind(class: &ResolvedClass) -> Result<Self, BindingError> {
+        let material = class.slot(MATERIAL_REF.name);
+        if let Some(index) = material
+            && class.parameters[index] != MATERIAL_REF
+        {
+            return Err(BindingError::IncompatiblePrimitive(class.name));
+        }
+        Ok(Self {
+            position: bind_axes(class, POSITION)?,
+            rotation: bind_axes(class, ROTATION)?,
+            scale: bind_axes(class, SCALE)?,
+            material,
+        })
+    }
+
+    fn contains(&self, index: usize) -> bool {
+        let Self {
+            position,
+            rotation,
+            scale,
+            material,
+        } = self;
+        *material == Some(index)
+            || position.contains(&index)
+            || rotation.contains(&index)
+            || scale.contains(&index)
+    }
+}
+
+fn bind_axes(
+    class: &ResolvedClass,
+    parameters: [Parameter; 3],
+) -> Result<[usize; 3], BindingError> {
+    let invalid = BindingError::IncompatiblePrimitive(class.name);
+    let mut indices = [0; 3];
+    for (index, expected) in indices.iter_mut().zip(parameters) {
+        *index = class.slot(expected.name).ok_or(invalid)?;
+        if class.parameters[*index] != expected {
+            return Err(invalid);
+        }
+    }
+    Ok(indices)
+}
+
 /// Resolve by name so inherited properties and reordered declarations work alike.
 fn bind_slots<const N: usize>(
     class: &ResolvedClass,
@@ -168,45 +216,18 @@ fn bind_slots<const N: usize>(
     if class.allows_children() {
         return Err(invalid);
     }
-    let coordinate = |name| {
-        let index = class.slot(name).ok_or(invalid)?;
-        let parameter = &class.parameters[index];
-        if parameter.kind != Type::Float || matches!(parameter.requirement, Requirement::Optional) {
-            return Err(invalid);
-        }
-        Ok(index)
-    };
-    let coordinates = [
-        coordinate(X.name)?,
-        coordinate(Y.name)?,
-        coordinate(Z.name)?,
-    ];
-    let mut slots = [0; N];
-    for (slot, name) in slots.iter_mut().zip(names) {
+    let common = PrimitiveSlots::bind(class)?;
+    let mut geometry = [0; N];
+    for (slot, name) in geometry.iter_mut().zip(names) {
         *slot = class.slot(name).ok_or(invalid)?;
     }
-    let material = class.slot(MATERIAL_REF.name);
-    if let Some(slot) = material {
-        let parameter = class.parameters[slot];
-        if parameter.kind != MATERIAL_REF.kind
-            || !matches!(parameter.requirement, Requirement::Optional)
-        {
-            return Err(invalid);
-        }
-    }
     for (index, parameter) in class.parameters.iter().enumerate() {
-        if !coordinates.contains(&index) && !slots.contains(&index) && Some(index) != material {
+        if !common.contains(index) && !geometry.contains(&index) {
             return Err(BindingError::UnhandledProperty {
                 class: class.name,
                 property: parameter.name,
             });
         }
     }
-    Ok((
-        PrimitiveSlots {
-            coordinates,
-            material,
-        },
-        slots,
-    ))
+    Ok((common, geometry))
 }

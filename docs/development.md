@@ -91,11 +91,13 @@ To check the exported assets independently, bake the examples and run the
 command-line tool on each file.
 
 ```sh
+cargo run -- bake examples/beam.puppet -o output/beam.glb
 cargo run -- bake examples/box.puppet -o output/box.glb
 cargo run -- bake examples/cube.puppet -o output/cube.glb
 cargo run -- bake examples/cylinder.puppet -o output/cylinder.glb
 cargo run -- bake examples/figure.puppet -o output/figure.glb
 cargo run -- bake examples/red_cube.puppet -o output/red_cube.glb
+gltf_validator output/beam.glb
 gltf_validator output/box.glb
 gltf_validator output/cube.glb
 gltf_validator output/cylinder.glb
