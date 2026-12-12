@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   rust:
@@ -14,9 +15,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Install Rust toolchain
-        run: rustup toolchain install --no-self-update
+        run: |
+          rustup toolchain install --no-self-update
+          rustup component add llvm-tools-preview
 
       - name: Check formatting
         run: cargo fmt --all --check
@@ -30,28 +35,9 @@ jobs:
       - name: Run tests
         run: cargo test --workspace --locked
 
-  coverage:
-    name: Line coverage
-    permissions:
-      contents: read
-      id-token: write
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
-          persist-credentials: false
-
-      - name: Install coverage tools
-        env:
-          VERSION: v0.9.4
-          SHA256: d01fe75620737e7319bedcee93cd3a44d312ed0c0702cff6d4ea3e1a1f98b482
-        run: |
-          rustup toolchain install --no-self-update
-          rustup component add llvm-tools-preview
-          curl -fsSL --retry 3 -o llvm-cov.tar.gz "https://github.com/taiki-e/cargo-llvm-cov/releases/download/$VERSION/cargo-llvm-cov-x86_64-unknown-linux-gnu.tar.gz"
-          echo "$SHA256  llvm-cov.tar.gz" | sha256sum --check
-          tar -xzf llvm-cov.tar.gz -C "$RUNNER_TEMP" cargo-llvm-cov
-          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          tool: cargo-llvm-cov@0.9.4
 
       - name: Generate LCOV report
         id: lcov
