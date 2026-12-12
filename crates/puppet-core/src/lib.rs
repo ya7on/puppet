@@ -65,6 +65,15 @@ pub enum Primitive {
     Box {
         size: [f32; 3],
     },
+    Sphere {
+        radius: f32,
+        segments: u32,
+    },
+    Capsule {
+        radius: f32,
+        height: f32,
+        segments: u32,
+    },
     Cylinder {
         radius_top: f32,
         radius_bottom: f32,
@@ -84,6 +93,12 @@ impl Scene {
                 material: node.material,
                 geometry: match node.geometry {
                     Primitive::Box { size } => Mesh::cuboid(size),
+                    Primitive::Sphere { radius, segments } => Mesh::round(radius, radius, segments),
+                    Primitive::Capsule {
+                        radius,
+                        height,
+                        segments,
+                    } => Mesh::round(radius, geometry::half_extent(height), segments),
                     Primitive::Cylinder {
                         radius_top,
                         radius_bottom,

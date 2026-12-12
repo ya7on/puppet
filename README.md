@@ -63,7 +63,7 @@ Box tower {
 }
 ```
 
-Use one or more top-level `Box` or `Cylinder` blocks. Class names are
+Use one or more top-level `Box`, `Cylinder`, `Sphere` or `Capsule` blocks. Class names are
 case-sensitive. Write property names in lowercase. Blocks cannot nest.
 Names are optional and must be unique. Use letters A–Z or a–z, digits and
 underscores. A name cannot start with a digit. A `//` comment ends at the
@@ -73,7 +73,7 @@ Write properties in any order. Use meters for all lengths and coordinates.
 Y points up. Write integers or decimals such as `2` or `0.5` without units or
 exponents. Separate a number from the next property with whitespace or a
 `//` comment and a line break. Lengths and coordinates must fit finite 32-bit floats. Nonzero
-values must stay nonzero. Box dimensions and cylinder heights must remain
+values must stay nonzero. Box dimensions and all heights must remain
 positive when halved.
 
 | Property | Meaning | Default |
@@ -118,6 +118,29 @@ Build a tower with a square foundation, tapered base and pointed roof.
 cargo run -- bake examples/cylinder.puppet -o output/cylinder.glb
 ```
 
+## Describe a sphere and a capsule
+
+```puppet
+Capsule body { radius: 0.3 height: 1.4 y: 0.7 }
+Sphere head { radius: 0.25 y: 1.65 }
+```
+
+Both shapes require a positive `radius` in meters. A capsule stands along Y.
+Its required `height` includes both hemispheres and must be at least twice
+the radius. At exactly twice the radius it forms a sphere.
+
+The center coordinates `x`, `y` and `z` default to zero. Both shapes use smooth
+shading. Set `segments` to an integer from 3 to 256 around the circumference
+(default 32). Vertical detail follows automatically. If rounding merges
+rings or sectors, increase the radius or reduce the segment count.
+If the straight section is too short to represent, increase the height.
+
+Build the figure with a shared material.
+
+```sh
+cargo run -- bake examples/figure.puppet -o output/figure.glb
+```
+
 ## Color a box
 
 ```puppet
@@ -128,7 +151,7 @@ Box cube { width: 1 height: 1 depth: 1 material: red }
 
 Use six hexadecimal digits (`#RRGGBB`) for an sRGB color. A [material](https://ya7on.github.io/puppet/material.html)
 defaults to white (`#FFFFFF`). Give it a unique name to reuse it on any number
-of boxes and cylinders. Declare it at the top level in any order.
+of shapes. Declare it at the top level in any order.
 
 Both `check` and `bake` print [`warning[W001]`](https://ya7on.github.io/puppet/errors.html#w001)
 to standard error for each unused material, including unnamed ones. Assign

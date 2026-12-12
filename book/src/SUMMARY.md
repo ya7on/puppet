@@ -21,3 +21,5 @@
         - [Primitive](primitive.md)
             - [Box](box.md)
             - [Cylinder](cylinder.md)
+            - [Sphere](sphere.md)
+            - [Capsule](capsule.md)

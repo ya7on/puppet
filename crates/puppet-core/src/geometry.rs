@@ -1,4 +1,6 @@
 //! Geometry checks and calculations shared with mesh generation.
+pub(crate) mod round;
+
 use puppet_parser::{Diagnostic, DiagnosticCode, span::Span};
 
 use crate::{
@@ -11,6 +13,11 @@ use crate::{
 pub(crate) enum Plan {
     Box {
         dimensions: [usize; 3],
+    },
+    Round {
+        radius: usize,
+        height: Option<usize>,
+        segments: usize,
     },
     Cylinder {
         radius_top: usize,
@@ -30,6 +37,7 @@ impl Plan {
     ) -> Option<Diagnostic> {
         let full_length = match self {
             Self::Box { dimensions, .. } => dimensions.contains(&slot),
+            Self::Round { height, .. } => *height == Some(slot),
             Self::Cylinder { height, .. } => *height == slot,
         };
         if full_length {
@@ -43,51 +51,71 @@ impl Plan {
         argument: impl Fn(usize) -> Option<Argument<'a>>,
         errors: &mut Vec<Diagnostic>,
     ) {
-        let Self::Cylinder {
-            radius_top,
-            radius_bottom,
-            segments,
-            ..
-        } = *self
-        else {
-            return;
-        };
-        let mut radii = [radius_top, radius_bottom].map(|slot| match argument(slot) {
+        let dimension = |slot| match argument(slot) {
             Some(Argument::Explicit { value, span }) => Some((value.float(), *span)),
-            Some(Argument::Default(_)) => unreachable!("radii are required"),
+            Some(Argument::Default(_)) => unreachable!("dimensions are required"),
             None => None,
-        });
-        radii.sort_by_key(|radius| radius.map(|(_, span)| span.start));
-        if let [Some((0., _)), Some((0., span))] = radii {
+        };
+        let count = |slot| argument(slot).map(|arg| segment_count(arg.value()));
+        match *self {
+            Self::Box { .. } => {}
+            Self::Cylinder {
+                radius_top,
+                radius_bottom,
+                segments,
+                ..
+            } => validate_cylinder(
+                [radius_top, radius_bottom].map(dimension),
+                count(segments),
+                errors,
+            ),
+            Self::Round {
+                radius,
+                height,
+                segments,
+            } => {
+                if let Some(radius) = dimension(radius) {
+                    round::validate(radius, height.and_then(dimension), count(segments), errors);
+                }
+            }
+        }
+    }
+}
+
+fn validate_cylinder(
+    mut radii: [Option<(f32, Span)>; 2],
+    segments: Option<u32>,
+    errors: &mut Vec<Diagnostic>,
+) {
+    radii.sort_by_key(|radius| radius.map(|(_, span)| span.start));
+    if let [Some((0., _)), Some((0., span))] = radii {
+        errors.push(
+            Diagnostic::new(
+                DiagnosticCode::InvalidValue,
+                span,
+                "'radius_top' and 'radius_bottom' cannot both be zero",
+            )
+            .with_label("both radii are zero")
+            .with_help("Give at least one radius a positive value."),
+        );
+    }
+
+    // A ring depends on its own radius and the count, even if the
+    // other radius is absent or invalid.
+    let Some(count) = segments else {
+        return;
+    };
+    for (radius, span) in radii.into_iter().flatten() {
+        if radius > 0. && !ring_survives(radius, count) {
             errors.push(
                 Diagnostic::new(
                     DiagnosticCode::InvalidValue,
                     span,
-                    "'radius_top' and 'radius_bottom' cannot both be zero",
+                    "Radius too small for this segment count",
                 )
-                .with_label("both radii are zero")
-                .with_help("Give at least one radius a positive value."),
+                .with_label("rounding collapses triangles on this ring")
+                .with_help("Increase the radius or reduce 'segments'."),
             );
-        }
-
-        // A ring depends on its own radius and the count, even if the
-        // other radius is absent or invalid.
-        let Some(segments) = argument(segments) else {
-            return;
-        };
-        let count = segment_count(segments.value());
-        for (radius, span) in radii.into_iter().flatten() {
-            if radius > 0. && radius < f32::MIN_POSITIVE && !ring_survives(radius, count) {
-                errors.push(
-                    Diagnostic::new(
-                        DiagnosticCode::InvalidValue,
-                        span,
-                        "Radius too small for this segment count",
-                    )
-                    .with_label("rounding collapses triangles on this ring")
-                    .with_help("Increase the radius or reduce 'segments'."),
-                );
-            }
         }
     }
 }
@@ -116,6 +144,9 @@ pub(crate) fn ring_point(radius: f32, i: u32, segments: u32) -> [f32; 2] {
 
 // Subnormal radii can lose an entire sector when converted to mesh coordinates.
 fn ring_survives(radius: f32, segments: u32) -> bool {
+    if radius >= f32::MIN_POSITIVE {
+        return true;
+    }
     let mut previous = [f64::from(radius), 0.];
     for i in 1..=segments {
         let next = ring_point(radius, i % segments, segments).map(f64::from);

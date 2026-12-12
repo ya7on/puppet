@@ -12,10 +12,10 @@ constructing the scene.
 The [class declarations](../../crates/puppet-core/src/classes.rs) define a
 single-inheritance hierarchy. The abstract root `Object` has no properties.
 `Spatial` introduces `x`, `y` and `z`. `Primitive` adds `material`. Both
-are abstract. The concrete classes `Box` and `Cylinder` extend `Primitive`.
+are abstract. The concrete classes `Box`, `Cylinder`, `Sphere` and `Capsule` extend `Primitive`.
 `Material` extends `Object` directly and defines `albedo_color`.
 Built-in class names use PascalCase and lookup is case-sensitive. A document
-requires at least one top-level `Box` or `Cylinder`. Instance names are
+requires at least one top-level concrete primitive. Instance names are
 optional and must be unique across classes. All built-in child lists are empty.
 
 | Parameter | Type | Omission | Meaning |
@@ -24,7 +24,8 @@ optional and must be unique across classes. All built-in child lists are empty.
 | `height` | Float | Required | Positive length along Y in meters |
 | `depth` | Float | Required | Positive box length along Z in meters |
 | `radius_top`, `radius_bottom` | Float | Required | Nonnegative cylinder radii in meters, at least one positive |
-| `segments` | Int | Default `32` | Cylinder side count from 3 through 256 |
+| `radius` | Float | Required | Positive sphere or capsule radius in meters |
+| `segments` | Int | Default `32` | Segments around a cylinder, sphere or capsule, 3 through 256 |
 | `x`, `y`, `z` | Float | Default `0` per axis | Center in meters |
 | `material` | `Ref<Material>` | Optional | Surface shared by primitives |
 | `albedo_color` | Color | Default `#FFFFFF` | Opaque sRGB color |
@@ -73,7 +74,7 @@ cannot have a registry default because instance IDs belong to one document.
 [Source diagnostics](../../crates/puppet-core/src/diagnostics.rs) keep the
 wording and help for built-in classes separate from the validation algorithm.
 When several concrete classes are available, unknown block diagnostics list
-their names. A model needs at least one box or cylinder.
+their names. A model needs at least one primitive.
 
 - `P002` marks a duplicate name or property and references its first declaration.
 - `P003` covers unknown blocks, nested blocks and unknown properties. Property
@@ -113,13 +114,13 @@ defaults produce a `RegistryError`. These are programming
 errors in the built-ins and fail registry initialization independently of
 source diagnostics. During the same initialization, [lowering](../../crates/puppet-core/src/lowering.rs)
 binds each concrete class explicitly to a conversion plan. A subclass must
-select a conversion even if its parent already has one. Both primitive plans require
+select a conversion even if its parent already has one. All primitive plans require
 three guaranteed Float coordinates and no permitted children. Box dimensions
-and cylinder height must be required positive Floats whose bounds allow a
+and cylinder or capsule height must be required positive Floats whose bounds allow a
 representable positive half-extent. Each plan checks the geometry roles of
 its own slots. The cylinder plan tests the allowed intervals for radii and
 segment counts at their boundaries, so equivalent constraints bind regardless
-of declaration order. Both shapes bind the inherited material reference.
+of declaration order. All shapes bind the inherited material reference.
 The material plan binds the color slot. Binding records the
 property slots and rejects additional properties, including inherited and
 optional ones. An unsupported class or an incompatible layout
@@ -129,7 +130,7 @@ produces a `BindingError` during initialization.
 
 After conversion and general constraints succeed, the validator passes the
 argument and its source span to the bound class plan. The plan selects
-box dimensions or cylinder height by slot, including inherited slots, and invokes
+box dimensions or a cylinder or capsule height by slot, including inherited slots, and invokes
 [geometry validation](../../crates/puppet-core/src/geometry.rs). It shares
 the half-extent calculation with mesh generation. Zero and negative lengths
 fail `Gt(Float(0))` first. A positive length whose half rounds to zero produces
@@ -142,6 +143,12 @@ positive radii the plan also checks whether rounding ring positions to
 only on its own radius and the segment count. Both rings can produce
 diagnostics in source order. An invalid segment count skips the ring checks
 but still permits the check for two zero radii.
+
+The sphere and capsule plan checks the [hemisphere profile](../../crates/puppet-core/src/geometry/round.rs)
+used by the mesh. Each ring must retain its sectors and a distinct height
+after rounding. Capsule height includes both ends. A height below twice the
+radius produces `P005` with labels on both values. A taller capsule must
+retain two separate equators after rounding the half-height.
 
 **Compatibility at the Box size limit.** The smallest usable stored dimension
 is 2 × 2⁻¹⁴⁹. An input exactly at the midpoint 3 × 2⁻¹⁵⁰ rounds up to that
@@ -180,11 +187,13 @@ The tree borrows the registry used for validation. Lowering returns
 `RegistryMismatch` if the tree came from another registry, before reading any
 class ID or property slot. This is an internal error independent of source diagnostics.
 
-Lowering reads the plan for each root's class. Both primitive plans assemble
+Lowering reads the plan for each root's class. All primitive plans assemble
 `Node::position` from `[x, y, z]` regardless of source or registry order.
 `Primitive::Box` stores `size` in width, height, depth order.
 `Primitive::Cylinder` stores both radii and height as `f32` and the bounded
-segment count as `u32`. Classes can share a
+segment count as `u32`. `Primitive::Sphere` and `Primitive::Capsule` store
+one radius and the segment count. Only the capsule also stores a height.
+Classes can share a
 conversion plan while retaining distinct identities in the HIR.
 A referenced material receives one scene-local `MaterialId` on first use.
 Use `scene.materials()[id.index()]` to look it up. Unused and anonymous
@@ -216,5 +225,13 @@ Two rings produce four triangles per segment, including both caps. A zero
 radius replaces one ring with a tip, leaving two triangles per segment.
 The [tower example](../../examples/cylinder.puppet) combines a box, a
 tapered base, a straight cylinder and a cone.
+
+[Spheres and capsules](../../crates/puppet-core/src/mesh/round.rs) share
+a smooth surface with one vertex at each pole. Each hemisphere spans
+`ceil(segments / 4)` latitude bands. The hemisphere centers lie on Y at
+±(half the height − radius). When the centers coincide, both halves share
+one equator and the result is a sphere. Otherwise the mesh connects two
+equators with a straight section. Normals point away from the corresponding
+hemisphere center and meet continuously at the equators.
 
 Run `cargo test -p puppet-core` for registry, validation, lowering and mesh tests.

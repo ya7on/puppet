@@ -1,8 +1,8 @@
 //! Resolve property slots once for each concrete class.
 use crate::{
     classes::{
-        ALBEDO_COLOR, BOX, CYLINDER, DEPTH, HEIGHT, MATERIAL, MATERIAL_REF, MAX_SEGMENTS,
-        MIN_SEGMENTS, RADIUS_BOTTOM, RADIUS_TOP, SEGMENTS, WIDTH, X, Y, Z,
+        ALBEDO_COLOR, BOX, CAPSULE, CYLINDER, DEPTH, HEIGHT, MATERIAL, MATERIAL_REF, MAX_SEGMENTS,
+        MIN_SEGMENTS, RADIUS, RADIUS_BOTTOM, RADIUS_TOP, SEGMENTS, SPHERE, WIDTH, X, Y, Z,
     },
     geometry,
     parameter::{Parameter, Requirement},
@@ -45,6 +45,9 @@ impl Plan {
         if class.name == CYLINDER.name {
             return Self::bind_cylinder(class);
         }
+        if class.name == SPHERE.name || class.name == CAPSULE.name {
+            return Self::bind_round(class);
+        }
         if class.name == MATERIAL.name {
             let [parameter] = class.parameters.as_slice() else {
                 return Err(BindingError::IncompatibleMaterial);
@@ -75,6 +78,31 @@ impl Plan {
         })
     }
 
+    fn bind_round(class: &ResolvedClass) -> Result<Self, BindingError> {
+        let (slots, radius, height, segments) = if class.name == CAPSULE.name {
+            let (slots, [radius, height, segments]) =
+                bind_slots(class, [RADIUS.name, HEIGHT.name, SEGMENTS.name])?;
+            (slots, radius, Some(height), segments)
+        } else {
+            let (slots, [radius, segments]) = bind_slots(class, [RADIUS.name, SEGMENTS.name])?;
+            (slots, radius, None, segments)
+        };
+        if !is_radius(&class.parameters[radius], 0.0_f32.next_up())
+            || height.is_some_and(|index| !is_length(&class.parameters[index]))
+            || !is_segment_count(&class.parameters[segments])
+        {
+            return Err(BindingError::IncompatiblePrimitive(class.name));
+        }
+        Ok(Self::Primitive {
+            slots,
+            geometry: geometry::Plan::Round {
+                radius,
+                height,
+                segments,
+            },
+        })
+    }
+
     fn bind_cylinder(class: &ResolvedClass) -> Result<Self, BindingError> {
         let (slots, [radius_top, radius_bottom, height, segments]) = bind_slots(
             class,
@@ -86,8 +114,8 @@ impl Plan {
             ],
         )?;
         if !is_length(&class.parameters[height])
-            || !is_radius(&class.parameters[radius_top])
-            || !is_radius(&class.parameters[radius_bottom])
+            || !is_radius(&class.parameters[radius_top], 0.)
+            || !is_radius(&class.parameters[radius_bottom], 0.)
             || !is_segment_count(&class.parameters[segments])
         {
             return Err(BindingError::IncompatiblePrimitive(class.name));
@@ -112,13 +140,13 @@ fn is_length(parameter: &Parameter) -> bool {
 
 // Numeric bounds describe a single interval. Check its endpoints and the
 // adjacent values so equivalent strict and inclusive bounds bind alike.
-fn is_radius(parameter: &Parameter) -> bool {
+fn is_radius(parameter: &Parameter, minimum: f32) -> bool {
     let accepts = |r| parameter.violation(Value::Float(r)).is_none();
     parameter.kind == Type::Float
         && matches!(parameter.requirement, Requirement::Required)
-        && accepts(0.)
+        && accepts(minimum)
         && accepts(f32::MAX)
-        && !accepts(0.0_f32.next_down())
+        && !accepts(minimum.next_down())
 }
 
 fn is_segment_count(parameter: &Parameter) -> bool {

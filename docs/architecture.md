@@ -23,7 +23,7 @@ check strict and inclusive numeric bounds. Each primitive's conversion plan
 selects [geometry checks](../crates/puppet-core/src/geometry.rs) by resolved
 slot. These run on each valid argument and then on the instance after
 defaults are applied. Instance checks can compare arguments, such as the
-two radii of a cylinder, before insertion into the object tree.
+two radii of a cylinder or the height and diameter of a capsule, before insertion into the object tree.
 The validator allocates root identities before checking bodies. The
 [symbol table](../crates/puppet-core/src/symbols.rs) resolves typed references
 against named roots in either declaration order. The registry, typed values and

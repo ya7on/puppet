@@ -137,22 +137,7 @@ impl Lowering {
             let Plan::Primitive { slots, geometry } = self.plan(instance.class_id) else {
                 continue;
             };
-            let geometry = match geometry {
-                geometry::Plan::Box { dimensions } => Primitive::Box {
-                    size: dimensions.map(|index| value(index).float()),
-                },
-                geometry::Plan::Cylinder {
-                    radius_top,
-                    radius_bottom,
-                    height,
-                    segments,
-                } => Primitive::Cylinder {
-                    radius_top: value(*radius_top).float(),
-                    radius_bottom: value(*radius_bottom).float(),
-                    height: value(*height).float(),
-                    segments: geometry::segment_count(value(*segments)),
-                },
-            };
+            let geometry = geometry.lower(value);
             debug_assert!(instance.children.is_empty());
             let material = slots
                 .material
@@ -192,6 +177,43 @@ impl Lowering {
                 .expect("references target named objects")
                 .to_owned(),
             albedo_color,
+        }
+    }
+}
+
+impl geometry::Plan {
+    fn lower(&self, value: impl Fn(usize) -> Value) -> Primitive {
+        match *self {
+            Self::Box { dimensions } => Primitive::Box {
+                size: dimensions.map(|index| value(index).float()),
+            },
+            Self::Round {
+                radius,
+                height,
+                segments,
+            } => {
+                let radius = value(radius).float();
+                let segments = geometry::segment_count(value(segments));
+                match height {
+                    Some(slot) => Primitive::Capsule {
+                        radius,
+                        height: value(slot).float(),
+                        segments,
+                    },
+                    None => Primitive::Sphere { radius, segments },
+                }
+            }
+            Self::Cylinder {
+                radius_top,
+                radius_bottom,
+                height,
+                segments,
+            } => Primitive::Cylinder {
+                radius_top: value(radius_top).float(),
+                radius_bottom: value(radius_bottom).float(),
+                height: value(height).float(),
+                segments: geometry::segment_count(value(segments)),
+            },
         }
     }
 }

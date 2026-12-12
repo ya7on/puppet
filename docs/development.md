@@ -94,10 +94,12 @@ command-line tool on each file.
 cargo run -- bake examples/box.puppet -o output/box.glb
 cargo run -- bake examples/cube.puppet -o output/cube.glb
 cargo run -- bake examples/cylinder.puppet -o output/cylinder.glb
+cargo run -- bake examples/figure.puppet -o output/figure.glb
 cargo run -- bake examples/red_cube.puppet -o output/red_cube.glb
 gltf_validator output/box.glb
 gltf_validator output/cube.glb
 gltf_validator output/cylinder.glb
+gltf_validator output/figure.glb
 gltf_validator output/red_cube.glb
 ```
 

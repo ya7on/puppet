@@ -1,7 +1,7 @@
 # Language syntax
 
-A `.puppet` file is UTF-8 text. Write one top-level [`Box`](box.md) or
-[`Cylinder`](cylinder.md) block per part and optional [`Material`](material.md) blocks
+A `.puppet` file is UTF-8 text. Write one top-level [primitive](primitive.md)
+block per part and optional [`Material`](material.md) blocks
 for colors. This model places two posts
 one meter to either side of the origin. Both stand on the ground.
 
@@ -24,10 +24,12 @@ The six box dimensions and coordinates take a [Float](types.md#numeric-types) in
 | Z | `depth` | `z` |
 
 For a [cylinder](cylinder.md#properties), specify `radius_top`, `radius_bottom`
-and `height` in meters. Use the same center coordinates. The optional
-`segments` property takes an integer and defaults to 32.
+and `height` in meters. A [sphere](sphere.md) needs only `radius`.
+A [capsule](capsule.md) needs `radius` and the full `height` including both
+ends. These three shapes accept an optional integer `segments` from 3 to 256
+(default 32).
 
-Both shapes accept `material: name`. The named material accepts
+All shapes use the same center coordinates and accept `material: name`. The named material accepts
 `albedo_color: #RRGGBB`. See [colors and references](types.md#colors).
 
 - Write each property at most once, in any order. You may omit a coordinate
@@ -41,8 +43,8 @@ Both shapes accept `material: name`. The named material accepts
 
 ## Names
 
-Class, property and instance names are case-sensitive. Write `Box`, `Cylinder`
-or `Material` with a capital first letter and property names in lowercase.
+Class, property and instance names are case-sensitive. Write `Box`, `Cylinder`,
+`Sphere`, `Capsule` or `Material` with a capital first letter and property names in lowercase.
 An optional instance name must be unique in the file. `Left` and `left` are distinct.
 
 Start with an ASCII letter or underscore. Subsequent characters may also
@@ -54,12 +56,12 @@ be digits. Use `leg_2` or `_support`. Names such as `2nd-leg` and
 This grammar describes valid models. Quoted text is literal, `?` means
 optional, `*` means zero or more and `+` means one or more. Square brackets
 match one character in a range. Each class defines its own required properties
-and value types. Include at least one box or cylinder.
+and value types. Include at least one shape.
 
 ```text
 model    = block+
 block    = class name? "{" property* "}"
-class    = "Box" | "Cylinder" | "Material"
+class    = "Box" | "Cylinder" | "Sphere" | "Capsule" | "Material"
 property = name ":" (number | color | name)
 color    = "#" hex hex hex hex hex hex
 hex      = [0-9a-fA-F]

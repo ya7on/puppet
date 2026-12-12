@@ -120,9 +120,9 @@ Box tower { width: 1 height: 2 depth: 1 y: 1.5 }
 
 For an unknown property, check the help line for the full list of properties
 the class accepts, including inherited ones such as `material` on a box.
-Class and property names are case-sensitive. Write `Box`, `Cylinder` or `Material`
+Class and property names are case-sensitive. Capitalize the class name
 and use lowercase property names. For a cylinder, specify `radius_top` and
-`radius_bottom` separately. A single `radius` property is unsupported.
+`radius_bottom` separately. Spheres and capsules use a single `radius`.
 Use `albedo_color` inside `Material` and `material` inside a shape.
 
 Puppet reports [abstract classes](object.md#reading-the-class-tree) as
@@ -156,7 +156,7 @@ For an empty model, start with `Box { width: 1 height: 1 depth: 1 }`. You can om
 `x`, `y` and `z` to center the box at the origin.
 
 If the file contains only materials, Puppet marks the first `Material`.
-Keep your materials and add a `Box` or `Cylinder` to give the model geometry.
+Keep your materials and add a [shape](syntax.md#block-reference) to give the model geometry.
 
 ```puppet
 Material red { albedo_color: #FF0000 }
@@ -170,7 +170,7 @@ Box { width: 1 height: 1 depth: 1 material: red }
 
 **Invalid value**
 
-Box dimensions and cylinder heights must stay positive when halved.
+Box dimensions and heights must stay positive when halved.
 Each coordinate takes one number. All numbers must fall within the
 [allowed range](types.md#bounds-and-precision).
 
@@ -224,7 +224,7 @@ a box. Give the material a unique name and use it in the `material` property.
 The material can appear before or after the shape that uses it.
 
 An overflow means the magnitude is too large. An underflow means a nonzero
-value rounds to zero. Use positive box dimensions and cylinder heights.
+value rounds to zero. Use positive box dimensions and heights.
 If Puppet says a positive dimension is too small to halve, its
 half-length rounds to zero. Increase the dimension or rescale the model.
 
@@ -232,6 +232,13 @@ For a [cylinder](cylinder.md#shape), use two nonnegative radii. If both
 are zero, give one a positive value. Write `segments` as an integer from
 3 to 256. Puppet reports each end whose radius is too small to form distinct
 sectors. Increase the affected radii or reduce the segment count.
+
+For a [sphere](sphere.md) or [capsule](capsule.md), use a positive `radius`
+and an integer `segments` from 3 to 256. If rounding merges rings or sectors,
+increase the radius or reduce the segment count. A capsule's `height`
+includes both ends. For example, `radius: 0.5` requires `height: 1` or more.
+If rounding removes the straight section, increase the height or use
+exactly twice the radius for a sphere.
 
 <a id="check-files-and-paths"></a>
 <a id="P006"></a>
