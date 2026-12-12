@@ -114,12 +114,32 @@ fn each_pole_and_cone_tip_samples_the_middle_of_its_sector() {
         (3, 1., 0.),
         (3, -1., 1.),
     ] {
-        for u in [0.125, 0.375, 0.625, 0.875] {
-            assert!(
-                has_uv(&scene.nodes()[index].geometry, [0., y, 0.], [u, v]),
-                "tip {index} at {y}, U={u}"
+        let mesh = &scene.nodes()[index].geometry;
+        let mut sectors = Vec::new();
+        for triangle in mesh.indices.as_chunks::<3>().0 {
+            let corners = triangle.map(|i| i as usize);
+            let Some(tip) = corners
+                .iter()
+                .position(|&i| mesh.positions[i] == [0., y, 0.])
+            else {
+                continue;
+            };
+            let [u, tip_v] = mesh.uvs[corners[tip]];
+            let a = mesh.uvs[corners[(tip + 1) % 3]][0];
+            let b = mesh.uvs[corners[(tip + 2) % 3]][0];
+            assert_eq!(
+                [u, tip_v],
+                [(a + b) / 2., v],
+                "node {index}, tip at {y}, {triangle:?}"
             );
+            sectors.push(u);
         }
+        sectors.sort_by(f32::total_cmp);
+        assert_eq!(
+            sectors,
+            [0.125, 0.375, 0.625, 0.875],
+            "node {index}, tip at {y}"
+        );
     }
 }
 
