@@ -10,15 +10,14 @@ use crate::{
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum Token<'src> {
     Ident(&'src str),
-    Number(f64),
+    Number(&'src str),
     Punct(char),
 }
 
 impl fmt::Display for Token<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Ident(name) => f.write_str(name),
-            Self::Number(n) => n.fmt(f),
+            Self::Ident(text) | Self::Number(text) => f.write_str(text),
             Self::Punct(c) => c.fmt(f),
         }
     }
@@ -30,8 +29,6 @@ pub(crate) fn lex(id: SourceId, source: &str) -> Result<Vec<(Token<'_>, Span)>, 
         .then(text::digits(10))
         .then(just('.').then(text::digits(10)).or_not())
         .to_slice()
-        .from_str()
-        .unwrapped()
         .map(Token::Number);
     let token = choice((
         text::ascii::ident().map(Token::Ident),

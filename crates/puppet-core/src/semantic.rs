@@ -169,22 +169,14 @@ fn vector(
     let mut result = [0.0; 3];
     let before = errors.len();
     for (component, element) in result.iter_mut().zip(elements) {
-        let Value::Number(number) = element.inner else {
-            errors.push(Diagnostic::new(
-                "P0407",
-                element.span,
-                "Expected a numeric component",
-            ));
-            continue;
-        };
-        *component = number as f32;
-        if !component.is_finite() || (*component == 0.0 && number != 0.0) {
-            errors.push(Diagnostic::new(
-                "P0408",
-                element.span,
-                "Number is outside the GLB coordinate range",
-            ));
-        } else if matches!(parameter.kind, ValueType::PositiveVec3) && *component * 0.5 <= 0.0 {
+        match coordinate(element) {
+            Ok(value) => *component = value,
+            Err(error) => {
+                errors.push(error);
+                continue;
+            }
+        }
+        if matches!(parameter.kind, ValueType::PositiveVec3) && *component * 0.5 <= 0.0 {
             errors.push(Diagnostic::new(
                 "P0409",
                 element.span,
@@ -193,4 +185,28 @@ fn vector(
         }
     }
     (errors.len() == before).then_some(result)
+}
+
+fn coordinate(element: &Spanned<Value>) -> Result<f32, Diagnostic> {
+    match element.inner {
+        Value::Number(number) => {
+            let component = number as f32;
+            if component.is_finite() && (component != 0.0 || number == 0.0) {
+                return Ok(component);
+            }
+        }
+        Value::NumberUnderflow => {}
+        _ => {
+            return Err(Diagnostic::new(
+                "P0407",
+                element.span,
+                "Expected a numeric component",
+            ));
+        }
+    }
+    Err(Diagnostic::new(
+        "P0408",
+        element.span,
+        "Number is outside the GLB coordinate range",
+    ))
 }
