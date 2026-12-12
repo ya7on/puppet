@@ -1,7 +1,9 @@
 use super::*;
 use crate::{
     classes::BUILTINS,
-    parameter::{ParameterType, ParameterValue, Requirement},
+    constraints::Constraint,
+    parameter::Requirement,
+    types::{Type, Value},
 };
 
 const BASE: Class = Class {
@@ -20,7 +22,8 @@ const DERIVED: Class = Class {
 
 const REQUIRED: Parameter = Parameter {
     name: "offset",
-    kind: ParameterType::Vec3,
+    kind: Type::Vec3,
+    constraints: &[],
     requirement: Requirement::Required,
 };
 
@@ -97,7 +100,7 @@ fn rejects_local_duplicates_and_inherited_redefinitions() {
         name: "Descendant",
         parent: Some("Derived"),
         parameters: &[Parameter {
-            requirement: Requirement::Optional(ParameterValue::Vec3([1.; 3])),
+            requirement: Requirement::Default(Value::Vec3([1.; 3])),
             ..REQUIRED
         }],
         ..BASE
@@ -110,37 +113,49 @@ fn rejects_local_duplicates_and_inherited_redefinitions() {
 
 #[test]
 fn defaults_must_be_finite_and_satisfy_dimension_constraints() {
-    use ParameterType::{PositiveNumber, Vec3};
-    use ParameterValue::{Number, Vec3 as Vector};
+    use Value::{Float, Int, Vec3};
 
-    const fn optional(kind: ParameterType, value: ParameterValue) -> Parameter {
+    const fn defaulted(kind: Type, value: Value) -> Parameter {
         Parameter {
             kind,
-            requirement: Requirement::Optional(value),
+            requirement: Requirement::Default(value),
+            constraints: match kind {
+                Type::Float => crate::classes::WIDTH.constraints,
+                Type::Int => &[Constraint::Minimum(Int(3)), Constraint::Maximum(Int(32))],
+                Type::Vec3 => &[],
+            },
             ..REQUIRED
         }
     }
     const INVALID: &[(&str, &[Parameter])] = &[
-        ("NaN", &[optional(Vec3, Vector([f32::NAN, 1., 1.]))]),
+        ("NaN", &[defaulted(Type::Vec3, Vec3([f32::NAN, 1., 1.]))]),
         (
             "infinite",
-            &[optional(Vec3, Vector([1., 1., f32::INFINITY]))],
+            &[defaulted(Type::Vec3, Vec3([1., 1., f32::INFINITY]))],
         ),
-        ("number for vector", &[optional(Vec3, Number(1.))]),
+        ("number for vector", &[defaulted(Type::Vec3, Float(1.))]),
         (
             "vector for number",
-            &[optional(PositiveNumber, Vector([1.; 3]))],
+            &[defaulted(Type::Float, Vec3([1.; 3]))],
         ),
         (
             "infinite dimension",
-            &[optional(PositiveNumber, Number(f32::INFINITY))],
+            &[defaulted(Type::Float, Float(f32::INFINITY))],
         ),
-        ("negative", &[optional(PositiveNumber, Number(-1.))]),
-        ("zero", &[optional(PositiveNumber, Number(0.))]),
+        ("negative", &[defaulted(Type::Float, Float(-1.))]),
+        ("zero", &[defaulted(Type::Float, Float(0.))]),
         (
             "underflow on halving",
-            &[optional(PositiveNumber, Number(f32::from_bits(1)))],
+            &[defaulted(Type::Float, Float(f32::from_bits(1)))],
         ),
+        (
+            "non-finite float",
+            &[defaulted(Type::Float, Float(f32::NAN))],
+        ),
+        ("float for integer", &[defaulted(Type::Int, Float(3.))]),
+        ("integer for float", &[defaulted(Type::Float, Int(3))]),
+        ("below minimum", &[defaulted(Type::Int, Int(2))]),
+        ("above maximum", &[defaulted(Type::Int, Int(33))]),
     ];
     for &(case, parameters) in INVALID {
         let class = Class { parameters, ..BASE };
@@ -150,9 +165,79 @@ fn defaults_must_be_finite_and_satisfy_dimension_constraints() {
             "invalid default: {case}"
         );
     }
-    const VALID: Class = Class {
-        parameters: &[optional(PositiveNumber, Number(f32::from_bits(2)))],
+    const VALID: &[&[Parameter]] = &[
+        &[defaulted(Type::Float, Float(f32::from_bits(2)))],
+        &[defaulted(Type::Int, Int(3))],
+        &[defaulted(Type::Int, Int(32))],
+    ];
+    for &parameters in VALID {
+        assert!(ClassRegistry::new(&[Class { parameters, ..BASE }]).is_ok());
+    }
+}
+
+#[test]
+fn rejects_incompatible_or_unsatisfiable_constraints_without_defaults() {
+    use Constraint::{BoxHalfExtent, Maximum, Minimum, Positive};
+    use Value::{Float, Int, Vec3};
+    const fn constrained(kind: Type, constraints: &'static [Constraint]) -> Parameter {
+        Parameter {
+            kind,
+            constraints,
+            ..REQUIRED
+        }
+    }
+    const INVALID: &[(&str, &[Parameter])] = &[
+        ("positive vector", &[constrained(Type::Vec3, &[Positive])]),
+        (
+            "vector minimum",
+            &[constrained(Type::Vec3, &[Minimum(Vec3([0.; 3]))])],
+        ),
+        (
+            "Float minimum for Int",
+            &[constrained(Type::Int, &[Minimum(Float(1.))])],
+        ),
+        (
+            "Int maximum for Float",
+            &[constrained(Type::Float, &[Maximum(Int(1))])],
+        ),
+        (
+            "integer half-extent",
+            &[constrained(Type::Int, &[BoxHalfExtent])],
+        ),
+        (
+            "NaN minimum",
+            &[constrained(Type::Float, &[Minimum(Float(f32::NAN))])],
+        ),
+        (
+            "infinite maximum",
+            &[constrained(Type::Float, &[Maximum(Float(f32::INFINITY))])],
+        ),
+        (
+            "positive with zero maximum",
+            &[constrained(Type::Float, &[Maximum(Float(0.)), Positive])],
+        ),
+        (
+            "minimum exceeds maximum",
+            &[constrained(Type::Int, &[Minimum(Int(4)), Maximum(Int(3))])],
+        ),
+        (
+            "maximum rounds to zero when halved",
+            &[constrained(
+                Type::Float,
+                &[BoxHalfExtent, Maximum(Float(f32::from_bits(1)))],
+            )],
+        ),
+    ];
+    for &(case, parameters) in INVALID {
+        assert_eq!(
+            ClassRegistry::new(&[DERIVED, Class { parameters, ..BASE }]).err(),
+            Some(RegistryError::InvalidConstraints("Base", "offset")),
+            "invalid constraints: {case}"
+        );
+    }
+    const SINGLETON: Class = Class {
+        parameters: &[constrained(Type::Int, &[Maximum(Int(4)), Minimum(Int(4))])],
         ..BASE
     };
-    assert!(ClassRegistry::new(&[VALID]).is_ok());
+    assert!(ClassRegistry::new(&[SINGLETON]).is_ok());
 }

@@ -13,16 +13,57 @@ Built-in class names use PascalCase and lookup is case-sensitive. Only `Box`
 can appear in source. A document requires at least one root box. Instance
 names are optional and must be unique. All built-in child lists are empty.
 
-| Parameter | Required | Meaning |
-| --- | --- | --- |
-| `width` | Yes | Positive length along X in meters |
-| `height` | Yes | Positive length along Y in meters |
-| `depth` | Yes | Positive length along Z in meters |
-| `position` | No | Center in meters, default `[0, 0, 0]` |
+| Parameter | Type | Omission | Meaning |
+| --- | --- | --- | --- |
+| `width` | Float | Required | Positive length along X in meters |
+| `height` | Float | Required | Positive length along Y in meters |
+| `depth` | Float | Required | Positive length along Z in meters |
+| `position` | Vec3 | Default `[0, 0, 0]` | Center in meters |
 
-Dimensions and coordinates must fit finite 32-bit floats. A nonzero decimal that
-rounds to zero during parsing or conversion to `f32` produces an invalid value
-diagnostic. Half of each dimension must remain positive.
+## Parameter types and constraints
+
+Each [parameter](../../crates/puppet-core/src/parameter.rs) declares a name,
+a semantic `Type`, a `Requirement` and a list of constraints.
+[Conversion](../../crates/puppet-core/src/types.rs) uses the literal spelling
+to construct a separate runtime `Value`.
+
+| Type | Accepted syntax | Representation |
+| --- | --- | --- |
+| Float | Integer or decimal literal | Finite IEEE 754 binary32 (`f32`) |
+| Int | Integer literal only, so `1.0` is invalid | Exact signed `i64`, −9223372036854775808 through 9223372036854775807 |
+| Vec3 | Array of exactly three Float inputs | `[f32; 3]` |
+
+Float conversion rounds once to the nearest representable value, breaking
+ties toward an even significand. It accepts signed zero and subnormal results.
+The smallest positive result is 2⁻¹⁴⁹ and the largest magnitude is
+(2 − 2⁻²³) × 2¹²⁷. A non-finite result or a nonzero literal rounded to zero
+is an error. Integer spellings for Float go directly to `f32` without an
+intermediate `i64` or `f64`. Each Vec3 component follows the same rules.
+
+[Constraints](../../crates/puppet-core/src/constraints.rs) run on converted
+values. `Positive` checks only that a Float or Int exceeds zero. `Minimum`
+and `Maximum` are inclusive and require finite bounds of the declared scalar
+type. All constraints must hold. The first violation explains the failure.
+The Float-only `BoxHalfExtent` rule checks that multiplying by 0.5 still
+gives a positive length before mesh construction. In either order, these
+two checks report a positivity error for zero or negative dimensions.
+Only a positive dimension can produce a half-extent underflow diagnostic.
+
+**Compatibility at the Box size limit.** The smallest usable stored dimension
+is 2 × 2⁻¹⁴⁹. An input exactly at the midpoint 3 × 2⁻¹⁵⁰ rounds up to that
+value by the ties-to-even rule. A decimal just below the midpoint can round
+to the midpoint in `f64`, then up in `f32`. Earlier builds accepted such
+dimensions. Direct conversion rounds them down to 2⁻¹⁴⁹, whose half rounds
+to zero, so validation reports `P005`. This also explains why the same input
+remains valid as a position component.
+
+A required parameter must be supplied. An omitted optional parameter has no
+value. A defaulted parameter uses its declared value on omission. Defaults
+already have a runtime type and must match it exactly, contain only finite
+numbers and pass every constraint. For example, the synthetic classes in
+[the numeric tests](../../crates/puppet-core/src/semantic/tests/numeric.rs)
+exercise an Int with a default of 32 and inclusive bounds of 3 and 64.
+Only Float and Vec3 appear in built-in classes.
 
 ## Diagnostics
 
@@ -35,9 +76,10 @@ their names. Empty documents and duplicate names get box-specific help when
 - `P002` marks a duplicate name or property and references its first declaration.
 - `P003` covers unknown blocks, nested blocks and unknown properties.
 - `P004` covers an empty document or a missing required property.
-- `P005` covers vector shape, component types, coordinate range and dimensions.
-  Labels distinguish rounding to zero during conversion from a dimension
-  that becomes zero only when halved.
+- `P005` covers type mismatches, numeric range errors and constraint failures.
+  Invalid vector lengths point to the array. Component errors identify the
+  individual element. Underflow during conversion and during halving have
+  distinct diagnostics.
 
 ## Class resolution
 
@@ -48,25 +90,25 @@ inherited child permissions. The order assigns each property a numeric slot.
 `is_a` includes the class itself. A child must be concrete and satisfy
 `is_a` for at least one permitted class.
 Duplicate classes, unknown parents or children, cycles, repeated or shadowed
-parameters and invalid defaults produce a `RegistryError`. These are programming
+parameters, incompatible constraints, contradictory bounds and invalid
+defaults produce a `RegistryError`. These are programming
 errors in the built-ins and fail registry initialization independently of
 source diagnostics. During the same initialization, [lowering](../../crates/puppet-core/src/lowering.rs)
 binds each concrete class explicitly to a conversion plan. A subclass must
 select a conversion even if its parent already has one. The box plan requires
-a vector position, three positive dimensions and no permitted children.
+a guaranteed Vec3 position, three required Float dimensions with both
+positivity and half-extent checks, and no permitted children.
 It records all four property slots and rejects any additional property, including
 inherited and optional ones. An unsupported class or an incompatible layout
 produces a `BindingError` during initialization.
 
 ## Object tree and lowering
 
-[Parameter declarations](../../crates/puppet-core/src/parameter.rs) pair a type
-with either a required marker or a typed default. `Vec3` takes a three-number array
-and produces a vector. `PositiveNumber` takes a single number and checks that
-the dimension remains positive when halved. Defaults must match the declared
-type and satisfy the same constraints. Explicit arguments borrow their
-source spans from the AST. Defaults have no source location. An invalid explicit value
-counts as present, so it never triggers a missing-property diagnostic.
+Each resolved slot holds an `Option<Argument>`. `None` preserves the slot of an
+omitted optional parameter. `Explicit` borrows the value span from the AST,
+even when the value equals the default. `Default` carries no source location.
+An invalid explicit value counts as present, so it never triggers a missing
+property diagnostic or falls back to a default.
 
 The [validator](../../crates/puppet-core/src/semantic.rs) checks each block
 against its resolved class. Abstract top-level classes, unknown classes

@@ -1,8 +1,5 @@
 use super::*;
-use crate::{
-    parameter::{Parameter, ParameterValue},
-    registry::Class,
-};
+use crate::{constraints::Constraint, parameter::Parameter, registry::Class, types::Value};
 
 #[test]
 fn rejects_unmapped_objects_before_lowering() {
@@ -28,11 +25,35 @@ fn rejects_incompatible_box_declarations_at_binding_time() {
         ("missing height", &[POSITION, WIDTH, DEPTH]),
         ("missing depth", &[POSITION, WIDTH, HEIGHT]),
         (
-            "vector width",
+            "optional height",
+            &[
+                POSITION,
+                WIDTH,
+                Parameter {
+                    requirement: Requirement::Optional,
+                    ..HEIGHT
+                },
+                DEPTH,
+            ],
+        ),
+        (
+            "optional position",
+            &[
+                Parameter {
+                    requirement: Requirement::Optional,
+                    ..POSITION
+                },
+                WIDTH,
+                HEIGHT,
+                DEPTH,
+            ],
+        ),
+        (
+            "missing half-extent check",
             &[
                 POSITION,
                 Parameter {
-                    kind: ParameterType::Vec3,
+                    constraints: &[Constraint::Positive],
                     ..WIDTH
                 },
                 HEIGHT,
@@ -40,12 +61,37 @@ fn rejects_incompatible_box_declarations_at_binding_time() {
             ],
         ),
         (
-            "optional height",
+            "missing positivity",
+            &[
+                POSITION,
+                WIDTH,
+                HEIGHT,
+                Parameter {
+                    constraints: &[Constraint::BoxHalfExtent],
+                    ..DEPTH
+                },
+            ],
+        ),
+        (
+            "vector width",
+            &[
+                POSITION,
+                Parameter {
+                    kind: Type::Vec3,
+                    constraints: &[],
+                    ..WIDTH
+                },
+                HEIGHT,
+                DEPTH,
+            ],
+        ),
+        (
+            "defaulted height",
             &[
                 POSITION,
                 WIDTH,
                 Parameter {
-                    requirement: Requirement::Optional(ParameterValue::Number(1.)),
+                    requirement: Requirement::Default(Value::Float(1.)),
                     ..HEIGHT
                 },
                 DEPTH,
@@ -202,6 +248,7 @@ fn descendants_must_choose_a_conversion_and_account_for_all_properties() {
     };
     const OPTIONAL: Parameter = Parameter {
         name: "bevel",
+        requirement: Requirement::Optional,
         ..POSITION
     };
     for (case, parameters) in [("required", &[REQUIRED][..]), ("optional", &[OPTIONAL][..])] {

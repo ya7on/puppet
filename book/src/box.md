@@ -55,11 +55,20 @@ To place another part on this shelf, use 1.42 m as the surface height in
 
 ## Limits and export
 
-Puppet stores dimensions and coordinates as 32-bit floating-point numbers. They must be
-finite, and nonzero values must survive conversion without rounding to zero.
-If even a very long decimal fraction rounds to zero, Puppet reports [`P005`](errors.md#p005).
-You can write an exact zero as `0`, `0.0` or `-0.0` in a position.
-Each dimension must still be positive when halved.
+Puppet rounds each dimension and coordinate to the nearest 32-bit
+floating-point number. The largest finite magnitude is about 3.4 × 10³⁸.
+The smallest positive value is about 1.4 × 10⁻⁴⁵. Puppet reports
+[`P005`](errors.md#p005) if a number overflows or a nonzero value rounds
+to zero. You can write an exact zero as `0`, `0.0` or `-0.0` in a position.
+
+Each box face sits half a dimension from the center. That half-length must
+stay positive after rounding so opposite faces remain distinct. The smallest
+usable stored dimension is about 2.8 × 10⁻⁴⁵ meters.
+
+Older versions rounded numbers twice. For a dimension just below the
+rounding boundary of about 2.1 × 10⁻⁴⁵ meters, that could allow a box
+that now produces `P005`. If this happens, increase the dimension or
+rescale the model.
 
 Each box becomes a separate top-level node in the GLB file, in source order.
 It keeps its name, if supplied, and its position. Overlapping boxes stay

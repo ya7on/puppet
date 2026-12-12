@@ -299,3 +299,104 @@ fn lowers_example_models_with_explicit_and_inherited_positions() {
         ]
     );
 }
+
+#[test]
+fn rounds_decimal_literals_once_to_the_nearest_float() {
+    // Just above the midpoint between 1 and its next f32 neighbor. Parsing
+    // through f64 would erase the final digit and round the tie down to 1.
+    let above = "1.000000059604644775390625000001";
+    let source = format!(
+        "Box {{width:{above} height:1.000000059604644775390625 depth:16777217 position:[{above},-0,-0.0]}}"
+    );
+    let scene = analyze(&parse(&source).unwrap()).unwrap();
+    let node = &scene.nodes()[0];
+    let next = 1.0_f32.next_up();
+    assert_eq!(
+        node.geometry,
+        Primitive::Box {
+            size: [next, 1., 16777216.]
+        }
+    );
+    assert_eq!(node.position[0], next);
+    assert_eq!(node.position[1].to_bits(), (-0.0_f32).to_bits());
+    assert_eq!(node.position[2].to_bits(), (-0.0_f32).to_bits());
+}
+
+#[test]
+fn accepts_extreme_finite_floats_when_box_half_extents_survive() {
+    let max = "340282346638528859811704183484516925440";
+    let tiny = format!("0.{}3", "0".repeat(44));
+    let source = format!("Box {{width:{max} height:1 depth:{tiny} position:[-{max},0,{max}]}}");
+    let meshes = analyze(&parse(&source).unwrap()).unwrap().into_meshes();
+    let node = &meshes.nodes()[0];
+    assert_eq!(node.position, [f32::MIN, 0., f32::MAX]);
+    for [x, y, z] in &node.geometry.positions {
+        assert_eq!(x.abs(), f32::MAX * 0.5);
+        assert_eq!(y.abs(), 0.5);
+        assert_eq!(z.abs(), f32::from_bits(1));
+    }
+}
+
+#[test]
+fn reports_scalar_and_component_errors_independently_at_their_own_spans() {
+    let huge = "9".repeat(400);
+    let tiny = format!("-0.{}1", "0".repeat(400));
+    let source = format!("// 📦\nBox {{width:bad height:2 depth:3 position:[[1],{huge},{tiny}]}}");
+    let doc = puppet_parser::parse_source(puppet_parser::span::SourceId(5), &source).unwrap();
+    let diagnostics = analyze(&doc).unwrap_err();
+    let expected = [
+        ("bad", "number", "'width'"),
+        ("[1]", "number", "component 1 of 'position'"),
+        (huge.as_str(), "overflow", "component 2 of 'position'"),
+        (tiny.as_str(), "underflow", "component 3 of 'position'"),
+    ];
+    assert_eq!(diagnostics.len(), expected.len());
+    for (error, (literal, detail, target)) in diagnostics.iter().zip(expected) {
+        assert_eq!(error.span.context, doc.source);
+        assert_eq!(&source[error.span.into_range()], literal);
+        assert_eq!(error.code, InvalidValue);
+        assert!(error.message.contains(detail) && error.message.contains(target));
+    }
+}
+
+#[test]
+fn distinguishes_underflow_from_a_nonzero_subnormal_at_the_rounding_boundary() {
+    // These differ just beyond f64 precision on either side of 2^-150.
+    let prefix = format!("0.{}7006492321624085", "0".repeat(45));
+    let below = format!("{prefix}3");
+    let above = format!("{prefix}4");
+    let source = format!("Box {{width:1 height:2 depth:3 position:[{below},{above},0]}}");
+    let diagnostics = errors(&source);
+    assert_eq!(diagnostics.len(), 1);
+    assert!(diagnostics[0].message.contains("underflow"));
+    assert_eq!(&source[diagnostics[0].span.into_range()], below);
+}
+
+#[test]
+fn box_width_must_survive_halving_after_a_single_rounding() {
+    // The midpoint between the two smallest positive f32 values is 3 × 2^-150.
+    // Rounding through f64 would move the lower literal onto the midpoint.
+    let prefix = format!("0.{}2101947696487225", "0".repeat(44));
+    let below = format!("{prefix}6");
+    let above = format!("{prefix}7");
+    let midpoint = format!("{:.150}", f64::from(f32::from_bits(3)) * 0.5);
+    let source = format!("Box {{width:{below} height:1 depth:1}}");
+    let diagnostics = errors(&source);
+    assert_eq!(diagnostics.len(), 1);
+    let error = &diagnostics[0];
+    assert_eq!(error.code, InvalidValue);
+    assert_eq!(&source[error.span.into_range()], below);
+    assert!(error.label.contains("half"), "{error:?}");
+
+    for width in [midpoint, above] {
+        let source = format!("Box {{width:{width} height:1 depth:1}}");
+        let scene = analyze(&parse(&source).unwrap()).unwrap();
+        assert_eq!(
+            scene.nodes()[0].geometry,
+            Primitive::Box {
+                size: [f32::from_bits(2), 1., 1.]
+            },
+            "{width}"
+        );
+    }
+}

@@ -57,8 +57,10 @@ underscores. A name cannot start with a digit. A `//` comment ends at the
 next line break, including Unicode line and paragraph separators.
 
 Write properties in any order. Use meters for all lengths and coordinates.
-Y points up. Numbers must fit finite 32-bit floats. Nonzero values must stay
-nonzero, and each dimension must remain positive when halved.
+Y points up. Write integers or decimals such as `2` or `0.5` without units or
+exponents. Separate a number from the next property with whitespace or a
+`//` comment and a line break. Values must fit finite 32-bit floats. Nonzero
+values must stay nonzero, and each dimension must remain positive when halved.
 
 | Property | Meaning | Default |
 | --- | --- | --- |

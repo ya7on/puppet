@@ -1,10 +1,26 @@
 //! Validated Puppet objects. IDs are local to one tree and its class registry.
 use std::ops::{Index, Range};
 
+use puppet_parser::span::Span;
+
 use crate::{
-    parameter::Argument,
     registry::{ClassId, ClassRegistry},
+    types::Value,
 };
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Argument<'doc> {
+    Explicit { value: Value, span: &'doc Span },
+    Default(Value),
+}
+
+impl Argument<'_> {
+    pub fn value(self) -> Value {
+        match self {
+            Self::Explicit { value, .. } | Self::Default(value) => value,
+        }
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct InstanceId(usize);
@@ -21,7 +37,7 @@ pub(crate) struct ObjectTree<'doc> {
     pub roots: Vec<InstanceId>,
     instances: Vec<Instance<'doc>>,
     // Each instance owns a contiguous slice in resolved declaration order.
-    properties: Vec<Argument<'doc>>,
+    properties: Vec<Option<Argument<'doc>>>,
 }
 
 impl<'doc> ObjectTree<'doc> {
@@ -48,7 +64,7 @@ impl<'doc> ObjectTree<'doc> {
         class_id: ClassId,
         name: Option<&'doc str>,
         children: Vec<InstanceId>,
-        properties: impl IntoIterator<Item = Argument<'doc>>,
+        properties: impl IntoIterator<Item = Option<Argument<'doc>>>,
     ) -> InstanceId {
         let start = self.properties.len();
         self.properties.extend(properties);
@@ -62,7 +78,7 @@ impl<'doc> ObjectTree<'doc> {
         id
     }
 
-    pub fn properties(&self, id: InstanceId) -> &[Argument<'doc>] {
+    pub fn properties(&self, id: InstanceId) -> &[Option<Argument<'doc>>] {
         &self.properties[self[id].properties.clone()]
     }
 }

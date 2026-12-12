@@ -1,6 +1,7 @@
 //! Validate Puppet syntax, build a typed scene, and generate triangle meshes.
 
 mod classes;
+mod constraints;
 mod diagnostics;
 mod hir;
 mod lowering;
@@ -8,6 +9,7 @@ mod mesh;
 mod parameter;
 mod registry;
 mod semantic;
+mod types;
 
 use std::sync::LazyLock;
 

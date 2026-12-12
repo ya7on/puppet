@@ -1,7 +1,9 @@
 //! Built-in declarations. All source spellings live here.
 use crate::{
-    parameter::{Parameter, ParameterType, ParameterValue, Requirement},
+    constraints::Constraint,
+    parameter::{Parameter, Requirement},
     registry::{Class, ClassKind},
+    types::{Type, Value},
 };
 
 const OBJECT: Class = Class {
@@ -14,8 +16,9 @@ const OBJECT: Class = Class {
 
 pub(crate) const POSITION: Parameter = Parameter {
     name: "position",
-    kind: ParameterType::Vec3,
-    requirement: Requirement::Optional(ParameterValue::Vec3([0.; 3])),
+    kind: Type::Vec3,
+    requirement: Requirement::Default(Value::Vec3([0.; 3])),
+    constraints: &[],
 };
 
 const SPATIAL: Class = Class {
@@ -37,7 +40,8 @@ const PRIMITIVE: Class = Class {
 const fn dimension(name: &'static str) -> Parameter {
     Parameter {
         name,
-        kind: ParameterType::PositiveNumber,
+        kind: Type::Float,
+        constraints: &[Constraint::Positive, Constraint::BoxHalfExtent],
         requirement: Requirement::Required,
     }
 }
