@@ -3,6 +3,7 @@
 mod classes;
 mod constraints;
 mod diagnostics;
+mod geometry;
 mod hir;
 mod lowering;
 mod mesh;
@@ -26,10 +27,7 @@ static BUILTINS: LazyLock<Lowering> = LazyLock::new(|| {
 
 /// Validate the complete object tree before constructing any scene nodes.
 pub fn analyze(document: &Document) -> Result<Scene, Vec<Diagnostic>> {
-    let tree = semantic::validate(document, BUILTINS.registry())?;
-    Ok(BUILTINS
-        .lower(&tree)
-        .expect("tree validated with the built-in registry"))
+    BUILTINS.analyze(document)
 }
 
 #[derive(Debug, PartialEq)]

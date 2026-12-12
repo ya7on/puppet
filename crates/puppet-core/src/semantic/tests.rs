@@ -13,6 +13,14 @@ use puppet_parser::{
     span::SourceId,
 };
 
+// Synthetic classes exercise semantic validation without a geometry binding.
+fn validate<'doc>(
+    document: &'doc Document,
+    registry: &'doc ClassRegistry,
+) -> Result<ObjectTree<'doc>, Vec<Diagnostic>> {
+    super::validate(document, registry, |_, _, _, _| None)
+}
+
 const BASE: Class = Class {
     name: "Base",
     parent: None,

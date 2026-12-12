@@ -49,11 +49,14 @@ fn rejects_incompatible_box_declarations_at_binding_time() {
             ],
         ),
         (
-            "missing half-extent check",
+            "maximum leaves no usable half-extent",
             &[
                 POSITION,
                 Parameter {
-                    constraints: &[Constraint::Positive],
+                    constraints: &[
+                        Constraint::Positive,
+                        Constraint::Maximum(Value::Float(f32::from_bits(1))),
+                    ],
                     ..WIDTH
                 },
                 HEIGHT,
@@ -67,9 +70,21 @@ fn rejects_incompatible_box_declarations_at_binding_time() {
                 WIDTH,
                 HEIGHT,
                 Parameter {
-                    constraints: &[Constraint::BoxHalfExtent],
+                    constraints: &[],
                     ..DEPTH
                 },
+            ],
+        ),
+        (
+            "integer width",
+            &[
+                POSITION,
+                Parameter {
+                    kind: Type::Int,
+                    ..WIDTH
+                },
+                HEIGHT,
+                DEPTH,
             ],
         ),
         (
@@ -165,13 +180,13 @@ fn distinct_class_ids_can_share_box_lowering_with_reordered_properties() {
         _ => Plan::bind(class),
     })
     .unwrap();
-    let registry = lowering.registry();
+    let registry = &lowering.registry;
     let doc = puppet_parser::parse(
         "Derived a {position:[-2,0,1] width:1 height:2 depth:3}
          Box {width:3 height:2 depth:1}",
     )
     .unwrap();
-    let tree = crate::semantic::validate(&doc, registry).unwrap();
+    let tree = lowering.validate(&doc).unwrap();
     let a = tree[tree.roots[0]].class_id;
     let b = tree[tree.roots[1]].class_id;
     assert_ne!(a, b);
@@ -212,7 +227,7 @@ fn each_root_uses_its_own_class_property_order() {
          Panel { width:3 height:2 depth:1 position:[-4,0,5] }",
     )
     .unwrap();
-    let tree = crate::semantic::validate(&doc, lowering.registry()).unwrap();
+    let tree = lowering.validate(&doc).unwrap();
     let scene = lowering.lower(&tree).unwrap();
     let [cuboid, panel] = scene.nodes() else {
         panic!("expected a box followed by a panel");
@@ -285,7 +300,7 @@ fn rejects_a_tree_from_another_registry_before_reading_property_slots() {
     let a = bind(&[DEPTH, HEIGHT, WIDTH, POSITION]);
     let b = bind(&[POSITION, WIDTH, HEIGHT, DEPTH]);
     let doc = puppet_parser::parse("Box { width:1 height:2 depth:3 position:[-4,0,5] }").unwrap();
-    let tree = crate::semantic::validate(&doc, a.registry()).unwrap();
+    let tree = a.validate(&doc).unwrap();
     assert_eq!(b.lower(&tree), Err(RegistryMismatch));
     let scene = a.lower(&tree).unwrap();
     assert_eq!(scene.nodes()[0].position, [-4., 0., 5.]);
@@ -293,4 +308,75 @@ fn rejects_a_tree_from_another_registry_before_reading_property_slots() {
         scene.nodes()[0].geometry,
         Primitive::Box { size: [1., 2., 3.] }
     );
+}
+
+#[test]
+fn box_geometry_checks_follow_inherited_slots_and_preserve_error_order() {
+    let registry = ClassRegistry::new(&[
+        Class {
+            parent: None,
+            parameters: &[DEPTH, POSITION, WIDTH, HEIGHT],
+            ..BOX
+        },
+        Class {
+            name: "Panel",
+            parent: Some(BOX.name),
+            parameters: &[],
+            ..BOX
+        },
+    ])
+    .unwrap();
+    let lowering = Lowering::bind_with(registry, Plan::bind_box).unwrap();
+    let tiny = format!("0.{}1", "0".repeat(44));
+    let source = format!(
+        "Panel {{width:{tiny} position:[{tiny},0,0] height:-2 depth:{tiny}}}
+                          Panel {{depth:0 width:{tiny}}}"
+    );
+    let doc = puppet_parser::parse(&source).unwrap();
+    let errors = lowering.analyze(&doc).unwrap_err();
+    let expected = [
+        ("width", tiny.as_str(), "too small to halve"),
+        ("height", "-2", "must be positive"),
+        ("depth", tiny.as_str(), "too small to halve"),
+        ("depth", "0", "must be positive"),
+        ("width", tiny.as_str(), "too small to halve"),
+        ("height", "Panel", "Missing required property"),
+    ];
+    assert_eq!(errors.len(), expected.len(), "{errors:?}");
+    for (error, (name, literal, reason)) in errors.iter().zip(expected) {
+        assert_eq!(&source[error.span.into_range()], literal, "{name}");
+        assert!(
+            error.message.contains(name) && error.message.contains(reason),
+            "{error:?}"
+        );
+    }
+}
+
+#[test]
+fn box_dimensions_pass_generic_checks_before_geometry_validation() {
+    const BOUNDED_WIDTH: Parameter = Parameter {
+        constraints: &[
+            Constraint::Positive,
+            Constraint::Maximum(Value::Float(f32::from_bits(2))),
+        ],
+        ..WIDTH
+    };
+    let registry = ClassRegistry::new(&[Class {
+        parent: None,
+        parameters: &[POSITION, BOUNDED_WIDTH, HEIGHT, DEPTH],
+        ..BOX
+    }])
+    .unwrap();
+    let lowering = Lowering::bind(registry).unwrap();
+    let tiny = format!("0.{}1", "0".repeat(44));
+    let doc = puppet_parser::parse(&format!("Box {{width:{tiny} height:1 depth:1}}")).unwrap();
+    let tree = crate::semantic::validate(&doc, &lowering.registry, |_, _, _, _| None).unwrap();
+    let width = lowering.registry.get("Box").unwrap().slot("width").unwrap();
+    assert_eq!(
+        tree.properties(tree.roots[0])[width].unwrap().value(),
+        Value::Float(f32::from_bits(1))
+    );
+    let errors = lowering.analyze(&doc).unwrap_err();
+    assert_eq!(errors.len(), 1);
+    assert!(errors[0].label.contains("half"));
 }

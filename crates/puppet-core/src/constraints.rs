@@ -16,8 +16,6 @@ pub(crate) enum Constraint {
         expect(dead_code, reason = "only synthetic classes declare bounds so far")
     )]
     Maximum(Value),
-    /// Box vertices lie half a dimension from the local origin.
-    BoxHalfExtent,
 }
 
 impl Constraint {
@@ -27,7 +25,6 @@ impl Constraint {
             Self::Minimum(bound) | Self::Maximum(bound) => {
                 matches!(kind, Type::Float | Type::Int) && bound.valid_for(kind)
             }
-            Self::BoxHalfExtent => kind == Type::Float,
         }
     }
 
@@ -39,20 +36,14 @@ impl Constraint {
             (Self::Minimum(Value::Int(min)), Value::Int(n)) => n >= min,
             (Self::Maximum(Value::Float(max)), Value::Float(n)) => n <= max,
             (Self::Maximum(Value::Int(max)), Value::Int(n)) => n <= max,
-            (Self::BoxHalfExtent, Value::Float(n)) => n * 0.5 > 0.,
             _ => unreachable!("registry checked constraint types"),
         }
     }
 
-    pub fn diagnostic(self, name: &str, value: Value, span: Span) -> Diagnostic {
+    pub fn diagnostic(self, name: &str, span: Span) -> Diagnostic {
         let invalid = |message| Diagnostic::new(DiagnosticCode::InvalidValue, span, message);
         match self {
-            Self::BoxHalfExtent if Self::Positive.accepts(value) => {
-                invalid(format!("'{name}' is too small to halve"))
-                    .with_label("half of this dimension rounds to zero")
-                    .with_help("Increase this dimension or rescale the model.")
-            }
-            Self::Positive | Self::BoxHalfExtent => invalid(format!("'{name}' must be positive"))
+            Self::Positive => invalid(format!("'{name}' must be positive"))
                 .with_label("expected a positive number")
                 .with_help("Use a value greater than zero."),
             Self::Minimum(bound) | Self::Maximum(bound) => {

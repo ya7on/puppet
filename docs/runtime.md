@@ -15,8 +15,11 @@
    each block's class, properties and child permissions in source order.
    Lookup is case-sensitive. An unrecognized spelling such as `box` produces
    `P003`. The validator converts explicit values to the declared type, then
-   applies constraints in declaration order. Box dimensions must remain
-   positive when halved. Omission of a required property produces `P004`.
+   applies general constraints in declaration order. For each argument that
+   passes, the bound class plan runs its geometry checks before HIR insertion.
+   A Box dimension must remain positive when halved. Geometry errors keep
+   their source order alongside other property errors.
+   Omission of a required property produces `P004`.
    An omitted optional slot stays empty and a defaulted slot takes its
    declared value. Invalid explicit values produce `P005` and count as present.
    Only a valid object tree proceeds to lowering. Each root box becomes a scene node.

@@ -8,7 +8,7 @@ pub struct Mesh {
 
 impl Mesh {
     pub(super) fn cuboid(size: [f32; 3]) -> Self {
-        let half = size.map(|n| n * 0.5);
+        let half = size.map(crate::geometry::box_half_extent);
         let mut positions = Vec::with_capacity(24);
         let mut normals = Vec::with_capacity(24);
         let mut indices = Vec::with_capacity(36);

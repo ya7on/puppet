@@ -41,7 +41,7 @@ const fn dimension(name: &'static str) -> Parameter {
     Parameter {
         name,
         kind: Type::Float,
-        constraints: &[Constraint::Positive, Constraint::BoxHalfExtent],
+        constraints: &[Constraint::Positive],
         requirement: Requirement::Required,
     }
 }

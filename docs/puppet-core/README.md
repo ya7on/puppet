@@ -44,18 +44,7 @@ intermediate `i64` or `f64`. Each Vec3 component follows the same rules.
 values. `Positive` checks only that a Float or Int exceeds zero. `Minimum`
 and `Maximum` are inclusive and require finite bounds of the declared scalar
 type. All constraints must hold. The first violation explains the failure.
-The Float-only `BoxHalfExtent` rule checks that multiplying by 0.5 still
-gives a positive length before mesh construction. In either order, these
-two checks report a positivity error for zero or negative dimensions.
-Only a positive dimension can produce a half-extent underflow diagnostic.
-
-**Compatibility at the Box size limit.** The smallest usable stored dimension
-is 2 × 2⁻¹⁴⁹. An input exactly at the midpoint 3 × 2⁻¹⁵⁰ rounds up to that
-value by the ties-to-even rule. A decimal just below the midpoint can round
-to the midpoint in `f64`, then up in `f32`. Earlier builds accepted such
-dimensions. Direct conversion rounds them down to 2⁻¹⁴⁹, whose half rounds
-to zero, so validation reports `P005`. This also explains why the same input
-remains valid as a position component.
+The smallest positive Float satisfies `Positive`, including in a default.
 
 A required parameter must be supplied. An omitted optional parameter has no
 value. A defaulted parameter uses its declared value on omission. Defaults
@@ -96,11 +85,30 @@ errors in the built-ins and fail registry initialization independently of
 source diagnostics. During the same initialization, [lowering](../../crates/puppet-core/src/lowering.rs)
 binds each concrete class explicitly to a conversion plan. A subclass must
 select a conversion even if its parent already has one. The box plan requires
-a guaranteed Vec3 position, three required Float dimensions with both
-positivity and half-extent checks, and no permitted children.
+a guaranteed Vec3 position, three required Float dimensions constrained by
+`Positive`, and no permitted children. Binding rejects any dimension whose
+declared maximum leaves no representable positive half-extent.
 It records all four property slots and rejects any additional property, including
 inherited and optional ones. An unsupported class or an incompatible layout
 produces a `BindingError` during initialization.
+
+## Class-specific validation
+
+After conversion and general constraints succeed, the validator passes the
+argument and its source span to the bound class plan. The Box plan selects
+the three dimension slots, including inherited slots, and invokes
+[geometry validation](../../crates/puppet-core/src/geometry.rs). It shares
+the half-extent calculation with mesh generation. Zero and negative lengths
+fail `Positive` first. A positive length whose half rounds to zero produces
+one `P005` on the literal. Position components skip this check.
+
+**Compatibility at the Box size limit.** The smallest usable stored dimension
+is 2 × 2⁻¹⁴⁹. An input exactly at the midpoint 3 × 2⁻¹⁵⁰ rounds up to that
+value by the ties-to-even rule. A decimal just below the midpoint can round
+to the midpoint in `f64`, then up in `f32`. Earlier builds accepted such
+dimensions. Direct conversion rounds them down to 2⁻¹⁴⁹, whose half rounds
+to zero, so validation reports `P005`. This also explains why the same input
+remains valid as a position component.
 
 ## Object tree and lowering
 

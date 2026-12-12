@@ -112,7 +112,7 @@ fn rejects_local_duplicates_and_inherited_redefinitions() {
 }
 
 #[test]
-fn defaults_must_be_finite_and_satisfy_dimension_constraints() {
+fn defaults_must_be_finite_and_satisfy_declared_constraints() {
     use Value::{Float, Int, Vec3};
 
     const fn defaulted(kind: Type, value: Value) -> Parameter {
@@ -120,7 +120,7 @@ fn defaults_must_be_finite_and_satisfy_dimension_constraints() {
             kind,
             requirement: Requirement::Default(value),
             constraints: match kind {
-                Type::Float => crate::classes::WIDTH.constraints,
+                Type::Float => &[Constraint::Positive],
                 Type::Int => &[Constraint::Minimum(Int(3)), Constraint::Maximum(Int(32))],
                 Type::Vec3 => &[],
             },
@@ -139,15 +139,11 @@ fn defaults_must_be_finite_and_satisfy_dimension_constraints() {
             &[defaulted(Type::Float, Vec3([1.; 3]))],
         ),
         (
-            "infinite dimension",
+            "infinite float",
             &[defaulted(Type::Float, Float(f32::INFINITY))],
         ),
         ("negative", &[defaulted(Type::Float, Float(-1.))]),
         ("zero", &[defaulted(Type::Float, Float(0.))]),
-        (
-            "underflow on halving",
-            &[defaulted(Type::Float, Float(f32::from_bits(1)))],
-        ),
         (
             "non-finite float",
             &[defaulted(Type::Float, Float(f32::NAN))],
@@ -166,6 +162,7 @@ fn defaults_must_be_finite_and_satisfy_dimension_constraints() {
         );
     }
     const VALID: &[&[Parameter]] = &[
+        &[defaulted(Type::Float, Float(f32::from_bits(1)))],
         &[defaulted(Type::Float, Float(f32::from_bits(2)))],
         &[defaulted(Type::Int, Int(3))],
         &[defaulted(Type::Int, Int(32))],
@@ -177,7 +174,7 @@ fn defaults_must_be_finite_and_satisfy_dimension_constraints() {
 
 #[test]
 fn rejects_incompatible_or_unsatisfiable_constraints_without_defaults() {
-    use Constraint::{BoxHalfExtent, Maximum, Minimum, Positive};
+    use Constraint::{Maximum, Minimum, Positive};
     use Value::{Float, Int, Vec3};
     const fn constrained(kind: Type, constraints: &'static [Constraint]) -> Parameter {
         Parameter {
@@ -201,10 +198,6 @@ fn rejects_incompatible_or_unsatisfiable_constraints_without_defaults() {
             &[constrained(Type::Float, &[Maximum(Int(1))])],
         ),
         (
-            "integer half-extent",
-            &[constrained(Type::Int, &[BoxHalfExtent])],
-        ),
-        (
             "NaN minimum",
             &[constrained(Type::Float, &[Minimum(Float(f32::NAN))])],
         ),
@@ -219,13 +212,6 @@ fn rejects_incompatible_or_unsatisfiable_constraints_without_defaults() {
         (
             "minimum exceeds maximum",
             &[constrained(Type::Int, &[Minimum(Int(4)), Maximum(Int(3))])],
-        ),
-        (
-            "maximum rounds to zero when halved",
-            &[constrained(
-                Type::Float,
-                &[BoxHalfExtent, Maximum(Float(f32::from_bits(1)))],
-            )],
         ),
     ];
     for &(case, parameters) in INVALID {

@@ -12,16 +12,19 @@ use crate::{
     hir::{Argument, InstanceId, ObjectTree},
     parameter::Requirement,
     registry::{ClassRegistry, ResolvedClass},
+    types::Value,
 };
 
 pub(crate) fn validate<'doc>(
     document: &'doc Document,
     registry: &'doc ClassRegistry,
+    check_argument: impl Fn(&ResolvedClass, usize, Value, Span) -> Option<Diagnostic>,
 ) -> Result<ObjectTree<'doc>, Vec<Diagnostic>> {
     if document.blocks.is_empty() {
         return Err(vec![diagnostics::empty_document(document.source, registry)]);
     }
     let mut validator = Validator {
+        check_argument,
         tree: ObjectTree::new(registry, document.blocks.len()),
         slots: Vec::new(),
         errors: Vec::new(),
@@ -95,14 +98,18 @@ struct Slot<'doc> {
     value: Option<Argument<'doc>>,
 }
 
-struct Validator<'doc> {
+struct Validator<'doc, F> {
+    check_argument: F,
     tree: ObjectTree<'doc>,
     // Reuse storage across siblings. Each active block has its own range.
     slots: Vec<Slot<'doc>>,
     errors: Vec<Diagnostic>,
 }
 
-impl<'doc> Validator<'doc> {
+impl<'doc, F> Validator<'doc, F>
+where
+    F: Fn(&ResolvedClass, usize, Value, Span) -> Option<Diagnostic>,
+{
     fn block(&mut self, block: &'doc Block, parent: Option<&ResolvedClass>) -> Option<InstanceId> {
         let class = resolve_class(block, self.tree.registry(), parent, &mut self.errors)?;
         let before = self.errors.len();
@@ -165,7 +172,11 @@ impl<'doc> Validator<'doc> {
         };
         if let Some(rule) = parameter.violation(value) {
             self.errors
-                .push(rule.diagnostic(parameter.name, value, prop.value.span));
+                .push(rule.diagnostic(parameter.name, prop.value.span));
+            return;
+        }
+        if let Some(error) = (self.check_argument)(class, index, value, prop.value.span) {
+            self.errors.push(error);
             return;
         }
         slot.value = Some(Argument::Explicit {
