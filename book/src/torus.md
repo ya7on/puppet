@@ -1,6 +1,6 @@
 # Torus
 
-**Concrete class** · [Object](object.md) → [Spatial](spatial.md) → [Primitive](primitive.md) → **Torus**
+[Object](object.md) → [Spatial](spatial.md) → **Torus**
 
 A ring with a circular tube. It lies in the XZ plane with the hole facing up.
 Turn it upright with `rotation_x: 90`.
@@ -9,7 +9,7 @@ Turn it upright with `rotation_x: 90`.
 {{#include ../../examples/torus.puppet}}
 ```
 
-Top level · Optional [name](names.md) · No child blocks
+Optional [name](names.md) · Any [child blocks](syntax.md#nesting)
 
 ## Properties
 
@@ -18,6 +18,7 @@ Top level · Optional [name](names.md) · No child blocks
 | <a id="radius_inner"></a>[`radius_inner`](properties.md#radius_inner) | [Float](types.md#numeric-types) | Positive hole radius in meters | Required | `Torus` |
 | <a id="radius_outer"></a>[`radius_outer`](properties.md#radius_outer) | [Float](types.md#numeric-types) | Outside radius in meters, larger than the hole radius | Required | `Torus` |
 | [`segments`](#segments) | [Int](types.md#numeric-types) | Divisions around the hole, 3 to 256 inclusive | `32` | `Torus` |
+| <a id="material"></a>[`material`](properties.md#material) | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | Shared [default material](material.md#default-material) | `Torus` |
 
 {{#include inherited.md}}
 

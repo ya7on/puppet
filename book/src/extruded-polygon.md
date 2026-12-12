@@ -1,6 +1,6 @@
 # ExtrudedPolygon
 
-**Concrete class** · [Object](object.md) → [Spatial](spatial.md) → [Primitive](primitive.md) → **ExtrudedPolygon**
+[Object](object.md) → [Spatial](spatial.md) → **ExtrudedPolygon**
 
 Draw an outline on the local XZ plane and give it thickness along Y.
 Puppet closes the sides and fills both ends.
@@ -9,7 +9,7 @@ Puppet closes the sides and fills both ends.
 ExtrudedPolygon wedge { points: [[0 0] [2 0] [0 1]] height: 0.5 }
 ```
 
-Top level · Optional [name](names.md) · No child blocks
+Optional [name](names.md) · Any [child blocks](syntax.md#nesting)
 
 ## Properties
 
@@ -17,6 +17,7 @@ Top level · Optional [name](names.md) · No child blocks
 | --- | --- | --- | --- | --- |
 | <a id="points"></a>[`points`](properties.md#points) | [Nested array](types.md#arrays) | At least three local `[x z]` pairs in meters | Required | `ExtrudedPolygon` |
 | <a id="height"></a>[`height`](properties.md#height) | [Float](types.md#numeric-types) | Positive distance between the ends in meters | Required | `ExtrudedPolygon` |
+| <a id="material"></a>[`material`](properties.md#material) | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | Shared [default material](material.md#default-material) | `ExtrudedPolygon` |
 
 {{#include inherited.md}}
 

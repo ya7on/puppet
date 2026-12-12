@@ -11,12 +11,12 @@
    Square brackets delimit arrays. Commas and combined array and block
    nesting beyond 32 levels produce `P001`.
 3. [puppet-core](puppet-core/README.md) resolves built-in inheritance on first
-   use, validates constraints and typed defaults, and checks that each concrete
+   use, validates constraints and typed defaults, and checks that each registered
    class has a conversion that handles all its properties. Later compilations
    reuse the registry and conversions.
-   Validation rejects empty documents, assigns instance IDs to concrete roots,
-   collects names in a shared table for shapes and materials, and checks
-   each block's class, properties and child permissions in source order.
+   The first pass visits all blocks in depth-first source order, assigns
+   instance IDs and collects names in one file-wide table. The second
+   checks each block's class and properties, recording child IDs separately.
    Lookup is case-sensitive. An unrecognized spelling such as `box` produces
    `P003`. The validator converts numeric and color literals directly and
    consults the symbol table for references. A reference resolves to an
@@ -43,25 +43,27 @@
    Polygon outlines must have at least three pairs of Float coordinates.
    Validation rejects coincident corners, overlapping edges and intersections
    after rounding, including on the implicit closing edge.
-   A validated tree must have a top-level primitive. A model with only
-   materials fails with `P004` at the first `Material` keyword. An empty
-   document reports `P004` at the start of the file. Both diagnostics list
-   the available shapes in registry order.
-   Lint rules run only after validation succeeds. Each material without a
+   A validated tree must contain a shape at any depth. A model without
+   geometry fails with `P004` at the first block's class keyword, or at
+   the start of the file if empty. Both diagnostics list the available
+   shapes in registry order.
+   Lint rules run only after validation succeeds. Each material at any depth without a
    resolved reference produces one `W001`, including anonymous materials.
    Both commands print warnings in source order to stderr. Warnings leave
    the exit status and stdout unchanged.
    At this point `check` prints `OK` to stdout and exits successfully.
    It ignores `PUPPET_OUTPUT` and leaves the filesystem unchanged.
 4. Only `bake` continues. It chooses the output path and lowers the tree
-   into a scene. Each shape becomes a scene node.
+   into a scene. Each shape becomes a geometry node and every `Spatial`
+   becomes a meshless node. Both use the nearest enclosing spatial node as
+   their parent. Other declarations pass that parent on to their children.
    Lowering groups position, rotation and scale into XYZ triples on the node.
    Omitted components default to zero for position and rotation and one
    for scale. Material defaults are white, metallic 0 and roughness 1.
    Each referenced declaration enters the scene once. The first shape
    without a reference creates a shared unnamed material with these defaults.
    The mesh stage converts primitives to
-   local-space triangles while preserving names, transforms and material IDs.
+   local-space triangles while preserving names, hierarchy, local transforms and material IDs.
    Polygon meshes triangulate the local XZ outline and connect the caps
    at ±half the height with flat sides.
    Circular rings start at local −Z and advance toward −X. The mesh assigns
@@ -70,7 +72,8 @@
    that resolves to the source file. It creates a temporary file alongside
    the destination only after this check passes.
 5. [puppet-gltf](puppet-gltf/README.md) builds a typed glTF document and packs
-   the mesh data, including `TEXCOORD_0`, into one aligned binary buffer. Each node carries translation,
+   the mesh data, including `TEXCOORD_0`, into one aligned binary buffer. Only roots enter the scene list.
+   Nodes link their children by index and carry local translation,
    a rotation quaternion converted from intrinsic YXZ degrees and scale.
    Each mesh primitive references its material by index. The exporter
    converts opaque albedo to linear RGB and copies both surface factors.
@@ -89,7 +92,8 @@ pipe and warn on stderr for other stdout errors. The exit code stays at `0`.
 Invalid arguments stop processing before file access. Lexical and syntax errors
 stop processing before semantic analysis. The semantic stage collects independent
 errors and returns no partial scene. Duplicate name diagnostics come first.
-An invalid child produces one containment diagnostic and its body is skipped.
+An unknown class produces `P003`. Its own properties have no schema to
+check. Nested blocks still receive independent diagnostics.
 The CLI passes all source diagnostics to
 `puppet_parser::write_diagnostics`, which indexes the original text once and renders
 each report in order with Ariadne. The header identifies the class

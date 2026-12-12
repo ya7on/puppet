@@ -11,13 +11,13 @@ fn subnormal_widths_round_to_even_when_placing_opposite_faces() {
         let width = f32::from_bits(units);
         let doc = parse(&format!("Box {{ width:{width} height:1 depth:1 }}")).unwrap();
         let scene = analyze(&doc).unwrap().into_scene();
-        let Primitive::Box { size } = scene.nodes()[0].geometry else {
+        let Primitive::Box { size } = *scene.nodes()[0].geometry().unwrap() else {
             panic!("expected a box")
         };
         assert_eq!(size[0], width, "stored width for {units} units");
 
         let meshes = scene.into_meshes();
-        let positions = &meshes.nodes()[0].geometry.positions;
+        let positions = &meshes.nodes()[0].geometry().unwrap().positions;
         let min = positions.iter().map(|p| p[0]).reduce(f32::min).unwrap();
         let max = positions.iter().map(|p| p[0]).reduce(f32::max).unwrap();
         assert_eq!(
@@ -37,7 +37,7 @@ fn cuboid_has_six_complete_outward_faces_with_flat_normals() {
     let node = &scene.nodes()[0];
     assert_eq!(node.name.as_deref(), Some("tower"));
     assert_eq!(node.transform.position, [4., 5., 6.]);
-    let mesh = &node.geometry;
+    let mesh = node.geometry().unwrap();
     assert_eq!(mesh.positions.len(), 24);
     assert_eq!(mesh.normals.len(), 24);
     assert_eq!(mesh.indices.len(), 36);
@@ -106,7 +106,7 @@ fn assert_complete_face(triangles: &[[Point; 3]], axis: usize) {
 fn plane_covers_one_centered_xz_rectangle_facing_up() {
     let doc = parse("Plane {depth:3 width:5}").unwrap();
     let scene = analyze(&doc).unwrap().into_scene().into_meshes();
-    let mesh = &scene.nodes()[0].geometry;
+    let mesh = scene.nodes()[0].geometry().unwrap();
     assert_eq!(mesh.positions.len(), 4, "one vertex per corner");
     assert_eq!(mesh.normals, [[0., 1., 0.]; 4], "upward normals");
     assert_eq!(mesh.indices.len(), 6, "two triangles");
@@ -164,6 +164,10 @@ fn every_shape_preserves_its_transform_without_changing_the_local_mesh() {
             },
             "{shape} defaults"
         );
-        assert_eq!(changed.geometry, original.geometry, "{shape} local mesh");
+        assert_eq!(
+            *changed.geometry().unwrap(),
+            *original.geometry().unwrap(),
+            "{shape} local mesh"
+        );
     }
 }

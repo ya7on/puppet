@@ -6,40 +6,40 @@ two shapes, even if both are unnamed and occupy the same space.
 ## Classes and objects
 
 A class defines the properties an object accepts. Each [block](syntax.md#block-reference)
-creates an instance of a [built-in concrete class](reference.md#built-in-classes).
+creates an instance of a [built-in class](reference.md#built-in-classes).
 You cannot define new classes in a model.
 
-Abstract classes group the properties their descendants share.
-Using an abstract class as a block gives
-[P003](errors.md#p003).
+A [class](object.md#reading-the-class-tree) can inherit properties.
+For example, [Sphere](sphere.md) defines `radius` and `material` and inherits
+`position_x` from [Spatial](spatial.md). Write all three on the sphere.
 
-For example, [`Sphere`](sphere.md) defines `radius` and inherits `material`
-from [`Primitive`](primitive.md) and `position_x` from [`Spatial`](spatial.md).
-Write all three properties in the same block.
-The [class tree](object.md#reading-the-class-tree) describes inheritance.
-Every object in the file stands on its own, with no parent or child blocks.
+[Nesting blocks](syntax.md#nesting) groups individual objects. It never
+fills a property or makes one object inherit another object's property
+values. A spatial parent sets the [coordinate system](transforms.md#local-and-world-axes)
+for its descendants.
 
 ## Scope
 
 An object name is optional. All named objects share one namespace for the
-entire file. A shape and a material cannot both be called `jade`.
+entire file, including objects in separate branches. A shape and a material
+cannot both be called `jade`.
 Names are [case-sensitive](syntax.md#names), so `Jade` and `jade` are distinct.
 
-A shape's name becomes its node name in the GLB. You can omit it and still
-export the shape. An unnamed material can never be referenced, so it
+Shapes and `Spatial` groups keep their names in the GLB. Unnamed shapes
+and groups also export. An unnamed material can never be referenced, so it
 triggers [W001](errors.md#w001) in an otherwise valid model.
 
 ## References
 
 The [`material`](properties.md#material) property takes the name of a
 [`Material`](material.md) in the same file. Write the name without quotes.
-The declaration can come before or after any of its uses.
+The declaration can come before or after any of its uses, at any depth.
 
 ```puppet
 Sphere left  { radius: 0.5 position_x: -1 material: jade }
 Sphere right { radius: 0.5 position_x:  1 material: jade }
 
-Material jade { albedo_color: #16876D }
+Object palette { Material jade { albedo_color: #16876D } }
 ```
 
 The GLB contains two shape nodes and one shared material. Changing

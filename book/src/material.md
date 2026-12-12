@@ -1,9 +1,9 @@
 # Material
 
-**Concrete class** · [Object](object.md) → **Material**
+[Object](object.md) → **Material**
 
 A material controls surface color and reflections. Use the material's
-[name](names.md#references) in the shape's [`material` property](primitive.md#material).
+[name](names.md#references) in the shape's [`material` property](properties.md#material).
 
 ```puppet
 {{#include ../../examples/red_cube.puppet}}
@@ -13,7 +13,7 @@ A material controls surface color and reflections. Use the material's
 cargo run -- bake examples/red_cube.puppet -o output/red_cube.glb
 ```
 
-Top level · Optional [name](names.md) · No child blocks
+Optional [name](names.md) · Any [child blocks](syntax.md#nesting)
 
 ## Properties
 
@@ -23,12 +23,14 @@ Top level · Optional [name](names.md) · No child blocks
 | [`metallic`](#metallic) | [Float](types.md#numeric-types) | Nonmetal (`0`) to metal (`1`) | `0` | `Material` |
 | [`roughness`](#roughness) | [Float](types.md#numeric-types) | Smooth (`0`) to rough (`1`) | `1` | `Material` |
 
-A material has no dimensions or transforms. A model containing only
+A material has no dimensions or transforms. Nesting a material inside a
+shape never assigns it to the shape. Set `material` on each shape that
+uses it. A shape inside a material also needs an explicit reference. A model containing only
 materials fails with [P004](errors.md#p004).
 
 ## Default material
 
-All shapes that omit [`material`](primitive.md#material) share one unnamed
+All shapes that omit [`material`](properties.md#material) share one unnamed
 material in the GLB. Its properties match `Material plain {}` — white,
 nonmetallic and fully rough. A named material uses the same defaults
 for any properties you omit.

@@ -23,6 +23,8 @@ A model needs at least one shape. Materials are optional.
 
 | Class | Use for | Required properties |
 | --- | --- | --- |
+| [Object](object.md) | Group declarations in the source | None |
+| [Spatial](spatial.md) | Move, rotate or scale parts together | None |
 | [Box](box.md) | A solid block or cube | [`width`](box.md#width), [`height`](box.md#height), [`depth`](box.md#depth) |
 | [Prism](prism.md) | A roof or wedge | [`width`](prism.md#width), [`height`](prism.md#height), [`depth`](prism.md#depth) |
 | [Plane](plane.md) | A one-sided surface without thickness | [`width`](plane.md#width), [`depth`](plane.md#depth) |
@@ -49,7 +51,7 @@ A model needs at least one shape. Materials are optional.
 
 ## Working with a model
 
-- [Bake your first model](first-model.md) or [stack boxes into a tower](tower.md).
+- [Bake your first model](first-model.md), [stack boxes into a tower](tower.md) or [turn a character’s head](hierarchy.md).
 - Run [`check`](check.md) to validate a file or [`bake`](bake.md) to write a binary glTF file (`.glb`).
 - [Look up an error or warning](errors.md#look-up-a-code) by its code.
 

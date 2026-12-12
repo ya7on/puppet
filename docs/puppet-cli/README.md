@@ -74,7 +74,8 @@ help link to the catalog index.
 
 Source errors retain their Ariadne reports. For a mistyped reference the
 header points to the use, and the excerpt also marks the target declaration.
-A file containing only materials points to the first `Material` keyword.
+A nonempty model with no shape at any depth points to the first class keyword.
+The output preserves the hierarchy of spatial groups and shapes.
 Argument errors use clap's
 usage messages. Viewer launch warnings have no diagnostic code. A failure
 to write a diagnostic or warning to stderr leaves the command status unchanged.

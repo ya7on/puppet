@@ -47,17 +47,12 @@ pub(crate) struct ObjectTree<'doc> {
 
 impl<'doc> ObjectTree<'doc> {
     pub fn new(registry: &'doc ClassRegistry, roots: usize) -> Self {
-        let min_slots = registry
-            .concrete_classes()
-            .map(|class| class.parameters.len())
-            .min()
-            .unwrap_or(0);
         Self {
             registry,
             roots: Vec::with_capacity(roots),
             instances: Vec::with_capacity(roots),
             arrays: Vec::new(),
-            properties: Vec::with_capacity(roots * min_slots),
+            properties: Vec::new(),
         }
     }
 
@@ -105,6 +100,10 @@ impl<'doc> ObjectTree<'doc> {
             unreachable!("bound array")
         };
         &self.arrays[index]
+    }
+
+    pub fn ids(&self) -> impl ExactSizeIterator<Item = InstanceId> {
+        (0..self.instances.len()).map(InstanceId)
     }
 
     pub fn values(&self) -> impl Iterator<Item = Value> + '_ {

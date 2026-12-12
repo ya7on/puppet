@@ -1,5 +1,5 @@
 //! Resolve syntax into an object tree without interpreting geometry.
-use std::collections::{HashMap, hash_map::Entry};
+use std::collections::{HashMap, VecDeque, hash_map::Entry};
 
 use puppet_parser::{
     Diagnostic, DiagnosticCode,
@@ -23,39 +23,21 @@ pub(crate) fn validate<'doc>(
     check_argument: impl Fn(&ResolvedClass, usize, Spanned<Value>, &ObjectTree) -> Option<Diagnostic>,
     check_instance: impl Fn(&ResolvedClass, &[Slot], &mut Vec<Diagnostic>),
 ) -> Result<ObjectTree<'doc>, Vec<Diagnostic>> {
-    if document.blocks.is_empty() {
-        return Err(vec![diagnostics::missing_geometry(document, registry)]);
-    }
     let mut validator = Validator {
         check_argument,
         check_instance,
         tree: ObjectTree::new(registry, document.blocks.len()),
         symbols: Symbols::default(),
+        declarations: VecDeque::new(),
         slots: Vec::new(),
         errors: Vec::new(),
     };
-    // Declare all roots first. Preserve source order for body and class diagnostics.
-    let mut roots = Vec::with_capacity(document.blocks.len());
     for block in &document.blocks {
-        let target = registry.concrete(&block.kind.inner).map(|class| {
-            let id = validator.tree.declare(class.id, block);
-            validator.tree.roots.push(id);
-            (id, class)
-        });
-        if let Some(name) = &block.name {
-            validator
-                .symbols
-                .declare(name, target, &mut validator.errors);
-        }
-        roots.push((block, target));
+        validator.declare(block);
     }
-    for (block, target) in roots {
-        if let Some((id, class)) = target {
-            validator.block(block, id, class);
-        } else {
-            validator
-                .errors
-                .push(diagnostics::unknown_block(&block.kind, registry));
+    for block in &document.blocks {
+        if let Some(id) = validator.block(block) {
+            validator.tree.roots.push(id);
         }
     }
     if validator.errors.is_empty() {
@@ -94,6 +76,8 @@ struct Validator<'doc, F, G> {
     check_instance: G,
     tree: ObjectTree<'doc>,
     symbols: Symbols<'doc>,
+    // Both passes visit blocks in source order, including anonymous and unknown blocks.
+    declarations: VecDeque<Option<(InstanceId, &'doc ResolvedClass)>>,
     // Reuse storage across siblings. Each active block has its own range.
     slots: Vec<Slot<'doc>>,
     errors: Vec<Diagnostic>,
@@ -104,7 +88,40 @@ where
     F: Fn(&ResolvedClass, usize, Spanned<Value>, &ObjectTree) -> Option<Diagnostic>,
     G: Fn(&ResolvedClass, &[Slot], &mut Vec<Diagnostic>),
 {
-    fn block(&mut self, block: &'doc Block, id: InstanceId, class: &'doc ResolvedClass) {
+    fn declare(&mut self, block: &'doc Block) {
+        let target = self
+            .tree
+            .registry()
+            .get(&block.kind.inner)
+            .map(|class| (self.tree.declare(class.id, block), class));
+        if let Some(name) = &block.name {
+            self.symbols.declare(name, target, &mut self.errors);
+        }
+        self.declarations.push_back(target);
+        for item in &block.body {
+            if let Item::Block(child) = &item.inner {
+                self.declare(child);
+            }
+        }
+    }
+
+    fn block(&mut self, block: &'doc Block) -> Option<InstanceId> {
+        let Some((id, class)) = self
+            .declarations
+            .pop_front()
+            .expect("one declaration per block")
+        else {
+            self.errors.push(diagnostics::unknown_block(
+                &block.kind,
+                self.tree.registry(),
+            ));
+            for item in &block.body {
+                if let Item::Block(child) = &item.inner {
+                    self.block(child);
+                }
+            }
+            return None;
+        };
         let before = self.errors.len();
         let start = self.slots.len();
         self.slots
@@ -113,21 +130,7 @@ where
         let mut children = Vec::new();
         for item in &block.body {
             match &item.inner {
-                Item::Block(child) => {
-                    let Some(kind) = self
-                        .tree
-                        .registry()
-                        .concrete(&child.kind.inner)
-                        .filter(|kind| class.allows_child(kind))
-                    else {
-                        self.errors
-                            .push(diagnostics::forbidden_child(class.name, &child.kind));
-                        continue;
-                    };
-                    let child_id = self.tree.declare(kind.id, child);
-                    self.block(child, child_id, kind);
-                    children.push(child_id);
-                }
+                Item::Block(child) => children.extend(self.block(child)),
                 Item::Property(prop) => self.property(class, start, prop, &mut unknown),
             }
         }
@@ -137,6 +140,7 @@ where
         if self.errors.len() == before {
             self.tree.define(id, children, slots.map(|slot| slot.value));
         }
+        Some(id)
     }
 
     fn property(

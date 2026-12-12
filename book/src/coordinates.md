@@ -12,7 +12,7 @@ coordinate system with distances in meters.
 Each shape starts at its own local origin. A [box](box.md) has its front
 face on +Z. A [plane](plane.md) lies flat with its visible side facing +Y.
 Set `rotation_x: 90` to turn it into a wall facing +Z. The local axes turn
-with the shape. [Position](spatial.md#position) always uses the world axes. See
+with the shape. [Position](spatial.md#position) uses the parent axes, or world axes at the root. See
 [transform order](transforms.md#transform-order) for how the two systems interact.
 
 ## Round shapes

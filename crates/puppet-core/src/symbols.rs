@@ -1,4 +1,4 @@
-//! File-wide names for typed references between top-level objects.
+//! File-wide names for typed references at any nesting depth.
 use std::collections::{HashMap, hash_map::Entry};
 
 use puppet_parser::{
@@ -54,7 +54,7 @@ impl<'a> Symbols<'a> {
         let Literal::Identifier(name) = &input.inner else {
             errors.push(
                 invalid(format!("'{property}' requires a {expected} name"))
-                    .with_help("Use the name of a top-level block."),
+                    .with_help("Use the name of a block in this file."),
             );
             return None;
         };

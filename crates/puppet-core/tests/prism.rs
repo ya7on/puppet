@@ -17,14 +17,18 @@ fn omitting_the_ridge_offset_centers_it_like_the_roof_example() {
     };
     assert_eq!(roof.name.as_deref(), Some("roof"), "example name");
     assert_eq!(
-        default.geometry,
+        *default.geometry().unwrap(),
         Primitive::Prism {
             size: [2., 1., 3.],
             left_to_right: 0.5
         },
         "default ridge"
     );
-    assert_eq!(roof.geometry, default.geometry, "explicit midpoint");
+    assert_eq!(
+        *roof.geometry().unwrap(),
+        *default.geometry().unwrap(),
+        "explicit midpoint"
+    );
 }
 
 #[test]
@@ -71,7 +75,7 @@ fn ridge_moves_along_x_without_opening_or_inverting_any_face() {
         let source = format!("Prism {{ width:4 height:2 depth:6 left_to_right:{fraction} }}");
         let doc = parse(&source).unwrap();
         let scene = analyze(&doc).unwrap().into_scene().into_meshes();
-        let mesh = &scene.nodes()[0].geometry;
+        let mesh = scene.nodes()[0].geometry().unwrap();
         assert_eq!(mesh.indices.len(), 24, "eight triangles for {source}");
         for z in [-3., 3.] {
             for corner in [[-2., -1., z], [2., -1., z], [ridge, 1., z]] {
@@ -131,7 +135,7 @@ fn normals_stay_finite_for_extreme_aspect_ratios() {
     );
     let doc = parse(&source).unwrap();
     let scene = analyze(&doc).unwrap().into_scene().into_meshes();
-    let mesh = &scene.nodes()[0].geometry;
+    let mesh = scene.nodes()[0].geometry().unwrap();
     assert!(
         mesh.positions.iter().flatten().all(|v| v.is_finite()),
         "finite positions"

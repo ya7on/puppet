@@ -10,7 +10,7 @@ a class of problems. Read the message and the help line for the specific fix.
 | --- | --- | --- |
 | [`P001`](#p001) | Invalid syntax | Malformed number or color, unexpected character, missing delimiter, excessive nesting |
 | [`P002`](#p002) | Duplicate declaration | Repeated name or property |
-| [`P003`](#p003) | Invalid structure | Unknown or abstract class, nested block, unknown property |
+| [`P003`](#p003) | Invalid structure | Unknown class or property |
 | [`P004`](#p004) | Missing declaration | Empty model or missing dimension |
 | [`P005`](#p005) | Invalid value | Invalid number, contour, color value or material reference |
 | [`P006`](#p006) | File error | Input, output or path conflict |
@@ -94,40 +94,28 @@ can each declare their own dimensions and coordinates.
 
 **Invalid structure**
 
-Puppet found an unknown or abstract class, a nested block or an unknown property.
+Puppet found an unknown class or property.
 
 **Example**
 
 ```text
-Box base {
-    width: 4
-    height: 1
-    depth: 4
-    position_y: 0.5
-    Box tower { width: 1 height: 2 depth: 1 position_y: 1.5 }
-}
+Spatial stand { box base { width: 4 height: 1 depth: 4 } }
 ```
 
 **How to fix**
 
-Move the inner box outside the closing brace. Each primitive belongs
-at the top level.
+Write `Box` with a capital B. The block can stay inside `stand`.
 
 ```puppet
-Box base { width: 4 height: 1 depth: 4 position_y: 0.5 }
-Box tower { width: 1 height: 2 depth: 1 position_y: 1.5 }
+Spatial stand { Box base { width: 4 height: 1 depth: 4 } }
 ```
 
 For an unknown property, check the help line for the full list of [properties](properties.md)
-the class accepts, including inherited ones such as `material` on a box.
+the class accepts, including inherited ones such as `position_x` on a box.
 Class and property names are case-sensitive. Capitalize the class name
 and use lowercase property names. For a cylinder, specify `radius_top` and
 `radius_bottom` separately. Spheres and capsules use a single `radius`.
 Use `albedo_color`, `metallic` and `roughness` inside `Material` and `material` inside a shape.
-
-Puppet reports [abstract classes](object.md#reading-the-class-tree) as
-unknown block types. To raise a box by one meter from the origin,
-write `position_y: 1` inside `Box`. A separate `Spatial` block is invalid.
 
 <a id="P004"></a>
 
@@ -155,7 +143,7 @@ Box shelf { width: 3 height: 0.1 depth: 1 position_y: 1 }
 For an empty model, start with `Box { width: 1 height: 1 depth: 1 }`. You can omit
 `position_x`, `position_y` and `position_z` to center the box at the origin.
 
-If the file contains only materials, Puppet marks the first `Material`.
+For groups or materials without a shape anywhere inside, Puppet marks the first block.
 Keep your materials and add a [shape](reference.md#built-in-classes) to give the model geometry.
 
 ```puppet

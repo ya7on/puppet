@@ -18,7 +18,10 @@ fn builds_named_and_anonymous_boxes_in_order() {
     assert_eq!(nodes.len(), 3);
     assert_eq!(nodes[0].name.as_deref(), Some("base"));
     assert_eq!(nodes[0].transform.position, [-1., 2.5, 0.]);
-    assert_eq!(nodes[0].geometry, Primitive::Box { size: [2., 3., 4.] });
+    assert_eq!(
+        *nodes[0].geometry().unwrap(),
+        Primitive::Box { size: [2., 3., 4.] }
+    );
     assert_eq!(nodes[1].name, None);
     assert_eq!(nodes[1].transform.position, [0.; 3]);
 }
@@ -62,9 +65,9 @@ fn schema_errors_point_to_the_offending_syntax() {
         ("// empty", MissingDeclaration, ""),
         ("sphere {}", InvalidStructure, "sphere"),
         (
-            "Box {width:1 height:1 depth:1 Box child {width:1 height:1 depth:1}}",
+            "Box {width:1 height:1 depth:1 Unknown child {width:1 height:1 depth:1}}",
             InvalidStructure,
-            "Box",
+            "Unknown",
         ),
         (
             "Box {width:1 height:1 depth:1 colour: green}",
@@ -225,8 +228,20 @@ fn class_names_are_case_sensitive_and_instance_names_keep_their_spelling() {
 }
 
 #[test]
-fn abstract_classes_keep_unknown_block_diagnostics() {
-    for name in ["Object", "Spatial", "Primitive", "object3d"] {
+fn grouping_classes_accept_only_their_own_properties() {
+    let doc = parse("Object parts {} Spatial pivot { position_x:1 } Sphere { radius:1 }").unwrap();
+    analyze(&doc).unwrap();
+    for source in ["Object { position_x:1 }", "Spatial { material:m }"] {
+        assert!(
+            errors(source)[0].message.contains("Unknown property"),
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn unregistered_names_report_unknown_blocks() {
+    for name in ["Primitive", "object3d"] {
         let source = format!("{name} {{ width: 0 }}");
         let diagnostics = errors(&source);
         assert_eq!(diagnostics.len(), 1);
@@ -240,8 +255,8 @@ fn abstract_classes_keep_unknown_block_diagnostics() {
 }
 
 #[test]
-fn reports_names_before_body_errors_and_skips_forbidden_children() {
-    let source = "Box a { width:1 depth:1 bad:0 unknown {height:1} bad:1 Box {} position_z:no }
+fn reports_names_before_body_errors_and_checks_nested_blocks() {
+    let source = "Box a { width:1 depth:1 bad:0 unknown {height:1} bad:1 Box {width:1 depth:1} position_z:no }
                   Box a {width:1 height:1 depth:1}";
     let diagnostics = errors(source);
     let codes: Vec<_> = diagnostics.iter().map(|e| e.code).collect();
@@ -252,15 +267,12 @@ fn reports_names_before_body_errors_and_skips_forbidden_children() {
             InvalidStructure,
             InvalidStructure,
             DuplicateDeclaration,
-            InvalidStructure,
+            MissingDeclaration,
             InvalidValue,
             MissingDeclaration
         ]
     );
-    assert_eq!(
-        diagnostics[2].message,
-        "'Box' cannot contain a 'unknown' block"
-    );
+    assert_eq!(diagnostics[2].message, "Unknown block type 'unknown'");
     assert_eq!(diagnostics[3].previous, Some(diagnostics[1].span));
     assert_eq!(diagnostics[3].span.start, source.rfind("bad").unwrap());
 }
@@ -288,7 +300,7 @@ fn lowers_example_models_with_explicit_and_inherited_positions() {
         .iter()
         .chain(cube.nodes())
         .map(|node| {
-            let Primitive::Box { size } = node.geometry else {
+            let Primitive::Box { size } = *node.geometry().unwrap() else {
                 panic!("expected a box")
             };
             (node.name.as_deref(), node.transform.position, size)
@@ -316,7 +328,7 @@ fn rounds_decimal_literals_once_to_the_nearest_float() {
     let node = &scene.nodes()[0];
     let next = 1.0_f32.next_up();
     assert_eq!(
-        node.geometry,
+        *node.geometry().unwrap(),
         Primitive::Box {
             size: [next, 1., 16777216.]
         }
@@ -338,7 +350,7 @@ fn accepts_extreme_finite_floats_when_box_half_extents_survive() {
         .into_meshes();
     let node = &meshes.nodes()[0];
     assert_eq!(node.transform.position, [f32::MIN, 0., f32::MAX]);
-    for [x, y, z] in &node.geometry.positions {
+    for [x, y, z] in &node.geometry().unwrap().positions {
         assert_eq!(x.abs(), f32::MAX * 0.5);
         assert_eq!(y.abs(), 0.5);
         assert_eq!(z.abs(), f32::from_bits(1));
@@ -402,7 +414,7 @@ fn box_width_must_survive_halving_after_a_single_rounding() {
         let source = format!("Box {{width:{width} height:1 depth:1}}");
         let scene = analyze(&parse(&source).unwrap()).unwrap().into_scene();
         assert_eq!(
-            scene.nodes()[0].geometry,
+            *scene.nodes()[0].geometry().unwrap(),
             Primitive::Box {
                 size: [f32::from_bits(2), 1., 1.]
             },
@@ -467,4 +479,86 @@ fn scale_must_be_positive_and_rotation_must_be_numeric() {
         assert!(error.message.contains(property), "{error:?}");
         assert_eq!(&source[error.span.into_range()], literal, "{source}");
     }
+}
+
+#[test]
+fn a_shape_keeps_its_geometry_when_it_contains_another_shape() {
+    let doc = parse("Box body { width:1 height:2 depth:3 Sphere head { radius:0.5 } }").unwrap();
+    let scene = analyze(&doc).unwrap().into_scene();
+    let [body, head] = scene.nodes() else {
+        panic!("expected the box and its nested sphere")
+    };
+    assert_eq!(
+        *body.geometry().unwrap(),
+        Primitive::Box { size: [1., 2., 3.] },
+        "outer box"
+    );
+    assert!(
+        matches!(
+            *head.geometry().unwrap(),
+            Primitive::Sphere { radius: 0.5, .. }
+        ),
+        "inner sphere"
+    );
+}
+
+#[test]
+fn groups_require_geometry_somewhere_in_the_document() {
+    for source in ["Object {}", "Spatial { Object { Material paint {} } }"] {
+        let diagnostics = errors(source);
+        assert_eq!(diagnostics.len(), 1, "{source}");
+        assert_eq!(diagnostics[0].code, MissingDeclaration, "{source}");
+        assert_eq!(diagnostics[0].span.start, 0, "first block in {source}");
+    }
+}
+
+#[test]
+fn deepest_allowed_shape_counts_as_geometry() {
+    let nested = |groups| {
+        format!(
+            "{}Sphere {{radius:1}}{}",
+            "Spatial {".repeat(groups),
+            "}".repeat(groups)
+        )
+    };
+    let doc = parse(&nested(31)).unwrap();
+    analyze(&doc).unwrap();
+    let errors = parse(&nested(32)).unwrap_err();
+    assert_eq!(errors[0].code, puppet_parser::DiagnosticCode::InvalidSyntax);
+}
+
+#[test]
+fn meshing_keeps_transform_only_roots_without_allocating_materials_for_them() {
+    let doc = parse(
+        "Object {} Spatial pivot { position_z:2 rotation_x:30 scale_y:4 }
+                     Sphere { radius:1 material:paint } Material paint {}",
+    )
+    .unwrap();
+    let scene = analyze(&doc).unwrap().into_scene();
+    let roots = scene.roots().to_vec();
+    let meshes = scene.into_meshes();
+    assert_eq!(meshes.roots(), roots, "stable root IDs");
+    let [pivot, sphere] = meshes.roots() else {
+        panic!("expected two spatial roots")
+    };
+    let group = &meshes.nodes()[pivot.index()];
+    assert_eq!(group.name.as_deref(), Some("pivot"), "group name");
+    assert_eq!(
+        group.transform,
+        puppet_core::Transform {
+            position: [0., 0., 2.],
+            rotation: [30., 0., 0.],
+            scale: [1., 4., 1.]
+        },
+        "group transform"
+    );
+    assert!(
+        group.geometry().is_none() && group.material().is_none(),
+        "empty group"
+    );
+    assert_eq!(meshes.materials().len(), 1, "only paint");
+    assert!(
+        meshes.nodes()[sphere.index()].geometry().is_some(),
+        "sphere mesh"
+    );
 }

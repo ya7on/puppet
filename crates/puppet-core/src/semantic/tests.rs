@@ -4,7 +4,7 @@ use super::*;
 use crate::{
     constraints::Constraint,
     parameter::Parameter,
-    registry::{Class, ClassKind},
+    registry::Class,
     types::{Type, Value},
 };
 use puppet_parser::{
@@ -24,49 +24,40 @@ fn validate<'doc>(
 const BASE: Class = Class {
     name: "Base",
     parent: None,
-    kind: ClassKind::Abstract,
     parameters: &[Parameter {
         name: "extent",
         kind: Type::Float,
         constraints: &[Constraint::Gt(Value::Float(0.))],
         requirement: Requirement::Required,
     }],
-    children: &["Item"],
 };
 
 const MIDDLE: Class = Class {
     name: "Middle",
     parent: Some("Base"),
-    kind: ClassKind::Abstract,
     parameters: &[Parameter {
         name: "offset",
         kind: Type::Float,
         constraints: &[],
         requirement: Requirement::Default(Value::Float(1.)),
     }],
-    children: &[],
 };
 
 const CONTAINER: Class = Class {
     name: "Container",
     parent: Some("Middle"),
-    kind: ClassKind::Concrete,
     parameters: &[],
-    children: &[],
 };
 
 const ITEM: Class = Class {
     name: "Item",
     parent: None,
-    kind: ClassKind::Abstract,
     parameters: &[],
-    children: &[],
 };
 
 const LEAF: Class = Class {
     name: "Leaf",
     parent: Some("Item"),
-    kind: ClassKind::Concrete,
     ..ITEM
 };
 
@@ -123,7 +114,7 @@ fn inherited_defaults_yield_to_explicit_values_with_source_spans() {
 }
 
 #[test]
-fn inherited_child_permissions_keep_identity_order_and_parent_properties() {
+fn children_keep_identity_order_and_parent_properties() {
     let registry = registry();
     let doc = parse("Container { extent: 2 Leaf first {} Leaf second {} offset:1 } Leaf third {}")
         .unwrap();
@@ -162,39 +153,19 @@ fn inherited_child_permissions_keep_identity_order_and_parent_properties() {
 }
 
 #[test]
-fn validates_permitted_children_and_skips_forbidden_bodies() {
-    let source =
-        "Container { extent: 2 Leaf { bad: 1 } Item { ignored:0 } Container { ignored:0 } }";
-    let diagnostics = errors(source);
-    let expected = [
-        (
-            "bad",
-            "unknown property",
+fn validates_children_independently_of_parent_class() {
+    let diagnostics = errors("Container { extent:2 Leaf { bad:1 } Item { other:0 } Container {} }");
+    assert_eq!(
+        diagnostics
+            .iter()
+            .map(|e| e.message.as_str())
+            .collect::<Vec<_>>(),
+        [
             "Unknown property 'bad' for 'Leaf'",
-        ),
-        (
-            "Item",
-            "nested block",
-            "'Container' cannot contain a 'Item' block",
-        ),
-        (
-            "Container",
-            "nested block",
-            "'Container' cannot contain a 'Container' block",
-        ),
-    ];
-    assert_eq!(diagnostics.len(), expected.len());
-    for (error, (token, label, message)) in diagnostics.iter().zip(expected) {
-        assert_eq!(error.code, InvalidStructure, "{token}");
-        assert_eq!(error.label, label, "{token}");
-        assert_eq!(error.message, message, "{token}");
-        let start = source.rfind(token).unwrap();
-        assert_eq!(
-            error.span.into_range(),
-            start..start + token.len(),
-            "{token}"
-        );
-    }
+            "Unknown property 'other' for 'Item'",
+            "Missing required property 'extent' for 'Container'",
+        ]
+    );
 }
 
 #[test]
@@ -203,7 +174,6 @@ fn nested_property_slots_are_isolated_from_parents_and_siblings() {
         name: "Branch",
         parent: Some(ITEM.name),
         parameters: MIDDLE.parameters,
-        ..LEAF
     };
     let registry = ClassRegistry::new(&[CONTAINER, MIDDLE, BASE, ITEM, branch]).unwrap();
     let doc = parse(
@@ -264,7 +234,7 @@ fn structural_help_for_other_classes_does_not_suggest_box_properties() {
             "declared again here",
             "expected a number (Float)",
             "declared again here",
-            "nested block",
+            "missing extent",
             "missing extent"
         ]
     );
@@ -278,13 +248,7 @@ fn structural_help_for_other_classes_does_not_suggest_box_properties() {
 }
 
 #[test]
-fn document_and_name_help_use_the_registered_concrete_classes() {
-    let empty = errors("");
-    assert_eq!(empty[0].message, "Expected at least one block");
-    assert_eq!(
-        empty[0].help.as_deref(),
-        Some("Add a top-level block of a supported type.")
-    );
+fn name_help_uses_the_registered_classes() {
     let diagnostics = errors("Leaf a {} Leaf a {} typo {}");
     assert_eq!(diagnostics.len(), 2);
     assert_eq!(
@@ -293,7 +257,7 @@ fn document_and_name_help_use_the_registered_concrete_classes() {
     );
     assert_eq!(
         diagnostics[1].label,
-        "unknown block, expected one of: Container, Leaf"
+        "unknown block, expected one of: Base, Middle, Container, Item, Leaf"
     );
     assert_eq!(
         diagnostics[1].help.as_deref(),
@@ -302,11 +266,15 @@ fn document_and_name_help_use_the_registered_concrete_classes() {
 }
 
 #[test]
-fn help_includes_other_concrete_classes_when_box_is_registered() {
+fn help_includes_other_classes_when_box_is_registered() {
     let registry = ClassRegistry::new(&[
         Class {
             parent: None,
             ..crate::classes::BOX
+        },
+        Class {
+            parent: None,
+            ..crate::classes::MATERIAL
         },
         ITEM,
         LEAF,
@@ -323,23 +291,18 @@ fn help_includes_other_concrete_classes_when_box_is_registered() {
         Some("Rename this block or omit its name.")
     );
     assert_eq!(unknown.code, InvalidStructure);
-    assert_eq!(unknown.label, "unknown block, expected one of: Box, Leaf");
-    assert_eq!(unknown.help.as_deref(), Some("Use a supported block type."));
-
-    let empty = parse("").unwrap();
-    let errors = validate(&empty, &registry).err().expect("empty document");
-    assert_eq!(errors[0].message, "Expected at least one block");
     assert_eq!(
-        errors[0].help.as_deref(),
-        Some("Add a top-level block of a supported type.")
+        unknown.label,
+        "unknown block, expected one of: Box, Material, Item, Leaf"
     );
+    assert_eq!(unknown.help.as_deref(), Some("Use a supported block type."));
 }
 
 #[test]
-fn abstract_only_registry_offers_no_block_suggestions() {
-    let registry = ClassRegistry::new(&[ITEM]).unwrap();
+fn empty_registry_offers_no_block_suggestions() {
+    let registry = ClassRegistry::new(&[]).unwrap();
     let doc = parse("Item {}").unwrap();
-    let diagnostics = validate(&doc, &registry).err().expect("abstract block");
+    let diagnostics = validate(&doc, &registry).err().expect("unknown block");
     assert_eq!(diagnostics.len(), 1);
     assert_eq!(diagnostics[0].label, "unknown block");
     assert_eq!(diagnostics[0].help.as_deref(), None);
@@ -356,7 +319,6 @@ fn typed_references_accept_descendants_and_keep_their_instance_ids() {
             constraints: &[],
             requirement: Requirement::Required,
         }],
-        ..LEAF
     };
     let registry = ClassRegistry::new(&[owner, ITEM, LEAF]).unwrap();
     let doc = parse("Owner {target:later} Leaf later {}").unwrap();
@@ -378,7 +340,6 @@ fn arrays_resolve_forward_references_and_keep_element_order() {
             constraints: &[],
             requirement: Requirement::Required,
         }],
-        ..LEAF
     };
     let registry = ClassRegistry::new(&[owner, ITEM, LEAF]).unwrap();
     let doc = parse("Owner {targets:[b a]} Leaf a {} Leaf b {}").unwrap();
