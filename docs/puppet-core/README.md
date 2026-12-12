@@ -6,18 +6,20 @@
 ## Built-in classes
 
 The [class declarations](../../crates/puppet-core/src/classes.rs) define a
-single inheritance chain. The abstract root `Object` has no properties.
+single-inheritance hierarchy. The abstract root `Object` has no properties.
 `Spatial` introduces `x`, `y` and `z`. `Primitive` inherits all three. Both
-are abstract. The concrete class `Box` adds `width`, `height` and `depth`.
-Built-in class names use PascalCase and lookup is case-sensitive. Only `Box`
-can appear in source. A document requires at least one root box. Instance
-names are optional and must be unique. All built-in child lists are empty.
+are abstract. The concrete classes `Box` and `Cylinder` extend `Primitive`.
+Built-in class names use PascalCase and lookup is case-sensitive. A document
+requires at least one top-level `Box` or `Cylinder`. Instance names are
+optional and must be unique across classes. All built-in child lists are empty.
 
 | Parameter | Type | Omission | Meaning |
 | --- | --- | --- | --- |
-| `width` | Float | Required | Positive length along X in meters |
+| `width` | Float | Required | Positive box length along X in meters |
 | `height` | Float | Required | Positive length along Y in meters |
-| `depth` | Float | Required | Positive length along Z in meters |
+| `depth` | Float | Required | Positive box length along Z in meters |
+| `radius_top`, `radius_bottom` | Float | Required | Nonnegative cylinder radii in meters, at least one positive |
+| `segments` | Int | Default `32` | Cylinder side count from 3 through 256 |
 | `x`, `y`, `z` | Float | Default `0` per axis | Center in meters |
 
 ## Parameter types and constraints
@@ -50,10 +52,8 @@ or the next lower Float. For example, no Int satisfies both `Gt(3)` and `Lt(4)`.
 A required parameter must be supplied. An omitted optional parameter has no
 value. A defaulted parameter uses its declared value on omission. Defaults
 already have a runtime type and must match it exactly, contain only finite
-numbers and pass every constraint. For example, the synthetic classes in
-[the numeric tests](../../crates/puppet-core/src/semantic/tests/numeric.rs)
-exercise an Int with a default of 32 and inclusive bounds of 3 and 64.
-All built-in properties use Float.
+numbers and pass every constraint. For example, `Cylinder.segments` takes an Int with a
+default of 32. Writing `32.0` produces `P005`.
 
 ## Diagnostics
 
@@ -84,23 +84,30 @@ defaults produce a `RegistryError`. These are programming
 errors in the built-ins and fail registry initialization independently of
 source diagnostics. During the same initialization, [lowering](../../crates/puppet-core/src/lowering.rs)
 binds each concrete class explicitly to a conversion plan. A subclass must
-select a conversion even if its parent already has one. The box plan requires
-three guaranteed Float coordinates, three required Float dimensions whose
-bounds imply positive values, and no permitted children. Binding rejects
-any dimension whose maximum leaves no representable positive half-extent.
-It records all six property slots and rejects additional properties, including
-inherited and optional ones. An unsupported class or an incompatible layout
+select a conversion even if its parent already has one. Both plans require
+three guaranteed Float coordinates and no permitted children. Box dimensions
+and cylinder height must be required positive Floats whose bounds allow a
+representable positive half-extent. The cylinder plan also checks the radius
+and segment declarations against their definitions. Binding records the
+property slots and rejects additional properties, including inherited and
+optional ones. An unsupported class or an incompatible layout
 produces a `BindingError` during initialization.
 
 ## Class-specific validation
 
 After conversion and general constraints succeed, the validator passes the
-argument and its source span to the bound class plan. The Box plan selects
-the three dimension slots, including inherited slots, and invokes
+argument and its source span to the bound class plan. The plan selects
+box dimensions or cylinder height by slot, including inherited slots, and invokes
 [geometry validation](../../crates/puppet-core/src/geometry.rs). It shares
 the half-extent calculation with mesh generation. Zero and negative lengths
 fail `Gt(Float(0))` first. A positive length whose half rounds to zero produces
-one `P005` on the literal. Coordinates skip this check.
+one `P005` on the literal. Coordinates and radii skip this check.
+
+After defaults are applied, the cylinder plan checks both radii together.
+Two zero radii produce one `P005` on the later literal. For subnormal
+positive radii the plan also checks whether rounding ring positions to
+`f32` collapses any sector at the given segment count. These checks skip
+missing or invalid inputs to avoid cascading diagnostics.
 
 **Compatibility at the Box size limit.** The smallest usable stored dimension
 is 2 × 2⁻¹⁴⁹. An input exactly at the midpoint 3 × 2⁻¹⁵⁰ rounds up to that
@@ -133,9 +140,11 @@ The tree borrows the registry used for validation. Lowering returns
 `RegistryMismatch` if the tree came from another registry, before reading any
 class ID or property slot. This is an internal error independent of source diagnostics.
 
-Lowering reads the plan for each root's class. The box plan assembles
-`Node::position` from `[x, y, z]` and `Primitive::Box::size` from
-`[width, height, depth]` regardless of source or registry order. Classes can share a
+Lowering reads the plan for each root's class. Both plans assemble
+`Node::position` from `[x, y, z]` regardless of source or registry order.
+`Primitive::Box` stores `size` in width, height, depth order.
+`Primitive::Cylinder` stores both radii and height as `f32` and the bounded
+segment count as `u32`. Classes can share a
 conversion plan while retaining distinct identities in the HIR.
 To add a primitive using existing parameter types, declare and register its
 class, implement lowering and mesh generation for its geometry, and test it.
@@ -148,8 +157,17 @@ Each box is centered on its local origin. Its six faces have four independent
 vertices each, flat outward normals, and two counterclockwise triangles as
 viewed from outside. Translation stays on the node.
 
-The primitive retains the converted length. The mesh stores signed half-lengths
+The box retains the converted length. The mesh stores signed half-lengths
 as `f32`. Near zero, rounding can move both faces. For example, stored lengths
 of 3, 4 and 5 multiples of 2⁻¹⁴⁹ all produce a mesh spanning 4 such units.
+
+[Cylinder meshes](../../crates/puppet-core/src/mesh/cylinder.rs) have a
+vertical Y axis and ends at ±half the height. Each nonzero end has a closed
+triangle fan with its first rim vertex on +X. Separate side vertices carry
+flat outward normals computed from the slope between the polygon edges.
+Two rings produce four triangles per segment, including both caps. A zero
+radius replaces one ring with a tip, leaving two triangles per segment.
+The [tower example](../../examples/cylinder.puppet) combines a box, a
+tapered base, a straight cylinder and a cone.
 
 Run `cargo test -p puppet-core` for registry, validation, lowering and mesh tests.

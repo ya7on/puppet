@@ -64,7 +64,34 @@ pub(crate) const BOX: Class = Class {
     children: &[],
 };
 
-pub(crate) const BUILTINS: &[Class] = &[OBJECT, SPATIAL, PRIMITIVE, BOX];
+const fn radius(name: &'static str) -> Parameter {
+    Parameter {
+        constraints: &[Constraint::Gte(Value::Float(0.))],
+        ..dimension(name)
+    }
+}
+
+pub(crate) const RADIUS_TOP: Parameter = radius("radius_top");
+pub(crate) const RADIUS_BOTTOM: Parameter = radius("radius_bottom");
+pub(crate) const SEGMENTS: Parameter = Parameter {
+    name: "segments",
+    kind: Type::Int,
+    requirement: Requirement::Default(Value::Int(32)),
+    constraints: &[
+        Constraint::Gte(Value::Int(3)),
+        Constraint::Lte(Value::Int(256)),
+    ],
+};
+
+pub(crate) const CYLINDER: Class = Class {
+    name: "Cylinder",
+    parent: Some(PRIMITIVE.name),
+    kind: ClassKind::Concrete,
+    parameters: &[RADIUS_TOP, RADIUS_BOTTOM, HEIGHT, SEGMENTS],
+    children: &[],
+};
+
+pub(crate) const BUILTINS: &[Class] = &[OBJECT, SPATIAL, PRIMITIVE, BOX, CYLINDER];
 
 pub(crate) mod box_help {
     pub const EMPTY: &str = "Add a top-level block such as Box { width: 1 height: 1 depth: 1 }.";

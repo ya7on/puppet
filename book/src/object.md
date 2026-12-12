@@ -13,7 +13,8 @@ accepts all the properties of its parent. For example,
 [`Primitive`](primitive.md) inherits them and [`Box`](box.md) adds `width`,
 `height` and `depth`. You can set all six properties in one `Box` block.
 
-Only **concrete** classes can start a block. Currently that means `Box`.
+Only **concrete** classes can start a block. Choose [`Box`](box.md)
+or [`Cylinder`](cylinder.md).
 Using an **abstract** class such as `Object` in a model or nesting one
 block inside another produces [`P003`](errors.md#p003).
 

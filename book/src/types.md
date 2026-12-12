@@ -8,8 +8,8 @@ Write just the value. Puppet has no type annotations in model files.
 
 | Type | Accepted literals | Storage | Used by |
 | --- | --- | --- | --- |
-| `Float` | Integer or decimal, e.g. `2`, `-1.25` | Finite 32-bit floating point | All [Box properties](box.md#properties) |
-| `Int` | Integer only, e.g. `2` | Exact signed 64-bit integer | No built-in property |
+| `Float` | Integer or decimal, e.g. `2`, `-1.25` | Finite 32-bit floating point | Lengths, radii and coordinates |
+| `Int` | Integer only, e.g. `2` | Exact signed 64-bit integer | [`Cylinder` segments](cylinder.md#shape) |
 
 Use a period for fractions and put digits on both sides. A minus sign
 must touch the first digit. Convert lengths to meters before writing them.
@@ -38,8 +38,8 @@ Box step { width: 1 height: 0.2 depth: 0.4 y: 0.1 }
 Puppet checks bounds after converting a literal to the property's type.
 A strict bound (`>` or `<`) excludes its endpoint. An inclusive bound
 (`>=` or `<=`) includes it. These rules belong to the class definition.
-For a box, every dimension must be greater than zero. Coordinates can
-be negative, zero or positive.
+Box dimensions and cylinder heights must be positive. A [cylinder](cylinder.md)
+can have one zero radius. Coordinates can be negative, zero or positive.
 
 For a `Float` property, Puppet rounds the literal once to the nearest
 representable value, with ties to even. For example, `16777217` rounds
@@ -48,8 +48,8 @@ magnitude is about 3.4 × 10³⁸. The smallest positive value is about
 1.4 × 10⁻⁴⁵. Overflow and nonzero inputs that round to zero produce
 [P005](errors.md#p005). Exact zeros such as `0` and `-0.0` are valid coordinates.
 
-A [box dimension](box.md#dimensions) must also stay positive when halved
-to place its faces. The smallest usable stored length is about 2.8 × 10⁻⁴⁵ m.
+Each [box dimension](box.md#dimensions) and cylinder height must stay positive
+when halved to place opposite faces. The smallest usable stored length is about 2.8 × 10⁻⁴⁵ m.
 Coordinates are never halved.
 
 Near this limit, rounding the half-length can change the exported size.

@@ -106,7 +106,7 @@ fn rejects_incompatible_box_declarations_at_binding_time() {
         .unwrap();
         assert_eq!(
             Lowering::bind(registry).err(),
-            Some(BindingError::IncompatibleBox("Box")),
+            Some(BindingError::IncompatiblePrimitive("Box")),
             "{reason}"
         );
     }
@@ -119,7 +119,7 @@ fn rejects_incompatible_box_declarations_at_binding_time() {
     .unwrap();
     assert_eq!(
         Lowering::bind(registry).err(),
-        Some(BindingError::IncompatibleBox("Box")),
+        Some(BindingError::IncompatiblePrimitive("Box")),
         "unsupported children"
     );
 }
@@ -342,7 +342,8 @@ fn box_dimensions_pass_generic_checks_before_geometry_validation() {
     let lowering = Lowering::bind(registry).unwrap();
     let tiny = format!("0.{}1", "0".repeat(44));
     let doc = puppet_parser::parse(&format!("Box {{width:{tiny} height:1 depth:1}}")).unwrap();
-    let tree = crate::semantic::validate(&doc, &lowering.registry, |_, _, _, _| None).unwrap();
+    let tree = crate::semantic::validate(&doc, &lowering.registry, |_, _, _, _| None, |_, _| None)
+        .unwrap();
     let width = lowering.registry.get("Box").unwrap().slot("width").unwrap();
     assert_eq!(
         tree.properties(tree.roots[0])[width].unwrap().value(),
@@ -351,4 +352,31 @@ fn box_dimensions_pass_generic_checks_before_geometry_validation() {
     let errors = lowering.analyze(&doc).unwrap_err();
     assert_eq!(errors.len(), 1);
     assert!(errors[0].label.contains("half"));
+}
+
+#[test]
+fn cylinder_binding_requires_nonnegative_radii_and_bounded_segments() {
+    const BAD_RADIUS: Parameter = Parameter {
+        constraints: &[],
+        ..RADIUS_TOP
+    };
+    const BAD_COUNT: Parameter = Parameter {
+        constraints: &[],
+        ..SEGMENTS
+    };
+    for parameters in [
+        &[X, Y, Z, HEIGHT, BAD_RADIUS, RADIUS_BOTTOM, SEGMENTS],
+        &[Z, HEIGHT, RADIUS_TOP, X, Y, RADIUS_BOTTOM, BAD_COUNT],
+    ] {
+        let registry = ClassRegistry::new(&[Class {
+            parent: None,
+            parameters,
+            ..CYLINDER
+        }])
+        .unwrap();
+        assert_eq!(
+            Lowering::bind(registry).err(),
+            Some(BindingError::IncompatiblePrimitive("Cylinder"))
+        );
+    }
 }

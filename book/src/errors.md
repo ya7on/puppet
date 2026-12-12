@@ -57,7 +57,7 @@ property name and use [decimal numbers](types.md#numeric-types) such as
 
 **Duplicate declaration**
 
-Two boxes share a name or a box declares the same property twice.
+Two blocks share a name or a block declares the same property twice.
 The diagnostic points to the repeated declaration and marks the original
 with `first declared here`.
 
@@ -77,7 +77,7 @@ Box short_post { width: 1 height: 2 depth: 1 }
 Box tall_post { width: 1 height: 3 depth: 1 }
 ```
 
-If the duplicate is a property, keep one value in that box. Different boxes
+If the duplicate is a property, keep one value in that block. Different blocks
 can each declare their own dimensions and coordinates.
 
 <a id="P003"></a>
@@ -102,7 +102,7 @@ Box base {
 
 **How to fix**
 
-Move the inner box outside the closing brace. Each [box](box.md) belongs
+Move the inner box outside the closing brace. Each primitive belongs
 at the top level.
 
 ```puppet
@@ -110,8 +110,9 @@ Box base { width: 4 height: 1 depth: 4 y: 0.5 }
 Box tower { width: 1 height: 2 depth: 1 y: 1.5 }
 ```
 
-Class and property names are case-sensitive. Write `Box` with a capital B
-and use lowercase for `width`, `height`, `depth`, `x`, `y` and `z`.
+Class and property names are case-sensitive. Write `Box` or `Cylinder`
+and use lowercase property names. For a cylinder, specify `radius_top` and
+`radius_bottom` separately. A single `radius` property is unsupported.
 
 Puppet reports [abstract classes](object.md#reading-the-class-tree) as
 unknown block types. To raise a box by one meter from the origin,
@@ -123,8 +124,8 @@ write `y: 1` inside `Box`. A separate `Spatial` block is invalid.
 
 **Missing declaration**
 
-The model has no boxes or a box is missing a required dimension. Puppet
-reports each missing dimension separately. Comments alone leave a model empty.
+The model is empty or a block is missing a required property. Puppet
+reports each missing property separately. Comments alone leave a model empty.
 
 **Example**
 
@@ -150,8 +151,8 @@ For an empty model, start with `Box { width: 1 height: 1 depth: 1 }`. You can om
 
 **Invalid value**
 
-Each dimension takes a single positive number and must stay positive when
-halved. Each coordinate takes one number. All values must fall within the
+Box dimensions and cylinder heights must stay positive when halved.
+Each coordinate takes one number. All values must fall within the
 [allowed range](types.md#bounds-and-precision).
 
 **Example**
@@ -199,9 +200,14 @@ If a coordinate contains a name such as `y: low`, replace the name with
 a number or omit the property to use zero.
 
 An overflow means the magnitude is too large. An underflow means a nonzero
-value rounds to zero. If a dimension is zero or negative, give it a positive
-value. If Puppet says a positive dimension is too small to halve, its
+value rounds to zero. Use positive box dimensions and cylinder heights.
+If Puppet says a positive dimension is too small to halve, its
 half-length rounds to zero. Increase the dimension or rescale the model.
+
+For a [cylinder](cylinder.md#shape), use two nonnegative radii. If both
+are zero, give one a positive value. Write `segments` as an integer from
+3 to 256. If the radius is too small to form distinct sectors, increase
+it or reduce the segment count.
 
 <a id="check-files-and-paths"></a>
 <a id="P006"></a>
@@ -257,13 +263,13 @@ exceeds the format's 32-bit length limit.
 ```text
 error[P007]: Scene exceeds the GLB size limit
   path: city.glb
-  help: Reduce the number of boxes or split the model into smaller files.
+  help: Reduce the number of parts or split the model into smaller files.
         https://ya7on.github.io/puppet/errors.html#p007
 ```
 
 **How to fix**
 
-For a size error, divide the boxes between smaller source files. For
+For a size error, divide the parts between smaller source files. For
 example, save the two halves of a city in `west.puppet` and `east.puppet`
 and bake each separately.
 

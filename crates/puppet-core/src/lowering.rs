@@ -3,10 +3,10 @@ use puppet_parser::{Diagnostic, Document};
 
 use crate::{
     Node, Primitive, Scene,
-    classes::{BOX, DEPTH, HEIGHT, WIDTH, X, Y, Z},
+    classes::{BOX, CYLINDER, DEPTH, HEIGHT, RADIUS_BOTTOM, RADIUS_TOP, SEGMENTS, WIDTH, X, Y, Z},
     geometry::{self, Plan},
     hir::ObjectTree,
-    parameter::Requirement,
+    parameter::{Parameter, Requirement},
     registry::{ClassId, ClassKind, ClassRegistry, ResolvedClass},
     semantic,
     types::Type,
@@ -19,7 +19,7 @@ pub(crate) enum BindingError {
         class: &'static str,
         property: &'static str,
     },
-    IncompatibleBox(&'static str),
+    IncompatiblePrimitive(&'static str),
 }
 
 impl Plan {
@@ -28,57 +28,76 @@ impl Plan {
         if class.name == BOX.name {
             return Self::bind_box(class);
         }
+        if class.name == CYLINDER.name {
+            let (coordinates, [radius_top, radius_bottom, height, segments]) =
+                bind_slots(class, [RADIUS_TOP, RADIUS_BOTTOM, HEIGHT, SEGMENTS])?;
+            return Ok(Self::Cylinder {
+                coordinates,
+                radius_top,
+                radius_bottom,
+                height,
+                segments,
+            });
+        }
         Err(BindingError::UnsupportedClass(class.name))
     }
 
     fn bind_box(class: &ResolvedClass) -> Result<Self, BindingError> {
-        let invalid = BindingError::IncompatibleBox(class.name);
-        if class.allows_children() {
-            return Err(invalid);
-        }
-        let float_slot = |name| {
-            let index = class.slot(name).ok_or(invalid)?;
-            let parameter = &class.parameters[index];
-            if parameter.kind != Type::Float
-                || matches!(parameter.requirement, Requirement::Optional)
-            {
-                return Err(invalid);
-            }
-            Ok(index)
-        };
-        let coordinates = [
-            float_slot(X.name)?,
-            float_slot(Y.name)?,
-            float_slot(Z.name)?,
-        ];
-        let dimension = |name| {
-            let index = float_slot(name)?;
-            let parameter = &class.parameters[index];
-            if !matches!(parameter.requirement, Requirement::Required)
-                || !geometry::allows_box_extent(parameter.constraints)
-            {
-                return Err(invalid);
-            }
-            Ok(index)
-        };
-        let dimensions = [
-            dimension(WIDTH.name)?,
-            dimension(HEIGHT.name)?,
-            dimension(DEPTH.name)?,
-        ];
-        for (index, parameter) in class.parameters.iter().enumerate() {
-            if !coordinates.contains(&index) && !dimensions.contains(&index) {
-                return Err(BindingError::UnhandledProperty {
-                    class: class.name,
-                    property: parameter.name,
-                });
-            }
-        }
+        let (coordinates, dimensions) = bind_slots(class, [WIDTH, HEIGHT, DEPTH])?;
         Ok(Self::Box {
             coordinates,
             dimensions,
         })
     }
+}
+
+/// Resolve by name so inherited properties and reordered declarations work alike.
+fn bind_slots<const N: usize>(
+    class: &ResolvedClass,
+    fields: [Parameter; N],
+) -> Result<([usize; 3], [usize; N]), BindingError> {
+    let invalid = BindingError::IncompatiblePrimitive(class.name);
+    if class.allows_children() {
+        return Err(invalid);
+    }
+    let coordinate = |name| {
+        let index = class.slot(name).ok_or(invalid)?;
+        let parameter = &class.parameters[index];
+        if parameter.kind != Type::Float || matches!(parameter.requirement, Requirement::Optional) {
+            return Err(invalid);
+        }
+        Ok(index)
+    };
+    let coordinates = [
+        coordinate(X.name)?,
+        coordinate(Y.name)?,
+        coordinate(Z.name)?,
+    ];
+    let mut slots = [0; N];
+    for (slot, expected) in slots.iter_mut().zip(fields) {
+        *slot = class.slot(expected.name).ok_or(invalid)?;
+        let parameter = class.parameters[*slot];
+        // Full lengths may have tighter bounds if a usable half-extent remains.
+        if [WIDTH.name, HEIGHT.name, DEPTH.name].contains(&expected.name) {
+            if parameter.kind != Type::Float
+                || !matches!(parameter.requirement, Requirement::Required)
+                || !geometry::allows_extent(parameter.constraints)
+            {
+                return Err(invalid);
+            }
+        } else if parameter != expected {
+            return Err(invalid);
+        }
+    }
+    for (index, parameter) in class.parameters.iter().enumerate() {
+        if !coordinates.contains(&index) && !slots.contains(&index) {
+            return Err(BindingError::UnhandledProperty {
+                class: class.name,
+                property: parameter.name,
+            });
+        }
+    }
+    Ok((coordinates, slots))
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -124,10 +143,22 @@ impl Lowering {
         &'doc self,
         document: &'doc Document,
     ) -> Result<ObjectTree<'doc>, Vec<Diagnostic>> {
-        semantic::validate(document, &self.registry, |class, index, value, span| {
-            self.plan(class.id)
-                .validate_argument(index, class.parameters[index].name, value, span)
-        })
+        semantic::validate(
+            document,
+            &self.registry,
+            |class, index, value, span| {
+                self.plan(class.id).validate_argument(
+                    index,
+                    class.parameters[index].name,
+                    value,
+                    span,
+                )
+            },
+            |class, slots| {
+                self.plan(class.id)
+                    .validate_instance(|index| slots[index].value)
+            },
+        )
     }
 
     fn lower(&self, tree: &ObjectTree) -> Result<Scene, RegistryMismatch> {
@@ -141,21 +172,38 @@ impl Lowering {
             let properties = tree.properties(id);
             let value = |index: usize| properties[index].expect("bound property").value();
             // Validation admits only concrete classes from the bound registry.
-            match self.plan(instance.class_id) {
+            let (coordinates, geometry) = match self.plan(instance.class_id) {
                 Plan::Box {
                     coordinates,
                     dimensions,
-                } => {
-                    debug_assert!(instance.children.is_empty());
-                    nodes.push(Node {
-                        name: instance.name.map(str::to_owned),
-                        position: coordinates.map(|index| value(index).float()),
-                        geometry: Primitive::Box {
-                            size: dimensions.map(|index| value(index).float()),
-                        },
-                    });
-                }
-            }
+                } => (
+                    coordinates,
+                    Primitive::Box {
+                        size: dimensions.map(|index| value(index).float()),
+                    },
+                ),
+                Plan::Cylinder {
+                    coordinates,
+                    radius_top,
+                    radius_bottom,
+                    height,
+                    segments,
+                } => (
+                    coordinates,
+                    Primitive::Cylinder {
+                        radius_top: value(*radius_top).float(),
+                        radius_bottom: value(*radius_bottom).float(),
+                        height: value(*height).float(),
+                        segments: geometry::segment_count(value(*segments)),
+                    },
+                ),
+            };
+            debug_assert!(instance.children.is_empty());
+            nodes.push(Node {
+                name: instance.name.map(str::to_owned),
+                position: coordinates.map(|index| value(index).float()),
+                geometry,
+            });
         }
         Ok(Scene { nodes })
     }

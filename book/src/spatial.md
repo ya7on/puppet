@@ -3,7 +3,8 @@
 **Abstract class** · Extends [`Object`](object.md) · Extended by [`Primitive`](primitive.md)
 
 `Spatial` gives an object a location. Set the inherited coordinates directly
-on a [`Box`](box.md). All boxes share the same origin and axes.
+on a [`Box`](box.md) or [`Cylinder`](cylinder.md). All parts share the same
+origin and axes.
 
 ## Properties
 

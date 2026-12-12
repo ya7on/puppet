@@ -18,7 +18,7 @@ fn validate<'doc>(
     document: &'doc Document,
     registry: &'doc ClassRegistry,
 ) -> Result<ObjectTree<'doc>, Vec<Diagnostic>> {
-    super::validate(document, registry, |_, _, _, _| None)
+    super::validate(document, registry, |_, _, _, _| None, |_, _| None)
 }
 
 const BASE: Class = Class {

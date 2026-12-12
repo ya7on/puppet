@@ -18,12 +18,15 @@
    `P003`. The validator converts explicit values to the declared type, then
    applies general constraints in declaration order. For each argument that
    passes, the bound class plan runs its geometry checks before HIR insertion.
-   A Box dimension must remain positive when halved. Geometry errors keep
-   their source order alongside other property errors.
+   Box dimensions and cylinder heights must remain positive when halved.
+   Argument errors keep their source order alongside other property errors.
    Omission of a required property produces `P004`.
    An omitted optional slot stays empty and a defaulted slot takes its
    declared value. Invalid explicit values produce `P005` and count as present.
-   Only a valid object tree proceeds to lowering. Each root box becomes a scene node.
+   Before insertion into the tree, the plan checks relationships between
+   available arguments. A cylinder needs at least one positive radius and
+   each positive radius must preserve the requested number of sectors.
+   Only a valid object tree proceeds to lowering. Each root becomes a scene node.
    Lowering reads `x`, `y` and `z` independently, using zero for each omitted
    coordinate, and assembles the translation in axis order.
    The mesh stage converts primitives to local-space triangles while preserving

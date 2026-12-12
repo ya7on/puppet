@@ -34,10 +34,12 @@ fn builtins_have_reflexive_direct_and_transitive_ancestry() {
     let spatial = registry.get("Spatial").unwrap();
     let primitive = registry.get("Primitive").unwrap();
     let cuboid = registry.concrete("Box").unwrap();
+    let cylinder = registry.concrete("Cylinder").unwrap();
     assert!(object.parameters.is_empty());
     for axis in ["x", "y", "z"] {
         assert!(spatial.slot(axis).is_some());
         assert_eq!(cuboid.slot(axis), spatial.slot(axis));
+        assert_eq!(cylinder.slot(axis), spatial.slot(axis));
     }
     assert!(primitive.is_a("Spatial"));
     assert!(spatial.is_a("Object"));
@@ -46,6 +48,7 @@ fn builtins_have_reflexive_direct_and_transitive_ancestry() {
     assert!(!cuboid.is_a("unknown"));
     for name in ["Object", "Spatial", "Primitive"] {
         assert!(cuboid.is_a(name), "Box inherits {name}");
+        assert!(cylinder.is_a(name), "Cylinder inherits {name}");
         assert!(registry.concrete(name).is_none(), "{name} is abstract");
     }
     assert!(cuboid.is_a("Box"));
