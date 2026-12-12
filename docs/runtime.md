@@ -15,6 +15,8 @@
    the CLI created alongside the destination.
 5. The CLI renames the temporary file to the requested output path and prints
    that path.
+6. With `--open`, the CLI passes the absolute output path to the system's default
+   application without waiting for the viewer to close.
 
 ## Failure behavior
 
@@ -22,4 +24,6 @@ Invalid arguments stop processing before file access. Lexical and syntax errors
 stop processing before semantic analysis. The semantic stage collects independent
 errors and returns no partial scene. The CLI renders source diagnostics with
 Ariadne against the original text and reports file errors with the affected path.
-A failed compilation leaves any previous output intact.
+A failed compilation leaves any previous output intact and never opens it.
+If the system reports a launch error, the CLI warns on stderr and still exits
+with code `0`. It cannot detect viewer errors after the system accepts the request.

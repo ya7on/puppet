@@ -83,6 +83,32 @@ fn explicit_paths_override_environment() {
     assert_eq!(model.nodes().next().unwrap().name(), Some("cube"));
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+fn missing_launcher_warns_only_after_a_successful_bake() {
+    let tmp = tempdir().unwrap();
+    let dir = tmp.path();
+    // Linux looks up desktop launchers on PATH. Keep the test independent of the desktop.
+    let mut command = bake(dir);
+    command
+        .env("PATH", dir)
+        .args(["--open", "./input.puppet", "-o", "my model.glb"]);
+    fs::write(dir.join("input.puppet"), "box {size:[1,1,1]}").unwrap();
+    let output = command.output().unwrap();
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(output.stdout, b"my model.glb\n");
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("warning: Could not open 'my model.glb'")
+    );
+
+    fs::write(dir.join("input.puppet"), "box {}").unwrap();
+    let failed = command.output().unwrap();
+    assert_eq!(failed.status.code(), Some(1));
+    assert!(failed.stdout.is_empty());
+    assert!(!String::from_utf8_lossy(&failed.stderr).contains("warning:"));
+    Gltf::open(dir.join("my model.glb")).unwrap();
+}
+
 #[test]
 fn rejects_missing_input() {
     let tmp = tempdir().unwrap();

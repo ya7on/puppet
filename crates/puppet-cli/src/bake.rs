@@ -1,10 +1,18 @@
-use std::{fs, io, path::Path, process::ExitCode};
+use std::{
+    fs, io,
+    path::{Path, PathBuf, absolute},
+    process::ExitCode,
+};
 
 use puppet_core::{Mesh, Scene, analyze};
 use puppet_parser::{parse, write_error};
 use tempfile::NamedTempFile;
 
-pub fn run(input: &Path, output: &Path) -> io::Result<ExitCode> {
+pub fn run(
+    input: &Path,
+    output: &Path,
+    open: Option<impl FnOnce(PathBuf) -> io::Result<()>>,
+) -> io::Result<ExitCode> {
     let source = fs::read_to_string(input)
         .map_err(|error| io::Error::other(format!("Cannot read '{}': {error}", input.display())))?;
     let scene = match parse(&source).and_then(|doc| analyze(&doc)) {
@@ -21,6 +29,14 @@ pub fn run(input: &Path, output: &Path) -> io::Result<ExitCode> {
         io::Error::other(format!("Cannot write '{}': {error}", output.display()))
     })?;
     println!("{}", output.display());
+    if let Some(open) = open
+        && let Err(error) = absolute(output).and_then(open)
+    {
+        eprintln!(
+            "warning: Could not open '{}' in the default application: {error}",
+            output.display()
+        );
+    }
     Ok(ExitCode::SUCCESS)
 }
 
@@ -38,4 +54,49 @@ fn save(scene: &Scene<Mesh>, input: &Path, output: &Path) -> io::Result<()> {
     puppet_gltf::write_glb(scene, &mut file).map_err(io::Error::other)?;
     file.persist(output)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    #[test]
+    fn opens_the_published_model_even_when_replacing_a_file() {
+        let dir = tempdir().unwrap();
+        let input = dir.path().join("input.puppet");
+        let output = dir.path().join("my model.glb");
+        fs::write(&input, "box { size: [1,2,3] }").unwrap();
+        fs::write(&output, "old model").unwrap();
+
+        let mut opened = None;
+        let status = run(
+            &input,
+            &output,
+            Some(|path: PathBuf| {
+                gltf::Gltf::open(&path).unwrap();
+                opened = Some(path);
+                Ok(())
+            }),
+        )
+        .unwrap();
+        assert_eq!(status, ExitCode::SUCCESS);
+        assert_eq!(opened, Some(output));
+    }
+
+    #[test]
+    fn launch_failure_keeps_the_model_and_success_status() {
+        let dir = tempdir().unwrap();
+        let input = dir.path().join("input.puppet");
+        let output = input.with_extension("glb");
+        fs::write(&input, "box { size: [1,2,3] }").unwrap();
+        let status = run(
+            &input,
+            &output,
+            Some(|_| Err(io::Error::other("no viewer"))),
+        )
+        .unwrap();
+        assert_eq!(status, ExitCode::SUCCESS);
+        gltf::Gltf::open(output).unwrap();
+    }
 }

@@ -26,14 +26,22 @@ enum Command {
         /// Output path. Defaults to the input path with a .glb extension.
         #[arg(short, long, env = "PUPPET_OUTPUT")]
         output: Option<PathBuf>,
+
+        /// Open the generated model in the default application.
+        #[arg(long)]
+        open: bool,
     },
 }
 
 fn main() -> ExitCode {
     match Cli::parse().command {
-        Command::Bake { input, output } => {
+        Command::Bake {
+            input,
+            output,
+            open,
+        } => {
             let output = output.unwrap_or_else(|| input.with_extension("glb"));
-            match bake::run(&input, &output) {
+            match bake::run(&input, &output, open.then_some(open::that_detached)) {
                 Ok(status) => status,
                 Err(error) => {
                     eprintln!("error: {error}");
