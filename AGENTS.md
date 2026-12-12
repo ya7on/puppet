@@ -13,6 +13,9 @@ identifiers, examples, and user-facing messages.
   setup, usage, defaults, and limitations. Replace outdated values and examples with
   every user-facing change. Omit history, plans, and links to developer documentation.
   Keep development instructions, including tests and coverage, in `docs/development.md`.
+- Keep [The Puppet Book](book/src/SUMMARY.md) up to date. For every user-facing
+  change, update the affected chapters and examples in the same PR. Follow the
+  [book development instructions](docs/development.md#user-book) to verify the updates.
 - Put each change in the crate responsible for that functionality. Respect crate boundaries.
 - Every workspace crate must have a `docs/<crate-name>/README.md` describing its purpose,
   public interface, usage, and limitations. Create it with the crate and link it from `docs/architecture.md`.
