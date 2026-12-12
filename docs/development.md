@@ -18,6 +18,8 @@ cargo fmt --all --check
 cargo check --workspace --locked
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
+cargo llvm-cov --workspace --locked --lcov --output-path target/lcov.info
+cargo llvm-cov report --fail-under-lines 95 --show-missing-lines
 ```
 
 Use `cargo fmt --all` to fix formatting. Clippy treats warnings as errors.
@@ -68,6 +70,10 @@ cargo llvm-cov --workspace --fail-under-lines 95 --show-missing-lines
 ```
 
 Run `cargo llvm-cov --workspace --open` to view the HTML report in a browser.
+
+CI uploads the LCOV report to [Codecov](https://app.codecov.io/gh/ya7on/puppet)
+even when coverage falls below 95%. Codecov requires authentication for
+repository branches, so CI uses GitHub OIDC. The README badge tracks `master`.
 
 ## Validating GLB output
 

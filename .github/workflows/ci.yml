@@ -8,12 +8,15 @@ on:
 jobs:
   rust:
     name: Rust
+    permissions: { contents: read, id-token: write }
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
 
       - name: Install Rust toolchain
-        run: rustup toolchain install --no-self-update
+        run: |
+          rustup toolchain install --no-self-update
+          rustup component add llvm-tools-preview
 
       - name: Check formatting
         run: cargo fmt --all --check
@@ -26,3 +29,21 @@ jobs:
 
       - name: Run tests
         run: cargo test --workspace --locked
+
+      - uses: taiki-e/install-action@cargo-llvm-cov
+
+      - name: Generate LCOV report
+        id: lcov
+        run: cargo llvm-cov --workspace --locked --lcov --output-path target/lcov.info
+
+      - name: Check workspace line coverage
+        run: cargo llvm-cov report --fail-under-lines 95 --show-missing-lines
+
+      - name: Upload coverage to Codecov
+        if: ${{ !cancelled() && steps.lcov.outcome == 'success' }}
+        uses: codecov/codecov-action@v7
+        with:
+          use_oidc: true
+          files: target/lcov.info
+          disable_search: true
+          fail_ci_if_error: true
