@@ -56,6 +56,8 @@ Fix errors, warnings, and failing tests before finishing.
 - Every commit must follow Conventional Commits. Use `type: description` or
   `type(scope): description`, e.g. `feat(parser): parse cube declarations`.
 - Keep commits focused on the current task.
+- Use `attach_pull_request` to attach the task's PR to the current chat as soon as
+  you open it or start working on an existing PR.
 - The user decides when to merge. Never merge a PR or enable auto-merge without their explicit request.
 - In the main checkout, only commit, push, or open a PR when explicitly requested.
 
