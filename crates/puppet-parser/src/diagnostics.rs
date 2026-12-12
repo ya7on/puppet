@@ -35,21 +35,37 @@ pub fn write_error(
     source: &str,
     error: &Diagnostic,
 ) -> io::Result<()> {
-    let span = (filename, error.span.into_range());
-    let mut report = Report::build(ReportKind::Error, span.clone())
-        .with_config(Config::new().with_index_type(IndexType::Byte))
-        .with_code(error.code)
-        .with_message(&error.message)
-        .with_label(Label::new(span).with_message("here"));
-    if let Some(first) = error.previous {
-        // Keep both labels in one source excerpt, anchored at the duplicate.
-        report = report.with_label(
-            Label::new((filename, first.into_range()))
-                .with_order(-1)
-                .with_message("first declared here"),
-        );
+    write_errors(writer, filename, source, std::slice::from_ref(error))
+}
+
+/// Render diagnostics in order, indexing the original, unmodified source once.
+pub fn write_errors(
+    mut writer: impl Write,
+    filename: &str,
+    source: &str,
+    errors: &[Diagnostic],
+) -> io::Result<()> {
+    if errors.is_empty() {
+        return Ok(());
     }
-    report
-        .finish()
-        .write((filename, Source::from(source)), writer)
+
+    let source = Source::from(source);
+    for error in errors {
+        let span = (filename, error.span.into_range());
+        let mut report = Report::build(ReportKind::Error, span.clone())
+            .with_config(Config::new().with_index_type(IndexType::Byte))
+            .with_code(error.code)
+            .with_message(&error.message)
+            .with_label(Label::new(span).with_message("here"));
+        if let Some(first) = error.previous {
+            // Keep both labels in one source excerpt, anchored at the duplicate.
+            report = report.with_label(
+                Label::new((filename, first.into_range()))
+                    .with_order(-1)
+                    .with_message("first declared here"),
+            );
+        }
+        report.finish().write((filename, &source), &mut writer)?;
+    }
+    Ok(())
 }

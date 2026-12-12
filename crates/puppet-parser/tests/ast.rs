@@ -2,7 +2,7 @@ use puppet_parser::{
     ast::{Item, Value},
     parse, parse_source,
     span::SourceId,
-    write_error,
+    write_error, write_errors,
 };
 
 #[test]
@@ -102,4 +102,37 @@ fn duplicate_diagnostic_marks_both_declarations() {
         duplicate.contains("2 │") && duplicate.contains("here"),
         "{report}"
     );
+}
+
+#[test]
+fn batch_preserves_report_order_and_labels_across_utf8_lines() {
+    let source = "// \u{1f4e6}\nbox a {}\nbox a {}";
+    let doc = parse(source).unwrap();
+    let first = doc.blocks[0].name.as_ref().unwrap().span;
+    let second = doc.blocks[1].name.as_ref().unwrap().span;
+    let errors = [
+        puppet_parser::Diagnostic::new("P0300", second, "Duplicate name 'a'").with_previous(first),
+        puppet_parser::Diagnostic::new("P0405", doc.blocks[0].kind.span, "Missing size"),
+    ];
+    let mut expected = Vec::new();
+    for error in &errors {
+        write_error(&mut expected, "boxes.puppet", source, error).unwrap();
+    }
+    let mut output = Vec::new();
+    write_errors(&mut output, "boxes.puppet", source, &errors).unwrap();
+    assert_eq!(output, expected);
+}
+
+#[test]
+fn empty_batch_writes_nothing() {
+    let mut output = Vec::new();
+    write_errors(&mut output, "empty.puppet", "", &[]).unwrap();
+    assert!(output.is_empty());
+}
+
+#[test]
+fn batch_propagates_write_failures() {
+    let errors = parse("?").unwrap_err();
+    let error = write_errors(&mut [0u8; 1][..], "bad.puppet", "?", &errors).unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::WriteZero);
 }

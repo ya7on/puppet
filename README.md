@@ -55,7 +55,8 @@ Both properties use `[x, y, z]` in meters, with Y pointing up.
 `puppet bake [--open] <INPUT> [-o <OUTPUT>]` accepts relative and absolute paths.
 Without `-o` or `--output`, Puppet saves the model beside the source with
 the extension changed to `.glb`. It creates missing directories and replaces
-the output on success.
+the output on success. If the output path resolves to the source file,
+Puppet exits with code `1` and leaves the source unchanged.
 
 You can also set `PUPPET_INPUT` and `PUPPET_OUTPUT`. Command-line paths take
 precedence over environment variables.

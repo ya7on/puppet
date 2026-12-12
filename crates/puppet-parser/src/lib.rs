@@ -7,7 +7,7 @@ mod parser;
 pub mod span;
 
 pub use ast::Document;
-pub use diagnostics::{Diagnostic, write_error};
+pub use diagnostics::{Diagnostic, write_error, write_errors};
 use span::{SourceId, Span};
 
 pub fn parse(source: &str) -> Result<Document, Vec<Diagnostic>> {
