@@ -59,6 +59,30 @@ fn schema_errors_point_to_the_offending_syntax() {
 }
 
 #[test]
+fn rejects_nonzero_components_that_round_to_zero_at_either_precision() {
+    for zeros in [45, 323] {
+        let tiny = format!("0.{}1", "0".repeat(zeros));
+        let source = format!("box {{size:[1,{tiny},1] position:[-{tiny},0,0]}}");
+        let diagnostics = errors(&source);
+        assert_eq!(diagnostics.len(), 2);
+        for (error, literal) in diagnostics.iter().zip([tiny.clone(), format!("-{tiny}")]) {
+            assert_eq!(error.code, "P0408");
+            assert_eq!(&source[error.span.into_range()], literal);
+        }
+    }
+}
+
+#[test]
+fn accepts_signed_zero_and_the_smallest_nonzero_position() {
+    let source = format!(
+        "box {{size:[1,1,1] position:[-0.00,0.0,0.{}1]}}",
+        "0".repeat(44)
+    );
+    let scene = analyze(&parse(&source).unwrap()).unwrap();
+    assert_eq!(scene.nodes()[0].position, [0., 0., f32::from_bits(1)]);
+}
+
+#[test]
 fn duplicates_reference_the_first_occurrence() {
     let source = "box a {size:[1,2,3] size:[4,5,6]} box a {size:[2,2,2]} box a {size:[1,1,1]}";
     let errors = errors(source);
