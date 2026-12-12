@@ -21,3 +21,9 @@ caller receives diagnostics and can render them against the original text.
 It reports multiple semantic problems together and returns no partial scene on
 failure. On success, meshing replaces each primitive with local-space triangles
 and preserves the node name and translation.
+
+## Export
+
+[puppet-gltf](puppet-gltf/README.md) encodes the meshes into a single binary
+buffer. It writes the default scene, nodes, mesh descriptions, and geometry
+as a GLB stream to the caller's writer.
