@@ -1,60 +1,27 @@
 //! Export a validated, meshed Puppet scene as a self-contained binary glTF 2.0 file.
 
-mod buffer;
+mod builder;
 
 use std::io::{self, Write};
 
 use gltf::binary::{Glb, Header};
 use puppet_core::{Mesh, Scene};
-use serde_json::json;
 
-use buffer::Buffer;
+use builder::GltfBuilder;
 
 /// Write the scene in declaration order, keeping node translations separate from geometry.
 pub fn write_glb(scene: &Scene<Mesh>, writer: impl Write) -> Result<(), gltf::Error> {
-    let mut buffer = Buffer::default();
-    let mut nodes = Vec::new();
-    let mut meshes = Vec::new();
-
-    for node in scene.nodes() {
-        let mut descriptor = json!({"mesh": meshes.len(), "translation": node.position});
-        if let Some(name) = &node.name {
-            descriptor["name"] = json!(name);
-        }
-        nodes.push(descriptor);
-
-        let mesh = &node.geometry;
-        let positions = buffer.positions(&mesh.positions);
-        let normals = buffer.vectors(&mesh.normals);
-        let indices = buffer.indices(&mesh.indices);
-        meshes.push(json!({
-            "primitives": [{
-                "attributes": {"POSITION": positions, "NORMAL": normals},
-                "indices": indices
-            }]
-        }));
-    }
-
-    let json = serde_json::to_vec(&json!({
-        "asset": {"version": "2.0", "generator": "puppet"},
-        "scene": 0,
-        "scenes": [{"nodes": (0..nodes.len()).collect::<Vec<_>>()}],
-        "nodes": nodes,
-        "meshes": meshes,
-        "accessors": buffer.accessors,
-        "bufferViews": buffer.views,
-        "buffers": [{"byteLength": buffer.bytes.len()}]
-    }))?;
-
+    let (root, bin) = GltfBuilder::new().build(scene);
+    let json = root.to_vec()?;
     let header = Header {
         magic: *b"glTF",
         version: 2,
-        length: glb_length(json.len(), buffer.bytes.len())?,
+        length: glb_length(json.len(), bin.len())?,
     };
     Glb {
         header,
         json: json.into(),
-        bin: Some(buffer.bytes.into()),
+        bin: Some(bin.into()),
     }
     .to_writer(writer)
 }

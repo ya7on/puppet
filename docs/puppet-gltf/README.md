@@ -3,12 +3,31 @@
 `write_glb(&scene, writer)` takes a validated `Scene<Mesh>` and any
 `std::io::Write` destination. It returns `Result<(), gltf::Error>`.
 
-The default glTF 2.0 scene contains one root node per input mesh, in source order.
-Each node keeps its optional name and translation. The exporter stores local
-positions, flat normals, and triangle indices in one embedded buffer. Position
-accessors include local bounds. Each accessor has its own aligned buffer view.
+The single default glTF 2.0 scene contains one root node per input mesh, in
+source order. Each node keeps its optional name and translation and references
+one mesh with one indexed triangle primitive. The exporter consumes only
+meshed geometry and node metadata. It has no knowledge of Puppet block types.
 
-The writer checks the padded GLB length against the 32-bit container limit.
-The caller is responsible for handling output errors and publishing the file.
+## Document and buffer layout
 
-Run `cargo test -p puppet-gltf` to check binary round trips and write failures.
+The internal `GltfBuilder` owns a `gltf::json::Root` and one embedded binary
+buffer. It links objects with typed indices returned by `Root::push`. The
+`names` feature preserves node names. Only the position accessor's local
+`min` and `max` bounds require JSON values.
+
+Each mesh contributes three tightly packed, little-endian streams in order.
+Each stream has a separate buffer view with a four-byte-aligned offset.
+
+| Stream | Accessor | Buffer target |
+| --- | --- | --- |
+| Local positions | `VEC3` of `f32` | `ARRAY_BUFFER` |
+| Normals | `VEC3` of `f32` | `ARRAY_BUFFER` |
+| Triangle indices | `SCALAR` of `u32` | `ELEMENT_ARRAY_BUFFER` |
+
+`write_glb` serializes the root and checks the padded GLB length against the
+32-bit container limit before calling `gltf::binary::Glb::to_writer`. The caller
+handles output errors and publishes the file.
+
+Run `cargo test -p puppet-gltf` to check round trips, buffer layout, size limits,
+and write failures. See [development](../development.md#validating-glb-output)
+for independent validation.

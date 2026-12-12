@@ -43,3 +43,20 @@ cargo llvm-cov --workspace --fail-under-lines 95 --show-missing-lines
 ```
 
 Run `cargo llvm-cov --workspace --open` to view the HTML report in a browser.
+
+## Validating GLB output
+
+To check the exported assets independently, bake both examples and run the
+[Khronos glTF Validator](https://github.com/KhronosGroup/glTF-Validator)
+command-line tool on each file.
+
+```sh
+cargo run -- bake examples/box.puppet -o output/box.glb
+cargo run -- bake examples/cube.puppet -o output/cube.glb
+gltf_validator output/box.glb
+gltf_validator output/cube.glb
+```
+
+Check each report for errors and warnings. The round-trip tests in
+`puppet-gltf` also compare the decoded geometry and transforms with the input
+scene, which the validator cannot check.
