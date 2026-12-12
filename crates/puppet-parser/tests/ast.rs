@@ -86,7 +86,7 @@ fn rejects_excessive_nesting_before_recursive_parsing() {
 
 #[test]
 fn duplicate_diagnostic_marks_both_declarations() {
-    let source = "box a {}\nbox a {}";
+    let source = "box a {}\n  box a {}";
     let doc = parse(source).unwrap();
     let name_span = |i: usize| doc.blocks[i].name.as_ref().unwrap().span;
     let error = puppet_parser::Diagnostic::new("P0300", name_span(1), "Duplicate name 'a'")
@@ -94,8 +94,12 @@ fn duplicate_diagnostic_marks_both_declarations() {
     let mut output = Vec::new();
     write_error(&mut output, "names.puppet", source, &error).unwrap();
     let report = String::from_utf8(output).unwrap();
+    assert_eq!(report.matches("names.puppet:").count(), 1, "{report}");
+    assert!(report.contains("names.puppet:2:7"), "{report}");
+    let (first, duplicate) = report.split_once("first declared here").unwrap();
+    assert!(first.contains("1 │"), "{report}");
     assert!(
-        report.contains("first declared here") && report.contains("names.puppet:2:5"),
+        duplicate.contains("2 │") && duplicate.contains("here"),
         "{report}"
     );
 }

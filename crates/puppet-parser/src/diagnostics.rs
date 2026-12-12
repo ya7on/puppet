@@ -58,8 +58,11 @@ pub fn write_errors(
             .with_message(&error.message)
             .with_label(Label::new(span).with_message("here"));
         if let Some(first) = error.previous {
+            // Keep both labels in one source excerpt, anchored at the duplicate.
             report = report.with_label(
-                Label::new((filename, first.into_range())).with_message("first declared here"),
+                Label::new((filename, first.into_range()))
+                    .with_order(-1)
+                    .with_message("first declared here"),
             );
         }
         report.finish().write((filename, &source), &mut writer)?;

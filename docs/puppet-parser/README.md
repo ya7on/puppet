@@ -27,6 +27,8 @@ nested blocks and empty documents. The semantic stage decides which are valid.
 array nesting is limited to 32 levels (`P0201`). Pass the original
 text to `write_errors` so Ariadne can index its lines once for the whole batch.
 Diagnostics appear in the order supplied. Use `write_error` for a single diagnostic.
+For duplicate declarations, one header identifies the duplicate. The excerpt
+shows both labels in source order.
 
 ```rust
 use puppet_parser::{parse, write_errors};
