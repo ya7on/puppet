@@ -6,7 +6,7 @@ use gltf::json::{
     mesh::{Mode, Primitive, Semantic},
     validation::{Checked::Valid, USize64},
 };
-use puppet_core::{Mesh, Node, Scene};
+use puppet_core::{Mesh, Node, NodeContent, Scene};
 
 pub(super) struct GltfBuilder {
     root: json::Root,
@@ -58,13 +58,18 @@ impl GltfBuilder {
         node: &Node<Mesh>,
         materials: &[Index<json::Material>],
     ) -> Index<json::Node> {
-        let mesh = self.mesh(&node.geometry, materials[node.material.index()]);
+        let mesh = match &node.content {
+            NodeContent::Empty => None,
+            NodeContent::Geometry { geometry, material } => {
+                Some(self.mesh(geometry, materials[material.index()]))
+            }
+        };
         self.root.push(json::Node {
             name: node.name.clone(),
             translation: Some(node.transform.position),
             rotation: Some(rotation(node.transform.rotation)),
             scale: Some(node.transform.scale),
-            mesh: Some(mesh),
+            mesh,
             ..Default::default()
         })
     }

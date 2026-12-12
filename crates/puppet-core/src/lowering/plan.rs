@@ -13,15 +13,19 @@ use crate::{
 };
 
 pub(super) struct PrimitiveSlots {
+    pub transform: TransformSlots,
+    pub material: Option<usize>,
+}
+
+pub(super) struct TransformSlots {
     pub position: [usize; 3],
     pub rotation: [usize; 3],
     pub scale: [usize; 3],
-    pub material: Option<usize>,
 }
 
 pub(super) enum Plan {
     Object,
-    Spatial,
+    Spatial(TransformSlots),
     Material {
         albedo: usize,
         metallic: usize,
@@ -51,16 +55,19 @@ impl Plan {
     }
 
     pub(super) fn bind(class: &ResolvedClass) -> Result<Self, BindingError> {
-        if class.name == OBJECT.name || class.name == SPATIAL.name {
-            let (definition, plan) = if class.name == OBJECT.name {
-                (OBJECT, Self::Object)
+        if class.name == OBJECT.name {
+            return if class.parameters.is_empty() {
+                Ok(Self::Object)
             } else {
-                (SPATIAL, Self::Spatial)
+                Err(BindingError::IncompatibleGroup(class.name))
             };
-            if class.parameters != definition.parameters {
-                return Err(BindingError::IncompatibleGroup(class.name));
+        }
+        if class.name == SPATIAL.name {
+            let invalid = BindingError::IncompatibleGroup(class.name);
+            if class.parameters.len() != SPATIAL.parameters.len() {
+                return Err(invalid);
             }
-            return Ok(plan);
+            return TransformSlots::bind(class, invalid).map(Self::Spatial);
         }
         // Sharing a base class does not imply sharing its geometry.
         if class.name == BOX.name {
@@ -70,21 +77,10 @@ impl Plan {
             return Self::bind_prism(class);
         }
         if class.name == PLANE.name {
-            let (slots, dimensions) = bind_dimensions(class, [WIDTH.name, DEPTH.name])?;
-            return Ok(Self::Primitive {
-                slots,
-                geometry: geometry::Plan::Plane { dimensions },
-            });
+            return Self::bind_plane(class);
         }
         if class.name == EXTRUDED_POLYGON.name {
-            let (slots, [points, height]) = bind_slots(class, [POINTS.name, HEIGHT.name])?;
-            if class.parameters[points] != POINTS || !is_length(&class.parameters[height]) {
-                return Err(BindingError::IncompatiblePrimitive(class.name));
-            }
-            return Ok(Self::Primitive {
-                slots,
-                geometry: geometry::Plan::ExtrudedPolygon { points, height },
-            });
+            return Self::bind_extruded_polygon(class);
         }
         if class.name == CYLINDER.name {
             return Self::bind_cylinder(class);
@@ -96,19 +92,42 @@ impl Plan {
             return Self::bind_torus(class);
         }
         if class.name == MATERIAL.name {
-            let invalid = BindingError::IncompatibleMaterial;
-            let parameters = [ALBEDO_COLOR, METALLIC, ROUGHNESS];
-            if class.parameters.len() != parameters.len() {
-                return Err(invalid);
-            }
-            let [albedo, metallic, roughness] = bind_parameters(class, parameters, invalid)?;
-            return Ok(Self::Material {
-                albedo,
-                metallic,
-                roughness,
-            });
+            return Self::bind_material(class);
         }
         Err(BindingError::UnsupportedClass(class.name))
+    }
+
+    fn bind_plane(class: &ResolvedClass) -> Result<Self, BindingError> {
+        let (slots, dimensions) = bind_dimensions(class, [WIDTH.name, DEPTH.name])?;
+        Ok(Self::Primitive {
+            slots,
+            geometry: geometry::Plan::Plane { dimensions },
+        })
+    }
+
+    fn bind_extruded_polygon(class: &ResolvedClass) -> Result<Self, BindingError> {
+        let (slots, [points, height]) = bind_slots(class, [POINTS.name, HEIGHT.name])?;
+        if class.parameters[points] != POINTS || !is_length(&class.parameters[height]) {
+            return Err(BindingError::IncompatiblePrimitive(class.name));
+        }
+        Ok(Self::Primitive {
+            slots,
+            geometry: geometry::Plan::ExtrudedPolygon { points, height },
+        })
+    }
+
+    fn bind_material(class: &ResolvedClass) -> Result<Self, BindingError> {
+        let invalid = BindingError::IncompatibleMaterial;
+        let parameters = [ALBEDO_COLOR, METALLIC, ROUGHNESS];
+        if class.parameters.len() != parameters.len() {
+            return Err(invalid);
+        }
+        let [albedo, metallic, roughness] = bind_parameters(class, parameters, invalid)?;
+        Ok(Self::Material {
+            albedo,
+            metallic,
+            roughness,
+        })
     }
 
     pub(super) fn bind_box(class: &ResolvedClass) -> Result<Self, BindingError> {
@@ -264,24 +283,26 @@ impl PrimitiveSlots {
             return Err(invalid);
         }
         Ok(Self {
-            position: bind_parameters(class, POSITION, invalid)?,
-            rotation: bind_parameters(class, ROTATION, invalid)?,
-            scale: bind_parameters(class, SCALE, invalid)?,
+            transform: TransformSlots::bind(class, invalid)?,
             material,
         })
     }
 
     fn contains(&self, index: usize) -> bool {
-        let Self {
-            position,
-            rotation,
-            scale,
-            material,
-        } = self;
-        *material == Some(index)
-            || position.contains(&index)
-            || rotation.contains(&index)
-            || scale.contains(&index)
+        self.material == Some(index)
+            || self.transform.position.contains(&index)
+            || self.transform.rotation.contains(&index)
+            || self.transform.scale.contains(&index)
+    }
+}
+
+impl TransformSlots {
+    fn bind(class: &ResolvedClass, invalid: BindingError) -> Result<Self, BindingError> {
+        Ok(Self {
+            position: bind_parameters(class, POSITION, invalid)?,
+            rotation: bind_parameters(class, ROTATION, invalid)?,
+            scale: bind_parameters(class, SCALE, invalid)?,
+        })
     }
 }
 

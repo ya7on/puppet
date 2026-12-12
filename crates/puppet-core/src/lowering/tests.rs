@@ -265,12 +265,12 @@ fn distinct_class_ids_can_share_box_lowering_with_reordered_properties() {
     let scene = lowering.lower(&tree).unwrap();
     assert_eq!(scene.nodes()[0].transform.position, [-2., 0., 1.]);
     assert_eq!(
-        scene.nodes()[0].geometry,
+        *scene.nodes()[0].geometry().unwrap(),
         Primitive::Box { size: [1., 2., 3.] }
     );
     assert_eq!(scene.nodes()[1].transform.position, [0.; 3]);
     assert_eq!(
-        scene.nodes()[1].geometry,
+        *scene.nodes()[1].geometry().unwrap(),
         Primitive::Box { size: [3., 2., 1.] }
     );
 }
@@ -299,7 +299,10 @@ fn each_root_uses_its_own_class_property_order() {
         panic!("expected a box followed by a panel");
     };
     assert_eq!(cuboid.transform.position, [0., 1., 0.]);
-    assert_eq!(cuboid.geometry, Primitive::Box { size: [1., 2., 3.] });
+    assert_eq!(
+        *cuboid.geometry().unwrap(),
+        Primitive::Box { size: [1., 2., 3.] }
+    );
     assert_eq!(
         panel.transform,
         Transform {
@@ -309,7 +312,10 @@ fn each_root_uses_its_own_class_property_order() {
         },
         "reordered transform slots"
     );
-    assert_eq!(panel.geometry, Primitive::Box { size: [3., 2., 1.] });
+    assert_eq!(
+        *panel.geometry().unwrap(),
+        Primitive::Box { size: [3., 2., 1.] }
+    );
 }
 
 #[test]
@@ -375,7 +381,7 @@ fn rejects_a_tree_from_another_registry_before_reading_property_slots() {
     let scene = a.lower(&tree).unwrap();
     assert_eq!(scene.nodes()[0].transform.position, [-4., 0., 5.]);
     assert_eq!(
-        scene.nodes()[0].geometry,
+        *scene.nodes()[0].geometry().unwrap(),
         Primitive::Box { size: [1., 2., 3.] }
     );
 }
@@ -511,7 +517,7 @@ fn cylinder_binding_accepts_equivalent_bounds_and_reordered_slots() {
     let scene = lowering.analyze(&doc).unwrap().into_scene();
     assert_eq!(scene.nodes()[0].transform.position, [0., 1., 0.]);
     assert_eq!(
-        scene.nodes()[0].geometry,
+        *scene.nodes()[0].geometry().unwrap(),
         Primitive::Cylinder {
             radius_top: 0.,
             radius_bottom: 2.,

@@ -11,7 +11,7 @@ fn meshes(source: &str) -> Scene<Mesh> {
 #[test]
 fn plane_maps_its_back_edge_to_the_top() {
     let scene = meshes("Plane { width:8 depth:4 }");
-    let plane = &scene.nodes()[0].geometry;
+    let plane = scene.nodes()[0].geometry().unwrap();
     for (&[x, _, z], uv) in plane.positions.iter().zip(&plane.uvs) {
         assert_eq!(*uv, [0.5 + x / 8., 0.5 + z / 4.], "plane at {x}, {z}");
     }
@@ -21,7 +21,7 @@ fn plane_maps_its_back_edge_to_the_top() {
 fn box_faces_read_upright_from_outside() {
     let scene = meshes("Box { width:2 height:4 depth:6 }");
     // Each cell's top left and bottom right corners in local space.
-    let cube = &scene.nodes()[0].geometry;
+    let cube = scene.nodes()[0].geometry().unwrap();
     for (cell, (start, end)) in [
         ([-1., 2., 3.], [1., -2., 3.]),
         ([1., 2., 3.], [1., -2., -3.]),
@@ -56,7 +56,7 @@ fn has_uv(mesh: &Mesh, point: [f32; 3], uv: [f32; 2]) -> bool {
 #[test]
 fn prism_end_maps_mirror_the_ridge_and_slopes_read_upright() {
     let scene = meshes("Prism {width:4 height:2 depth:6 left_to_right:0.25}");
-    let mesh = &scene.nodes()[0].geometry;
+    let mesh = scene.nodes()[0].geometry().unwrap();
     for (point, uv) in [
         ([-1., 1., 3.], [0.25 / 3., 0.]),
         ([-1., 1., -3.], [2.75 / 3., 0.]),
@@ -72,7 +72,7 @@ fn prism_end_maps_mirror_the_ridge_and_slopes_read_upright() {
 #[test]
 fn torus_wraps_at_the_back_and_along_the_inside() {
     let scene = meshes("Torus {radius_inner:1 radius_outer:3 segments:16}");
-    let ring = &scene.nodes()[0].geometry;
+    let ring = scene.nodes()[0].geometry().unwrap();
     for (y, z, v) in [
         (0., -1., 0.),
         (1., -2., 0.25),
@@ -90,7 +90,7 @@ fn torus_wraps_at_the_back_and_along_the_inside() {
 #[test]
 fn cylinder_ends_have_independent_upright_disks() {
     let scene = meshes("Cylinder {radius_top:1 radius_bottom:2 height:4 segments:4}");
-    let mesh = &scene.nodes()[0].geometry;
+    let mesh = scene.nodes()[0].geometry().unwrap();
     for (position, uv) in [
         ([0., 2., 0.], [0.25, 0.75]),
         ([0., 2., -1.], [0.25, 0.5]),
@@ -124,7 +124,7 @@ fn round_surfaces_run_from_back_to_left_and_close_at_the_back() {
                 (0., -1., 1.),
             ] {
                 assert!(
-                    has_uv(&node.geometry, [x, y, z], [u, v]),
+                    has_uv(node.geometry().unwrap(), [x, y, z], [u, v]),
                     "n={n}, y={y}, UV {u}, {v}"
                 );
             }
@@ -148,7 +148,7 @@ fn each_pole_and_cone_tip_samples_the_middle_of_its_sector() {
         (3, 1., 0.),
         (3, -1., 1.),
     ] {
-        let mesh = &scene.nodes()[index].geometry;
+        let mesh = scene.nodes()[index].geometry().unwrap();
         let mut sectors = Vec::new();
         for triangle in mesh.indices.as_chunks::<3>().0 {
             let corners = triangle.map(|i| i as usize);
@@ -193,7 +193,7 @@ fn every_triangle_has_finite_in_range_unmirrored_uvs() {
              Capsule {{radius:0.5 height:4 segments:{n}}}"
         ));
         for (index, node) in scene.nodes().iter().enumerate() {
-            let mesh = &node.geometry;
+            let mesh = node.geometry().unwrap();
             assert_eq!(
                 mesh.uvs.len(),
                 mesh.positions.len(),
@@ -219,7 +219,7 @@ fn every_triangle_has_finite_in_range_unmirrored_uvs() {
 #[test]
 fn thin_capsule_keeps_the_last_ring_above_the_bottom_uv_edge() {
     let scene = meshes("Capsule {height:3.9 radius:0.00000006 segments:4}");
-    let mesh = &scene.nodes()[0].geometry;
+    let mesh = scene.nodes()[0].geometry().unwrap();
     for (&[_, y, _], &[_, v]) in mesh.positions.iter().zip(&mesh.uvs) {
         if y.abs() < 1.95 {
             assert!(v > 0. && v < 1., "ring at {y} reached a pole at V={v}");
@@ -238,7 +238,8 @@ fn cylinder_uvs_do_not_depend_on_rounded_rim_positions() {
         unreachable!()
     };
     assert_eq!(
-        unit.geometry.uvs, tiny.geometry.uvs,
+        unit.geometry().unwrap().uvs,
+        tiny.geometry().unwrap().uvs,
         "unit and subnormal rims"
     );
 }

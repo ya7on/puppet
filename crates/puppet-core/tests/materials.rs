@@ -24,14 +24,14 @@ fn references_preserve_identity_across_declaration_order_and_meshing() {
     };
     assert_eq!(a.name.as_deref(), Some("first"));
     assert_eq!(
-        scene.materials()[plain.material.index()].name,
+        scene.materials()[plain.material().unwrap().index()].name,
         None,
         "implicit material"
     );
     assert_eq!(b.name.as_deref(), Some("second"));
-    assert_eq!(c.material, a.material);
-    let paint = a.material;
-    let white = b.material;
+    assert_eq!(c.material().unwrap(), a.material().unwrap());
+    let paint = a.material().unwrap();
+    let white = b.material().unwrap();
     assert_ne!(paint, white);
     assert_eq!(scene.materials().len(), 3);
     assert_eq!(
@@ -44,7 +44,7 @@ fn references_preserve_identity_across_declaration_order_and_meshing() {
     );
     assert_eq!(scene.materials()[white.index()].albedo_color, Color::WHITE);
     let scene = scene.into_meshes();
-    assert_eq!(scene.nodes()[3].material, paint);
+    assert_eq!(scene.nodes()[3].material().unwrap(), paint);
     assert_eq!(
         scene.materials()[white.index()].name.as_deref(),
         Some("white")

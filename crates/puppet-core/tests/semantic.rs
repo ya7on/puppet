@@ -18,7 +18,10 @@ fn builds_named_and_anonymous_boxes_in_order() {
     assert_eq!(nodes.len(), 3);
     assert_eq!(nodes[0].name.as_deref(), Some("base"));
     assert_eq!(nodes[0].transform.position, [-1., 2.5, 0.]);
-    assert_eq!(nodes[0].geometry, Primitive::Box { size: [2., 3., 4.] });
+    assert_eq!(
+        *nodes[0].geometry().unwrap(),
+        Primitive::Box { size: [2., 3., 4.] }
+    );
     assert_eq!(nodes[1].name, None);
     assert_eq!(nodes[1].transform.position, [0.; 3]);
 }
@@ -297,7 +300,7 @@ fn lowers_example_models_with_explicit_and_inherited_positions() {
         .iter()
         .chain(cube.nodes())
         .map(|node| {
-            let Primitive::Box { size } = node.geometry else {
+            let Primitive::Box { size } = *node.geometry().unwrap() else {
                 panic!("expected a box")
             };
             (node.name.as_deref(), node.transform.position, size)
@@ -325,7 +328,7 @@ fn rounds_decimal_literals_once_to_the_nearest_float() {
     let node = &scene.nodes()[0];
     let next = 1.0_f32.next_up();
     assert_eq!(
-        node.geometry,
+        *node.geometry().unwrap(),
         Primitive::Box {
             size: [next, 1., 16777216.]
         }
@@ -347,7 +350,7 @@ fn accepts_extreme_finite_floats_when_box_half_extents_survive() {
         .into_meshes();
     let node = &meshes.nodes()[0];
     assert_eq!(node.transform.position, [f32::MIN, 0., f32::MAX]);
-    for [x, y, z] in &node.geometry.positions {
+    for [x, y, z] in &node.geometry().unwrap().positions {
         assert_eq!(x.abs(), f32::MAX * 0.5);
         assert_eq!(y.abs(), 0.5);
         assert_eq!(z.abs(), f32::from_bits(1));
@@ -411,7 +414,7 @@ fn box_width_must_survive_halving_after_a_single_rounding() {
         let source = format!("Box {{width:{width} height:1 depth:1}}");
         let scene = analyze(&parse(&source).unwrap()).unwrap().into_scene();
         assert_eq!(
-            scene.nodes()[0].geometry,
+            *scene.nodes()[0].geometry().unwrap(),
             Primitive::Box {
                 size: [f32::from_bits(2), 1., 1.]
             },
@@ -486,12 +489,15 @@ fn a_shape_keeps_its_geometry_when_it_contains_another_shape() {
         panic!("expected the box and its nested sphere")
     };
     assert_eq!(
-        body.geometry,
+        *body.geometry().unwrap(),
         Primitive::Box { size: [1., 2., 3.] },
         "outer box"
     );
     assert!(
-        matches!(head.geometry, Primitive::Sphere { radius: 0.5, .. }),
+        matches!(
+            *head.geometry().unwrap(),
+            Primitive::Sphere { radius: 0.5, .. }
+        ),
         "inner sphere"
     );
 }
@@ -519,4 +525,40 @@ fn deepest_allowed_shape_counts_as_geometry() {
     analyze(&doc).unwrap();
     let errors = parse(&nested(32)).unwrap_err();
     assert_eq!(errors[0].code, puppet_parser::DiagnosticCode::InvalidSyntax);
+}
+
+#[test]
+fn meshing_keeps_transform_only_roots_without_allocating_materials_for_them() {
+    let doc = parse(
+        "Object {} Spatial pivot { position_z:2 rotation_x:30 scale_y:4 }
+                     Sphere { radius:1 material:paint } Material paint {}",
+    )
+    .unwrap();
+    let scene = analyze(&doc).unwrap().into_scene();
+    let roots = scene.roots().to_vec();
+    let meshes = scene.into_meshes();
+    assert_eq!(meshes.roots(), roots, "stable root IDs");
+    let [pivot, sphere] = meshes.roots() else {
+        panic!("expected two spatial roots")
+    };
+    let group = &meshes.nodes()[pivot.index()];
+    assert_eq!(group.name.as_deref(), Some("pivot"), "group name");
+    assert_eq!(
+        group.transform,
+        puppet_core::Transform {
+            position: [0., 0., 2.],
+            rotation: [30., 0., 0.],
+            scale: [1., 4., 1.]
+        },
+        "group transform"
+    );
+    assert!(
+        group.geometry().is_none() && group.material().is_none(),
+        "empty group"
+    );
+    assert_eq!(meshes.materials().len(), 1, "only paint");
+    assert!(
+        meshes.nodes()[sphere.index()].geometry().is_some(),
+        "sphere mesh"
+    );
 }

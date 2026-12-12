@@ -38,11 +38,18 @@ pub fn analyze(document: &Document) -> Result<Analysis<'_>, Vec<Diagnostic>> {
 
 #[derive(Debug, PartialEq)]
 pub struct Scene<T = Primitive> {
+    roots: Vec<NodeId>,
     nodes: Vec<Node<T>>,
     materials: Vec<Material>,
 }
 
 impl<T> Scene<T> {
+    /// Root nodes in source order. Indices refer to the flat node table.
+    pub fn roots(&self) -> &[NodeId] {
+        &self.roots
+    }
+
+    /// All spatial nodes in depth-first declaration order.
     pub fn nodes(&self) -> &[Node<T>] {
         &self.nodes
     }
@@ -56,8 +63,41 @@ impl<T> Scene<T> {
 pub struct Node<T> {
     pub name: Option<String>,
     pub transform: Transform,
-    pub geometry: T,
-    pub material: MaterialId,
+    pub children: Vec<NodeId>,
+    pub content: NodeContent<T>,
+}
+
+/// A transform-only group has neither a mesh nor a material.
+#[derive(Debug, PartialEq)]
+pub enum NodeContent<T> {
+    Empty,
+    Geometry { geometry: T, material: MaterialId },
+}
+
+impl<T> Node<T> {
+    pub fn geometry(&self) -> Option<&T> {
+        match &self.content {
+            NodeContent::Empty => None,
+            NodeContent::Geometry { geometry, .. } => Some(geometry),
+        }
+    }
+
+    pub fn material(&self) -> Option<MaterialId> {
+        match self.content {
+            NodeContent::Empty => None,
+            NodeContent::Geometry { material, .. } => Some(material),
+        }
+    }
+}
+
+/// Index into one scene's node table, preserved during meshing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct NodeId(usize);
+
+impl NodeId {
+    pub fn index(self) -> usize {
+        self.0
+    }
 }
 
 /// Scale along local axes, rotate about the local origin, then translate in meters.
@@ -118,40 +158,51 @@ impl Scene {
             .map(|node| Node {
                 name: node.name,
                 transform: node.transform,
-                material: node.material,
-                geometry: match node.geometry {
-                    Primitive::ExtrudedPolygon { points, height } => {
-                        Mesh::extruded_polygon(points, height)
-                    }
-                    Primitive::Box { size } => Mesh::cuboid(size),
-                    Primitive::Prism {
-                        size,
-                        left_to_right,
-                    } => Mesh::prism(size, left_to_right),
-                    Primitive::Plane { size } => Mesh::plane(size),
-                    Primitive::Sphere { radius, segments } => Mesh::round(radius, radius, segments),
-                    Primitive::Capsule {
-                        radius,
-                        height,
-                        segments,
-                    } => Mesh::round(radius, geometry::half_extent(height), segments),
-                    Primitive::Torus {
-                        radius_inner,
-                        radius_outer,
-                        segments,
-                    } => Mesh::torus(radius_inner, radius_outer, segments),
-                    Primitive::Cylinder {
-                        radius_top,
-                        radius_bottom,
-                        height,
-                        segments,
-                    } => Mesh::cylinder(radius_top, radius_bottom, height, segments),
+                children: node.children,
+                content: match node.content {
+                    NodeContent::Empty => NodeContent::Empty,
+                    NodeContent::Geometry { geometry, material } => NodeContent::Geometry {
+                        geometry: geometry.into_mesh(),
+                        material,
+                    },
                 },
             })
             .collect();
         Scene {
+            roots: self.roots,
             nodes,
             materials: self.materials,
+        }
+    }
+}
+
+impl Primitive {
+    fn into_mesh(self) -> Mesh {
+        match self {
+            Primitive::ExtrudedPolygon { points, height } => Mesh::extruded_polygon(points, height),
+            Primitive::Box { size } => Mesh::cuboid(size),
+            Primitive::Prism {
+                size,
+                left_to_right,
+            } => Mesh::prism(size, left_to_right),
+            Primitive::Plane { size } => Mesh::plane(size),
+            Primitive::Sphere { radius, segments } => Mesh::round(radius, radius, segments),
+            Primitive::Capsule {
+                radius,
+                height,
+                segments,
+            } => Mesh::round(radius, geometry::half_extent(height), segments),
+            Primitive::Torus {
+                radius_inner,
+                radius_outer,
+                segments,
+            } => Mesh::torus(radius_inner, radius_outer, segments),
+            Primitive::Cylinder {
+                radius_top,
+                radius_bottom,
+                height,
+                segments,
+            } => Mesh::cylinder(radius_top, radius_bottom, height, segments),
         }
     }
 }

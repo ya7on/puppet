@@ -4,7 +4,8 @@ mod plan;
 use std::collections::HashMap;
 
 use crate::{
-    Material, MaterialId, Node, Primitive, Scene, Transform, diagnostics, geometry,
+    Material, MaterialId, Node, NodeContent, NodeId, Primitive, Scene, Transform, diagnostics,
+    geometry,
     hir::ObjectTree,
     ids::{ClassId, InstanceId},
     lint,
@@ -134,40 +135,54 @@ impl Lowering {
             let instance = &tree[id];
             let properties = tree.properties(id);
             let value = |index: usize| properties[index].expect("bound property").value();
-            let Plan::Primitive { slots, geometry } = self.plan(instance.class_id) else {
-                continue;
+            let (transform, content) = match self.plan(instance.class_id) {
+                Plan::Object | Plan::Material { .. } => continue,
+                Plan::Spatial(slots) => (slots, NodeContent::Empty),
+                Plan::Primitive { slots, geometry } => {
+                    let target = slots
+                        .material
+                        .and_then(|slot| properties[slot])
+                        .map(|argument| {
+                            let Value::Ref(id) = argument.value() else {
+                                unreachable!("bound material reference")
+                            };
+                            id
+                        });
+                    let material = *ids.entry(target).or_insert_with(|| {
+                        let index = MaterialId(materials.len());
+                        materials.push(match target {
+                            Some(id) => self.material(tree, id),
+                            None => Material::DEFAULT,
+                        });
+                        index
+                    });
+                    (
+                        &slots.transform,
+                        NodeContent::Geometry {
+                            geometry: geometry.lower(value, tree),
+                            material,
+                        },
+                    )
+                }
             };
-            let geometry = geometry.lower(value, tree);
-            let target = slots
-                .material
-                .and_then(|slot| properties[slot])
-                .map(|argument| {
-                    let Value::Ref(id) = argument.value() else {
-                        unreachable!("bound material reference")
-                    };
-                    id
-                });
-            let material = *ids.entry(target).or_insert_with(|| {
-                let index = MaterialId(materials.len());
-                materials.push(match target {
-                    Some(id) => self.material(tree, id),
-                    None => Material::DEFAULT,
-                });
-                index
-            });
             let component = |index| value(index).float();
             nodes.push(Node {
-                material,
                 name: instance.name.map(str::to_owned),
                 transform: Transform {
-                    position: slots.position.map(component),
-                    rotation: slots.rotation.map(component),
-                    scale: slots.scale.map(component),
+                    position: transform.position.map(component),
+                    rotation: transform.rotation.map(component),
+                    scale: transform.scale.map(component),
                 },
-                geometry,
+                children: Vec::new(),
+                content,
             });
         }
-        Ok(Scene { nodes, materials })
+        let roots = (0..nodes.len()).map(NodeId).collect();
+        Ok(Scene {
+            roots,
+            nodes,
+            materials,
+        })
     }
 
     fn material(&self, tree: &ObjectTree, id: InstanceId) -> Material {

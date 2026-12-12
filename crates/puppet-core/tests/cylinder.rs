@@ -13,11 +13,14 @@ fn mixed_model_keeps_class_order_positions_and_segment_defaults() {
     let [foundation, base, tower, roof] = scene.nodes() else {
         panic!("expected four parts")
     };
-    assert!(matches!(foundation.geometry, Primitive::Box { .. }));
+    assert!(matches!(
+        *foundation.geometry().unwrap(),
+        Primitive::Box { .. }
+    ));
     assert_eq!(base.name.as_deref(), Some("base"));
     assert_eq!(base.transform.position, [0., 0.4, 0.]);
     assert_eq!(
-        base.geometry,
+        *base.geometry().unwrap(),
         Primitive::Cylinder {
             radius_top: 0.6,
             radius_bottom: 0.9,
@@ -26,7 +29,7 @@ fn mixed_model_keeps_class_order_positions_and_segment_defaults() {
         }
     );
     assert_eq!(
-        tower.geometry,
+        *tower.geometry().unwrap(),
         Primitive::Cylinder {
             radius_top: 0.6,
             radius_bottom: 0.6,
@@ -35,7 +38,7 @@ fn mixed_model_keeps_class_order_positions_and_segment_defaults() {
         }
     );
     assert_eq!(
-        roof.geometry,
+        *roof.geometry().unwrap(),
         Primitive::Cylinder {
             radius_top: 0.,
             radius_bottom: 0.8,
@@ -173,7 +176,7 @@ fn tiny_dimensions_must_preserve_the_height_and_each_ring_sector() {
             .unwrap()
             .into_scene()
             .into_meshes();
-        let mesh = &scene.nodes()[0].geometry;
+        let mesh = scene.nodes()[0].geometry().unwrap();
         assert!(
             mesh.positions.contains(&[radius, height * 0.5, 0.]),
             "{source}"
@@ -211,7 +214,7 @@ fn flat_normals_are_perpendicular_to_the_exported_triangle_edges() {
             .unwrap()
             .into_scene()
             .into_meshes();
-        let mesh = &scene.nodes()[0].geometry;
+        let mesh = scene.nodes()[0].geometry().unwrap();
         for triangle in mesh.indices.as_chunks::<3>().0 {
             let [a, b, c] = triangle.map(|index| mesh.positions[index as usize].map(f64::from));
             let [normal, second, third] = triangle.map(|i| mesh.normals[i as usize]);
@@ -253,7 +256,7 @@ fn closed_flat_faces_follow_both_radii_with_outward_winding() {
         let node = &meshes.nodes()[0];
         assert_eq!(node.name.as_deref(), Some("part"), "{source}");
         assert_eq!(node.transform.position, [3., 2., -1.], "{source}");
-        let mesh = &node.geometry;
+        let mesh = node.geometry().unwrap();
         let caps = usize::from(top > 0.) + usize::from(bottom > 0.);
         assert_eq!(mesh.indices.len(), 6 * n * caps, "{source}");
         assert_eq!(mesh.positions.len(), mesh.normals.len(), "{source}");
