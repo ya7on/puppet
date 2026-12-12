@@ -18,11 +18,8 @@ pub(super) fn build(lowering: &Lowering, tree: &ObjectTree) -> Scene {
         },
         materials: HashMap::new(),
     };
-    for id in tree.ids() {
-        if let Some(node) = builder.node(id) {
-            builder.scene.roots.push(NodeId(builder.scene.nodes.len()));
-            builder.scene.nodes.push(node);
-        }
+    for &root in &tree.roots {
+        builder.visit(root, None);
     }
     builder.scene
 }
@@ -36,6 +33,24 @@ struct Builder<'a, 'doc> {
 }
 
 impl Builder<'_, '_> {
+    fn visit(&mut self, id: InstanceId, parent: Option<NodeId>) {
+        // Non-spatial declarations leave the nearest spatial ancestor in effect.
+        let spatial_parent = if let Some(node) = self.node(id) {
+            let current = NodeId(self.scene.nodes.len());
+            self.scene.nodes.push(node);
+            match parent {
+                Some(parent) => self.scene.nodes[parent.index()].children.push(current),
+                None => self.scene.roots.push(current),
+            }
+            Some(current)
+        } else {
+            parent
+        };
+        for &child in &self.tree[id].children {
+            self.visit(child, spatial_parent);
+        }
+    }
+
     fn node(&mut self, id: InstanceId) -> Option<Node<Primitive>> {
         let instance = &self.tree[id];
         let properties = self.tree.properties(id);
