@@ -15,6 +15,7 @@ edition = "2024"
 puppet-parser = { path = "crates/puppet-parser" }
 puppet-core = { path = "crates/puppet-core" }
 puppet-gltf = { path = "crates/puppet-gltf" }
+robust = "1.2"
 ariadne = "0.6"
 chumsky = { version = "0.14", default-features = false, features = ["std"] }
 clap = { version = "4", features = ["derive", "env"] }

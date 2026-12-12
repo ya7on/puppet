@@ -183,8 +183,33 @@ pub(crate) const TORUS: Class = Class {
     children: &[],
 };
 
+pub(crate) const POINTS: Parameter = Parameter {
+    name: "points",
+    kind: Type::Array(&Type::Array(&Type::Float)),
+    requirement: Requirement::Required,
+    constraints: &[],
+};
+
+pub(crate) const EXTRUDED_POLYGON: Class = Class {
+    name: "ExtrudedPolygon",
+    parent: Some(PRIMITIVE.name),
+    kind: ClassKind::Concrete,
+    parameters: &[POINTS, HEIGHT],
+    children: &[],
+};
+
 pub(crate) const BUILTINS: &[Class] = &[
-    OBJECT, SPATIAL, PRIMITIVE, BOX, PLANE, CYLINDER, SPHERE, CAPSULE, TORUS, MATERIAL,
+    OBJECT,
+    SPATIAL,
+    PRIMITIVE,
+    BOX,
+    PLANE,
+    CYLINDER,
+    SPHERE,
+    CAPSULE,
+    TORUS,
+    EXTRUDED_POLYGON,
+    MATERIAL,
 ];
 
 pub(crate) mod box_help {

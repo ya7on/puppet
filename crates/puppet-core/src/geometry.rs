@@ -1,17 +1,25 @@
 //! Geometry checks and calculations shared with mesh generation.
+pub(crate) mod polygon;
 pub(crate) mod round;
 pub(crate) mod torus;
 
-use puppet_parser::{Diagnostic, DiagnosticCode, span::Span};
+use puppet_parser::{
+    Diagnostic, DiagnosticCode,
+    span::{Span, Spanned},
+};
 
 use crate::{
     constraints::{self, Constraint},
-    hir::Argument,
+    hir::{Argument, ObjectTree},
     types::{Type, Value},
 };
 
 /// Resolved property slots shared by class validation and lowering.
 pub(crate) enum Plan {
+    ExtrudedPolygon {
+        points: usize,
+        height: usize,
+    },
     Box {
         dimensions: [usize; 3],
     },
@@ -41,10 +49,16 @@ impl Plan {
         &self,
         slot: usize,
         name: &str,
-        value: Value,
-        span: Span,
+        input: Spanned<Value>,
+        tree: &ObjectTree,
     ) -> Option<Diagnostic> {
         let full_length = match self {
+            Self::ExtrudedPolygon { points, height } => {
+                if slot == *points {
+                    return polygon::validate(tree, input);
+                }
+                slot == *height
+            }
             Self::Box { dimensions } => dimensions.contains(&slot),
             Self::Plane { dimensions } => dimensions.contains(&slot),
             Self::Round { height, .. } => *height == Some(slot),
@@ -52,7 +66,7 @@ impl Plan {
             Self::Cylinder { height, .. } => *height == slot,
         };
         if full_length {
-            return validate_dimension(name, value.float(), span);
+            return validate_dimension(name, input.inner.float(), input.span);
         }
         None
     }
@@ -69,7 +83,7 @@ impl Plan {
         };
         let count = |slot| argument(slot).map(|arg| segment_count(arg.value()));
         match *self {
-            Self::Box { .. } | Self::Plane { .. } => {}
+            Self::Box { .. } | Self::Plane { .. } | Self::ExtrudedPolygon { .. } => {}
             Self::Torus {
                 radius_inner,
                 radius_outer,

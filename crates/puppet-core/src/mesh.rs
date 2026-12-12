@@ -1,4 +1,5 @@
 mod cylinder;
+mod polygon;
 mod round;
 
 const QUAD_INDICES: [u32; 6] = [0, 1, 2, 0, 2, 3];

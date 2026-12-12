@@ -77,7 +77,11 @@ impl ClassRegistry {
                 return Err(RegistryError::UnknownParent(class.name, parent));
             }
             for parameter in class.parameters {
-                if let Type::Ref(target) = parameter.kind
+                let mut kind = parameter.kind;
+                while let Type::Array(element) = kind {
+                    kind = *element;
+                }
+                if let Type::Ref(target) = kind
                     && !pending.contains_key(target)
                 {
                     return Err(RegistryError::UnknownReference(class.name, target));

@@ -21,10 +21,12 @@ Each axis has its own [default](values.md#omitted-properties). Puppet always app
 
 ## Position
 
-`position_x`, `position_y` and `position_z` locate the center in meters
+`position_x`, `position_y` and `position_z` locate the local origin in meters
 along the [world axes](transforms.md#local-and-world-axes). Positive
 `position_y` places it above Y = 0, even after a turn. Negative coordinates
 are valid. Moving one shape leaves every other shape in place.
+For [ExtrudedPolygon](extruded-polygon.md), the origin is at `[0 0]`
+halfway between the ends. All other shapes are centered on their origin.
 
 <a id="rotation_x"></a>
 <a id="rotation_y"></a>
@@ -33,7 +35,7 @@ are valid. Moving one shape leaves every other shape in place.
 ## Rotation
 
 `rotation_x`, `rotation_y` and `rotation_z` give angles in degrees about
-the center. Negative angles reverse the turn. Full turns preserve orientation,
+the local origin. Negative angles reverse the turn. Full turns preserve orientation,
 so `450` and `90` have the same effect. Combined turns use
 [local Y, then X, then Z](transforms.md#rotation-order).
 
@@ -45,7 +47,7 @@ so `450` and `90` have the same effect. Combined turns use
 
 `scale_x`, `scale_y` and `scale_z` are unitless multipliers along the
 shape's local axes. A factor of `0.5` halves the length along one axis
-while keeping the center fixed. Zero and negative factors produce
+while keeping the local origin fixed. Zero and negative factors produce
 [`P005`](errors.md#p005).
 
 ## Stretching a sphere {#example}

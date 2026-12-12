@@ -7,8 +7,9 @@
 2. [puppet-parser](puppet-parser/README.md) tokenizes the text, attaches byte ranges,
    rejects malformed numbers such as `1height` and malformed colors such as
    `#FFF` with `P001`, then builds an ordered AST of
-   blocks and scalar properties. Numeric literals retain their exact spelling.
-   Brackets and commas produce `P001`.
+   blocks and properties. Numeric literals retain their exact spelling.
+   Square brackets delimit arrays. Commas and combined array and block
+   nesting beyond 32 levels produce `P001`.
 3. [puppet-core](puppet-core/README.md) resolves built-in inheritance on first
    use, validates constraints and typed defaults, and checks that each concrete
    class has a conversion that handles all its properties. Later compilations
@@ -38,6 +39,9 @@
    require distinct ring heights and sectors after rounding to mesh coordinates.
    A torus needs a positive inner radius below its outer radius. Adjacent
    rings must retain distinct radii and heights, and each must keep its sectors.
+   Polygon outlines must have at least three pairs of Float coordinates.
+   Validation rejects coincident corners, overlapping edges and intersections
+   after rounding, including on the implicit closing edge.
    A validated tree must have a top-level primitive. A model with only
    materials fails with `P004` at the first `Material` keyword. An empty
    document reports `P004` at the start of the file. Both diagnostics list
@@ -57,6 +61,8 @@
    without a reference creates a shared unnamed material with these defaults.
    The mesh stage converts primitives to
    local-space triangles while preserving names, transforms and material IDs.
+   Polygon meshes triangulate the local XZ outline and connect the caps
+   at ±half the height with flat sides.
    Circular rings start at local −Z and advance toward −X. The mesh assigns
    a UV pair to each vertex and splits vertices at seams and poles.
    The CLI creates missing output directories, then rejects an output path

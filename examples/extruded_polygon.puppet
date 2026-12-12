@@ -1,0 +1,11 @@
+Material clay { albedo_color: #C9714F }
+
+ExtrudedPolygon step {
+    height: 0.2
+    position_y: 0.1
+    material: clay
+    points: [
+        [0 0] [2 0] [2 1]
+        [1 1] [1 2] [0 2]
+    ]
+}

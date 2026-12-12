@@ -116,6 +116,7 @@ cargo run -- bake examples/beam.puppet -o output/beam.glb
 cargo run -- bake examples/box.puppet -o output/box.glb
 cargo run -- bake examples/cube.puppet -o output/cube.glb
 cargo run -- bake examples/cylinder.puppet -o output/cylinder.glb
+cargo run -- bake examples/extruded_polygon.puppet -o output/extruded_polygon.glb
 cargo run -- bake examples/figure.puppet -o output/figure.glb
 cargo run -- bake examples/materials.puppet -o output/materials.glb
 cargo run -- bake examples/plane.puppet -o output/plane.glb
@@ -125,6 +126,7 @@ gltf_validator output/beam.glb
 gltf_validator output/box.glb
 gltf_validator output/cube.glb
 gltf_validator output/cylinder.glb
+gltf_validator output/extruded_polygon.glb
 gltf_validator output/figure.glb
 gltf_validator output/materials.glb
 gltf_validator output/plane.glb

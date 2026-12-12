@@ -1,9 +1,10 @@
 //! Resolve property slots once for each concrete class.
 use crate::{
     classes::{
-        ALBEDO_COLOR, BOX, CAPSULE, CYLINDER, DEPTH, HEIGHT, MATERIAL, MATERIAL_REF, MAX_SEGMENTS,
-        METALLIC, MIN_SEGMENTS, PLANE, POSITION, RADIUS, RADIUS_BOTTOM, RADIUS_INNER, RADIUS_OUTER,
-        RADIUS_TOP, ROTATION, ROUGHNESS, SCALE, SEGMENTS, SPHERE, TORUS, WIDTH,
+        ALBEDO_COLOR, BOX, CAPSULE, CYLINDER, DEPTH, EXTRUDED_POLYGON, HEIGHT, MATERIAL,
+        MATERIAL_REF, MAX_SEGMENTS, METALLIC, MIN_SEGMENTS, PLANE, POINTS, POSITION, RADIUS,
+        RADIUS_BOTTOM, RADIUS_INNER, RADIUS_OUTER, RADIUS_TOP, ROTATION, ROUGHNESS, SCALE,
+        SEGMENTS, SPHERE, TORUS, WIDTH,
     },
     geometry,
     parameter::{Parameter, Requirement},
@@ -52,6 +53,16 @@ impl Plan {
             return Ok(Self::Primitive {
                 slots,
                 geometry: geometry::Plan::Plane { dimensions },
+            });
+        }
+        if class.name == EXTRUDED_POLYGON.name {
+            let (slots, [points, height]) = bind_slots(class, [POINTS.name, HEIGHT.name])?;
+            if class.parameters[points] != POINTS || !is_length(&class.parameters[height]) {
+                return Err(BindingError::IncompatiblePrimitive(class.name));
+            }
+            return Ok(Self::Primitive {
+                slots,
+                geometry: geometry::Plan::ExtrudedPolygon { points, height },
             });
         }
         if class.name == CYLINDER.name {

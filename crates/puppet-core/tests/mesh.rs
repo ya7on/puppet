@@ -130,6 +130,7 @@ fn every_shape_preserves_its_transform_without_changing_the_local_mesh() {
     for shape in [
         "Box {width:1 height:2 depth:3",
         "Plane {width:1 depth:3",
+        "ExtrudedPolygon {points:[[0 0][1 0][0 1]] height:2",
         "Sphere {radius:1",
         "Cylinder {radius_top:0 radius_bottom:1 height:2",
         "Capsule {radius:1 height:3",

@@ -2,9 +2,9 @@
 
 <a id="types-and-values"></a>
 
-Write one number, color or object name after the colon. The property
+Write one number, color, object name or array after the colon. The property
 selects the type automatically. Puppet has no type annotations, quoted
-strings, arrays or arithmetic expressions.
+strings or arithmetic expressions.
 
 | Type | Example | Where to use it |
 | --- | --- | --- |
@@ -12,6 +12,21 @@ strings, arrays or arithmetic expressions.
 | [`Int`](#numeric-types) | `segments: 8` | [Segment counts](properties.md#segments) |
 | [`Color`](#colors) | `albedo_color: #16876D` | The color of a [material](material.md) |
 | [`Ref<Material>`](#references) | `material: jade` | A shape's [material reference](names.md#references) |
+| [`Array<T>`](#arrays) | `points: [[0 0] [1 0] [0 1]]` | [Polygon outlines](extruded-polygon.md#points) |
+
+## Arrays
+
+Enclose the elements in square brackets and separate them with whitespace.
+A comma gives [P001](errors.md#p001). The property determines the type
+of every element. For example, `points` takes `Array<Array<Float>>`.
+The outer array lists points in order. Each inner array holds X and Z.
+
+```puppet
+ExtrudedPolygon ramp { points: [[0 0] [1.5 0] [0 1]] height: 1 }
+```
+
+Supplying an array for a numeric property gives [P005](errors.md#p005).
+Blocks and arrays together can nest up to 32 levels.
 
 ## Numeric types
 

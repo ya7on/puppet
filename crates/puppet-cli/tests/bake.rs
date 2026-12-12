@@ -181,7 +181,7 @@ fn invalid_sources_never_replace_the_previous_model() {
         ("Box {width:1 width:4 height:2 depth:3}", "P002", "1:14"),
         ("Box {width:1 height:2 depth:3\n Box {}}", "P003", "2:2"),
         ("Box {\n height: -2 width:1 depth:3}", "P005", "2:10"),
-        ("Box {position:[1,2,3]}", "P001", "1:15"),
+        ("Box {position:[1,2,3]}", "P001", "1:17"),
         ("Box {width:1height:2depth:3}", "P001", "1:12"),
         (
             "Box {width:1 height:2 depth:3 position_y:bad}",
@@ -197,6 +197,11 @@ fn invalid_sources_never_replace_the_previous_model() {
             "Box other {width:1 height:1 depth:1}\nBox {material:other width:1 height:1 depth:1}",
             "P005",
             "2:15",
+        ),
+        (
+            "ExtrudedPolygon { height:1 points:[[0 0]\n [1] [0 1]] }",
+            "P005",
+            "2:2",
         ),
         ("// hello\n@", "P001", "2:1"),
     ] {

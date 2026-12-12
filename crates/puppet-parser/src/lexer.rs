@@ -59,7 +59,7 @@ pub(crate) fn lex(id: SourceId, source: &str) -> Result<Vec<(Token<'_>, Span)>, 
     let color = just('#')
         .then(
             any()
-                .filter(|c: &char| !c.is_whitespace() && !"{}:/".contains(*c))
+                .filter(|c: &char| !c.is_whitespace() && !"{}[]:/".contains(*c))
                 .repeated(),
         )
         .to_slice()
@@ -76,7 +76,7 @@ pub(crate) fn lex(id: SourceId, source: &str) -> Result<Vec<(Token<'_>, Span)>, 
         text::ascii::ident().map(Token::Ident),
         number,
         color,
-        one_of("{}:").map(Token::Punct),
+        one_of("{}[]:").map(Token::Punct),
     ));
 
     let comment = just("//")
@@ -126,7 +126,7 @@ pub(crate) fn lex(id: SourceId, source: &str) -> Result<Vec<(Token<'_>, Span)>, 
                         )
                         .with_label("unexpected character")
                         .with_help(match found {
-                            '[' | ']' | ',' => "Use one value per property. Separate properties with whitespace.",
+                            ',' => "Separate properties and array elements with whitespace.",
                             _ => "Remove this character or start a comment with //.",
                         });
                     }

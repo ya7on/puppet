@@ -7,6 +7,7 @@ work directly on each shape.
 | Group | Properties |
 | --- | --- |
 | Dimensions | [`width`](#width) · [`height`](#height) · [`depth`](#depth) |
+| Polygon outline | [`points`](#points) |
 | Round shapes | [`radius`](#radius) · [`radius_top`](#radius_top) · [`radius_bottom`](#radius_bottom) · [`segments`](#segments) |
 | Torus radii | [`radius_inner`](#radius_inner) · [`radius_outer`](#radius_outer) |
 | Position | [`position_x`](#position_x) · [`position_y`](#position_y) · [`position_z`](#position_z) |
@@ -26,6 +27,7 @@ Required [Float](types.md#numeric-types). Measure along local Y in meters before
 | Class | What to measure |
 | --- | --- |
 | [Box](box.md#height) | Distance between the bottom and top faces, greater than zero. |
+| [ExtrudedPolygon](extruded-polygon.md#height) | Full thickness, greater than zero. |
 | [Cylinder](cylinder.md#height) | Distance between the ends, greater than zero. A pointed end counts. |
 | [Capsule](capsule.md#height) | Tip to tip, including both hemispheres. At least twice the radius. |
 
@@ -35,6 +37,11 @@ For a [vertical plane](plane.md#facing-direction), set `depth` and rotate around
 
 [Box](box.md#depth) and [Plane](plane.md#depth) · Required [Float](types.md#numeric-types).
 Full length along local Z in meters. Must be positive.
+
+## points
+
+[ExtrudedPolygon](extruded-polygon.md#points) · Required [`Array<Array<Float>>`](types.md#arrays).
+List at least three local `[x z]` pairs in meters in perimeter order. The outline closes automatically.
 
 ## radius
 
@@ -78,14 +85,14 @@ Use a whole number such as `8`. See [why `8.0` fails](values.md#segments).
 ## position_x, position_y, position_z {#position_x}
 
 [Spatial](spatial.md#position) · All shapes · [Float](types.md#numeric-types) · Default `0` per axis.
-Center in world coordinates, in meters. See [placing a shape on a surface](transforms.md#placing-a-shape-on-a-surface).
+Local origin in world coordinates, in meters. See [placing a shape on a surface](transforms.md#placing-a-shape-on-a-surface).
 
 <a id="rotation_y"></a><a id="rotation_z"></a>
 
 ## rotation_x, rotation_y, rotation_z {#rotation_x}
 
 [Spatial](spatial.md#rotation) · All shapes · [Float](types.md#numeric-types) · Default `0` per axis.
-Turn about the center in degrees. Combined rotations follow [local Y, then X, then Z](transforms.md#rotation-order).
+Turn about the local origin in degrees. Combined rotations follow [local Y, then X, then Z](transforms.md#rotation-order).
 
 <a id="scale_y"></a><a id="scale_z"></a>
 

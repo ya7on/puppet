@@ -93,7 +93,7 @@ fn syntax_diagnostics_distinguish_stray_characters_and_incomplete_tokens() {
 #[test]
 fn syntax_errors_point_to_the_offending_token_or_eof() {
     for (source, expected) in [
-        ("Box { position: [1,2,3] }", "["),
+        ("Box { position: [1,2,3] }", ","),
         ("Box { x: 1, y: 2 }", ","),
         ("Box { x: 1] }", "]"),
         ("Box { width: }", "}"),
@@ -104,14 +104,8 @@ fn syntax_errors_point_to_the_offending_token_or_eof() {
         let error = &errors[0];
         assert_eq!(error.code, DiagnosticCode::InvalidSyntax, "{error:?}");
         assert_eq!(&source[error.span.into_range()], expected, "{error:?}");
-        if matches!(expected, "[" | "]" | ",") {
-            assert!(
-                error
-                    .help
-                    .as_deref()
-                    .unwrap()
-                    .contains("one value per property")
-            );
+        if expected == "," {
+            assert!(error.help.as_deref().unwrap().contains("whitespace"));
         }
         if expected.is_empty() {
             assert_eq!(error.span.start, source.len());
@@ -290,4 +284,52 @@ fn rejects_invalid_colors_as_one_literal() {
         assert_eq!(&source[error.span.into_range()], literal);
         assert!(error.label.contains("#RRGGBB"));
     }
+}
+
+#[test]
+fn arrays_preserve_element_spans_and_literal_kinds() {
+    let source = "Shape { data: [ [] // row\n [-2 3.0] #abcdef name ] }";
+    let doc = parse(source).unwrap();
+    let Item::Property(prop) = &doc.blocks[0].body[0].inner else {
+        panic!()
+    };
+    let Value::Array(items) = &prop.value.inner else {
+        panic!()
+    };
+    assert_eq!(
+        items
+            .iter()
+            .map(|item| &source[item.span.into_range()])
+            .collect::<Vec<_>>(),
+        ["[]", "[-2 3.0]", "#abcdef", "name"],
+        "array element spans"
+    );
+    let Value::Array(row) = &items[1].inner else {
+        panic!()
+    };
+    assert_eq!(row[1].inner, Value::Float("3.0".into()), "decimal spelling");
+    assert_eq!(&source[row[0].span.into_range()], "-2", "signed coordinate");
+    assert!(
+        parse("Shape { data:[#ffffff] }").is_ok(),
+        "closing bracket ends a color"
+    );
+}
+
+#[test]
+fn array_nesting_counts_toward_the_block_limit() {
+    let nested = |depth| {
+        format!(
+            "Shape {{ data:{}{} }}",
+            "[".repeat(depth),
+            "]".repeat(depth)
+        )
+    };
+    parse(&nested(31)).unwrap();
+    let error = &parse(&nested(1000)).unwrap_err()[0];
+    assert!(error.message.contains("32 levels"), "{error:?}");
+    assert_eq!(
+        error.span.start,
+        "Shape { data:".len() + 31,
+        "first excessive bracket"
+    );
 }
