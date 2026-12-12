@@ -14,6 +14,9 @@ pub(crate) enum Plan {
     Box {
         dimensions: [usize; 3],
     },
+    Plane {
+        dimensions: [usize; 2],
+    },
     Round {
         radius: usize,
         height: Option<usize>,
@@ -36,7 +39,8 @@ impl Plan {
         span: Span,
     ) -> Option<Diagnostic> {
         let full_length = match self {
-            Self::Box { dimensions, .. } => dimensions.contains(&slot),
+            Self::Box { dimensions } => dimensions.contains(&slot),
+            Self::Plane { dimensions } => dimensions.contains(&slot),
             Self::Round { height, .. } => *height == Some(slot),
             Self::Cylinder { height, .. } => *height == slot,
         };
@@ -58,7 +62,7 @@ impl Plan {
         };
         let count = |slot| argument(slot).map(|arg| segment_count(arg.value()));
         match *self {
-            Self::Box { .. } => {}
+            Self::Box { .. } | Self::Plane { .. } => {}
             Self::Cylinder {
                 radius_top,
                 radius_bottom,
@@ -158,7 +162,7 @@ fn ring_survives(radius: f32, segments: u32) -> bool {
     true
 }
 
-/// The mesh places opposite faces this far from the local origin.
+/// Distance from the local origin to either end of a dimension.
 pub(crate) fn half_extent(length: f32) -> f32 {
     length * 0.5
 }

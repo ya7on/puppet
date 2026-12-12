@@ -102,6 +102,14 @@ pub(crate) const BOX: Class = Class {
     children: &[],
 };
 
+pub(crate) const PLANE: Class = Class {
+    name: "Plane",
+    parent: Some(PRIMITIVE.name),
+    kind: ClassKind::Concrete,
+    parameters: &[WIDTH, DEPTH],
+    children: &[],
+};
+
 const fn cylinder_radius(name: &'static str) -> Parameter {
     Parameter {
         constraints: &[Constraint::Gte(Value::Float(0.))],
@@ -150,7 +158,7 @@ pub(crate) const CAPSULE: Class = Class {
 };
 
 pub(crate) const BUILTINS: &[Class] = &[
-    OBJECT, SPATIAL, PRIMITIVE, BOX, CYLINDER, SPHERE, CAPSULE, MATERIAL,
+    OBJECT, SPATIAL, PRIMITIVE, BOX, PLANE, CYLINDER, SPHERE, CAPSULE, MATERIAL,
 ];
 
 pub(crate) mod box_help {

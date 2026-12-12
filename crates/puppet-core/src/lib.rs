@@ -74,6 +74,10 @@ pub enum Primitive {
     Box {
         size: [f32; 3],
     },
+    /// Width along X and depth along Z, facing +Y.
+    Plane {
+        size: [f32; 2],
+    },
     Sphere {
         radius: f32,
         segments: u32,
@@ -102,6 +106,7 @@ impl Scene {
                 material: node.material,
                 geometry: match node.geometry {
                     Primitive::Box { size } => Mesh::cuboid(size),
+                    Primitive::Plane { size } => Mesh::plane(size),
                     Primitive::Sphere { radius, segments } => Mesh::round(radius, radius, segments),
                     Primitive::Capsule {
                         radius,

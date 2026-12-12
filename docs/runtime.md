@@ -23,7 +23,7 @@
    targets and type mismatches produce `P005`. The validator applies general
    constraints in declaration order to each converted value. For each argument that
    passes, the bound class plan runs its geometry checks before HIR insertion.
-   Box dimensions and all heights must remain positive when halved.
+   Widths, heights and depths must remain positive when halved.
    Argument errors keep their source order alongside other property errors.
    Omission of a required property produces `P004`.
    An omitted optional slot stays empty and a defaulted slot takes its

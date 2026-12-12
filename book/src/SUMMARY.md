@@ -20,6 +20,7 @@
     - [Spatial](spatial.md)
         - [Primitive](primitive.md)
             - [Box](box.md)
+            - [Plane](plane.md)
             - [Cylinder](cylinder.md)
             - [Sphere](sphere.md)
             - [Capsule](capsule.md)

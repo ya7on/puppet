@@ -53,9 +53,9 @@ Box step { width: 1 height: 0.2 depth: 0.4 position_y: 0.1 }
 Puppet checks bounds after converting a literal to the property's type.
 A strict bound (`>` or `<`) excludes its endpoint. An inclusive bound
 (`>=` or `<=`) includes it. These rules belong to the class definition.
-Box dimensions, heights and sphere and capsule radii must be positive. A [cylinder](cylinder.md)
-can have one zero radius. Coordinates and angles can be negative, zero or positive.
-Scale factors must be positive.
+Widths, heights and depths must be positive, as must sphere and capsule radii.
+A [cylinder](cylinder.md) can have one zero radius. Coordinates and angles can be
+negative, zero or positive. Scale factors must be positive.
 
 For a `Float` property, Puppet rounds the literal once to the nearest
 representable value, with ties to even. For example, `16777217` rounds
@@ -64,8 +64,9 @@ magnitude is about 3.4 × 10³⁸. The smallest positive value is about
 1.4 × 10⁻⁴⁵. Overflow and nonzero inputs that round to zero produce
 [P005](errors.md#p005). Exact zeros such as `0` and `-0.0` are valid coordinates.
 
-Each [box dimension](box.md#dimensions) and each cylinder or capsule height must stay positive
-when halved to place opposite faces. The smallest usable stored length is about 2.8 × 10⁻⁴⁵ m.
+Widths, heights and depths must stay positive when halved. This applies to
+[boxes](box.md#dimensions), [planes](plane.md), cylinders and capsules.
+The smallest usable stored length is about 2.8 × 10⁻⁴⁵ m.
 Coordinates are never halved.
 
 Near this limit, rounding the half-length can change the exported size.
