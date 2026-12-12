@@ -1,10 +1,9 @@
 # Material
 
-**Concrete class** · Extends [`Object`](object.md)
+**Concrete class** · [Object](object.md) → **Material**
 
-A material controls color and reflections. To color a cube, give the
-material a name and use it in the [`material` property](primitive.md#properties)
-of the cube.
+A material controls surface color and reflections. Use the material's
+[name](names.md#references) in the shape's [`material` property](primitive.md#material).
 
 ```puppet
 {{#include ../../examples/red_cube.puppet}}
@@ -14,42 +13,67 @@ of the cube.
 cargo run -- bake examples/red_cube.puppet -o output/red_cube.glb
 ```
 
-Open the result in a glTF viewer. The cube is red. Its faces may look
-lighter or darker depending on the lighting.
+Top level · Optional [name](names.md) · No child blocks
 
 ## Properties
 
 | Property | Type | Meaning | Default | Defined by |
 | --- | --- | --- | --- | --- |
-| `albedo_color` | [Color](types.md#colors) | Base color of the surface in sRGB | `#FFFFFF` (white) | `Material` |
-| `metallic` | [Float](types.md#numeric-types) | Nonmetal (`0`) to metal (`1`) | `0` | `Material` |
-| `roughness` | [Float](types.md#numeric-types) | Smooth (`0`) to rough (`1`) | `1` | `Material` |
+| [`albedo_color`](#albedo_color) | [Color](types.md#colors) | Surface color in sRGB | `#FFFFFF` (white) | `Material` |
+| [`metallic`](#metallic) | [Float](types.md#numeric-types) | Nonmetal (`0`) to metal (`1`) | `0` | `Material` |
+| [`roughness`](#roughness) | [Float](types.md#numeric-types) | Smooth (`0`) to rough (`1`) | `1` | `Material` |
 
-Both numbers accept values from 0 to 1 inclusive. Values outside this
-range produce [P005](errors.md#p005). A shape without a `material` uses
-the same white, rough, nonmetallic surface as `Material plain {}`. All
-such shapes share one unnamed material in the GLB.
+A material has no dimensions or transforms. A model containing only
+materials fails with [P004](errors.md#p004).
 
-A material has no dimensions, transforms or child blocks. Declare it at the
-top level, anywhere in the file. The model must include at least one
-concrete [primitive](primitive.md).
+## Default material
+
+All shapes that omit [`material`](primitive.md#material) share one unnamed
+material in the GLB. Its properties match `Material plain {}` — white,
+nonmetallic and fully rough. A named material uses the same defaults
+for any properties you omit.
+
+## Surface color {#albedo_color}
+
+Use six hexadecimal digits after `#`. Puppet converts the opaque sRGB color
+to linear RGB for export. Lighting can make the same color appear lighter
+on one face and darker on another. To apply an image, use the
+[UV coordinates](uv.md) in a 3D editor.
+
+## Metallic {#metallic}
+
+Use `metallic: 1` for bare metal and `metallic: 0` for surfaces such as
+plastic or wood. On a metal, `albedo_color` tints the reflections.
+
+## Roughness {#roughness}
+
+Use a low value such as `roughness: 0.1` for sharp reflections on a polished
+surface. Increase it toward `1` to blur the reflections. Both `roughness`
+and `metallic` accept numbers from 0 to 1 inclusive. Values outside this
+range give [P005](errors.md#p005).
 
 ## Share a material
 
 ```puppet
-Box left  { width: 1 height: 1 depth: 1 position_x: -1 material: ocean }
-Cylinder right { radius_top: 0.5 radius_bottom: 0.5 height: 1 position_x: 1 material: ocean }
+Box left { width: 1 height: 1 depth: 1 position_x: -1 material: ocean }
+Cylinder right {
+    radius_top: 0.5
+    radius_bottom: 0.5
+    height: 1
+    position_x: 1
+    material: ocean
+}
 
 Material ocean { albedo_color: #3498DB }
 ```
 
-Change the color once to repaint both shapes. Puppet exports one shared
-material. Separately named materials stay independent, even when their
-properties match.
+The box and cylinder both refer to `ocean`. Changing the color once
+repaints both shapes. Puppet exports two nodes and one material. Separately
+named materials stay independent even when their properties match.
 
-Names are optional. Only named materials can be referenced. Puppet checks
-every declaration. If no shape references a material, both `check` and `bake`
-report [`W001`](errors.md#w001). Puppet leaves unused materials out of the GLB.
+Only named materials can be referenced. Puppet checks every declaration.
+Both commands report [W001](errors.md#w001) for each unused material,
+including anonymous ones. Unused materials stay out of the GLB.
 
 ## Compare reflections
 

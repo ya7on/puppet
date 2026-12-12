@@ -33,6 +33,9 @@ Run these commands from the workspace root to install
 ```sh
 cargo install mdbook --version 0.5.4 --locked
 mdbook build book
+cargo build --locked -p puppet-cli
+python3 -B -m unittest discover -s book
+python3 book/verify.py
 mdbook serve book --open
 ```
 
@@ -40,6 +43,15 @@ Edit chapters in [book/src](../book/src/) and list them in
 [SUMMARY.md](../book/src/SUMMARY.md). The tutorials include the source files
 from [examples](../examples/) directly. Run the example commands when changing
 them. The generated HTML goes to `target/book/`.
+
+Use the [reference guide](../book/src/reference.md) for navigation and keep
+setup steps in the tutorials. Give each language rule a descriptive heading,
+a valid example and a link to the relevant diagnostic for invalid values.
+Use `puppet` fences for complete models and `text` for invalid examples or
+fragments. [The verifier](../book/verify.py) uses the Python 3 standard library
+to check local chapter links, images and fragments, then runs `puppet check`
+on the rendered examples. The unused material example produces an expected
+`W001` warning.
 
 Under **Built-in classes**, give each [class](../crates/puppet-core/src/classes.rs)
 its own page and nest it under its direct parent in the summary. State its
@@ -50,14 +62,23 @@ with their values, units, defaults or required status and defining class.
 Describe child block rules and show a working example using a concrete class.
 See [Box](../book/src/box.md) and [Spatial](../book/src/spatial.md).
 
+Keep the [property index](../book/src/properties.md) in sync with the
+declarations. Use the exact property spelling as its fragment both in the
+index and on the defining class. Compare meanings when several classes
+define the same name. Include [inherited properties](../book/src/inherited.md)
+after a shape's own table. Check the rendered page at phone and desktop widths
+in both light and dark themes. Preserve existing fragments when renaming headings.
+
 The CLI links directly to headings in [the error catalog](../book/src/errors.md).
 Use the code alone as the heading, for example `## P005`. mdBook generates
 `#p005` for that heading. Keep the uppercase alias for readers who enter the
 printed code in the URL. Give each section a title, an example and a fix.
 Check the matching fragment in `target/book/errors.html` after editing the book.
 
-On pushes to `master`, the [Book workflow](../.github/workflows/book.yml)
-builds the book and publishes it to GitHub Pages using the `book` environment.
+For pull requests that change the book, examples or its workflow, the
+[Book workflow](../.github/workflows/book.yml) uploads a `puppet-book` preview.
+Extract the archive and open `index.html`. Only pushes to `master` publish the
+verified book to GitHub Pages using the `book` environment.
 
 ## Tests and coverage
 

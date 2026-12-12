@@ -1,36 +1,68 @@
 # Sphere
 
-**Concrete class** · Extends [`Primitive`](primitive.md)
+**Concrete class** · [Object](object.md) → [Spatial](spatial.md) → [Primitive](primitive.md) → **Sphere**
 
-Use a sphere for a ball, a joint or the head of a figure.
+A round shape with a smooth-shaded surface. Its radius sets the distance
+from the center to each vertex before scaling.
 
-See the [UV layout](uv.md#sphere-and-capsule) for placing an image on this shape.
+```puppet
+Sphere ball { radius: 0.25 }
+```
+
+Top level · Optional [name](names.md) · No child blocks
 
 ## Properties
 
 | Property | Type | Meaning | Default | Defined by |
 | --- | --- | --- | --- | --- |
-| `radius` | [Float](types.md) | Positive radius in meters | Required | `Sphere` |
-| `segments` | [Int](types.md) | Segments around the circumference, 3 through 256 | `32` | `Sphere` |
-{{#include spatial-properties.md}}
-| `material` | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | Shared [default material](material.md#properties) | [`Primitive`](primitive.md#properties) |
+| <a id="radius"></a>[`radius`](properties.md#radius) | [Float](types.md#numeric-types) | Positive radius in meters | Required | `Sphere` |
+| <a id="segments"></a>[`segments`](properties.md#segments) | [Int](types.md#numeric-types) | Divisions around the equator, 3 to 256 inclusive | `32` | `Sphere` |
 
-Write `Sphere` at the top level with an optional [name](syntax.md#names).
-Child blocks are forbidden.
+{{#include inherited.md}}
 
-## Shape
+## Segments and shading {#shape}
 
-The radius is the distance from the center to the surface before scaling.
-With default scale, the sphere extends from `position_y - radius` to
-`position_y + radius`. Set `position_y` equal to the radius to rest the sphere
-on the ground. Try `scale_x: 2` to make it twice as wide.
+The poles lie on the local Y axis. Each horizontal [ring](coordinates.md#round-shapes)
+starts at the back (local −Z) and advances toward the left (−X).
+The [UV seam](uv.md#sphere-and-capsule) runs down the back.
 
-Increasing `segments` rounds the outline and automatically adds detail
-along Y. Each horizontal [ring](coordinates.md#round-shapes) starts at the
-back (local −Z). The surface uses smooth shading.
+[`segments`](properties.md#segments) controls both the outline around
+the equator and the detail from the equator to each pole. Divide the segment count by four and round up
+to get the number of bands per hemisphere.
 
-## Example
+| `segments` | Bands per hemisphere | Triangles |
+| ---: | ---: | ---: |
+| 4 | 1 | 8 |
+| 16 | 4 | 224 |
+| 32 | 8 | 960 |
+
+Smooth shading softens the lighting across triangle edges. The outline
+still follows the triangles. At very small radii, rounding can merge
+rings or sectors. If this produces [P005](errors.md#p005), increase
+the radius or reduce `segments`.
+
+## Placing a ball on the ground {#example}
+
+With default [rotation and scale](transforms.md), the sphere extends from
+`position_y − radius` to `position_y + radius`. This ball rests on the
+ground and reaches Y = 0.5 m.
 
 ```puppet
 Sphere ball { radius: 0.25 position_y: 0.25 segments: 16 }
 ```
+
+Set `scale_x: 2` to stretch the ball to twice its width. For a straight
+middle with rounded ends, use a [Capsule](capsule.md).
+
+### Ground contact after rotation
+
+Rotating a coarse mesh can lift its lowest vertex off the ground.
+With four segments the mesh is an octahedron. A 45° turn around Z
+leaves its lowest vertices about 0.293 m above the ground in this example.
+
+```puppet
+Sphere tilted { radius: 1 segments: 4 position_y: 1 rotation_z: 45 }
+```
+
+Set `position_y: 0.707107` to bring those vertices back to ground level
+within a micrometer.

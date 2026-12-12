@@ -389,7 +389,7 @@ fn command_help_links_to_the_error_catalog() {
 fn diagnostic_links_target_unique_book_headings() {
     use puppet_parser::DiagnosticCode::{
         DuplicateDeclaration, ExportError, FileError, InvalidStructure, InvalidSyntax,
-        InvalidValue, MissingDeclaration,
+        InvalidValue, MissingDeclaration, UnusedMaterial,
     };
 
     let catalog = include_str!("../../../book/src/errors.md");
@@ -401,6 +401,7 @@ fn diagnostic_links_target_unique_book_headings() {
         InvalidValue,
         FileError,
         ExportError,
+        UnusedMaterial,
     ] {
         let url = code.documentation_url();
         let (_, id) = url.split_once('#').unwrap();

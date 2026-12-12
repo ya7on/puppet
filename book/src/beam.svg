@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 792 316" role="img"
+     aria-labelledby="title description" font-family="system-ui, sans-serif"
+     font-size="17" style="color-scheme: light dark" fill="CanvasText" text-anchor="middle">
+  <title id="title">From vertical post to horizontal beam</title>
+  <desc id="description">Front view of the same box in three steps. Scale along
+    local Y to 3 meters, rotate 90 degrees clockwise, then raise the center
+    by 0.1 meters to put the bottom on the ground.</desc>
+  <path d="M262.5 20V296M529.5 20V296" stroke="CanvasText" stroke-opacity=".25"/>
+  <g font-size="19" font-weight="650">
+    <text x="129" y="34">1. Scale</text>
+    <text x="396" y="34">2. Rotate</text>
+    <text x="663" y="34">3. Translate</text>
+  </g>
+  <!-- Each panel uses 60 units per meter. World Y = 0 lies at row 158. -->
+  <g fill="none" stroke="CanvasText" stroke-opacity=".5" stroke-dasharray="4 4">
+    <path d="M22 158H70M112 158H236M289 158H503M663 60V170M663 200V256"/>
+    <path d="M390 196V68H402V196M390 224V248H402V224"/>
+  </g>
+  <g fill="#4299d8" fill-opacity=".4" stroke="CanvasText" stroke-width="1.8">
+    <rect x="123" y="68" width="12" height="180"/>
+    <rect x="306" y="152" width="180" height="12"/>
+    <rect x="573" y="146" width="180" height="12"/>
+  </g>
+  <g fill="none" stroke="CanvasText" stroke-width="1.25">
+    <path d="M85 68H116M85 248H116M91 68V144M91 172V248"/>
+    <path d="M306 192V216M486 192V216M306 210H370M422 210H486"/>
+    <path d="M549 158H777" stroke-width="2"/>
+  </g>
+  <text x="91" y="164">3 m</text>
+  <text x="396" y="216">3 m</text>
+  <text x="663" y="190">Y = 0</text>
+  <g font-weight="600">
+    <path d="M407 88A70 70 0 0 1 464 139M663 152L695 109H722"
+          stroke="CanvasText" stroke-width="2" fill="none"/>
+    <path d="M457 134L465 146L469 132Z"/>
+    <text x="466" y="87">−90°</text>
+    <text x="701" y="98">Y = 0.1 m</text>
+    <g stroke="Canvas" stroke-width="1.5">
+      <circle cx="129" cy="158" r="4.8"/>
+      <circle cx="396" cy="158" r="4.8"/>
+      <circle cx="663" cy="152" r="4.8"/>
+    </g>
+  </g>
+  <g font-size="16" font-weight="600" font-family="Menlo, Consolas, monospace">
+    <text x="129" y="289">scale_y: 1.5</text>
+    <text x="396" y="289">rotation_z: -90</text>
+    <text x="663" y="289">position_y: 0.1</text>
+  </g>
+</svg>

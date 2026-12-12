@@ -1,31 +1,43 @@
 # Plane
 
-**Concrete class** · Extends [`Primitive`](primitive.md)
+**Concrete class** · [Object](object.md) → [Spatial](spatial.md) → [Primitive](primitive.md) → **Plane**
 
-A `Plane` is a one-sided rectangle with no thickness. Use it for a floor,
-a wall or a ceiling. Use a [box](box.md) if you need solid edges.
+A one-sided rectangle with no thickness. It lies in the local XZ plane,
+centered on the origin, with its front facing +Y.
 
-See the [UV layout](uv.md#plane-and-box) for placing an image on this shape.
+```puppet
+Plane floor { width: 6 depth: 4 }
+```
+
+Top level · Optional [name](names.md) · No child blocks
 
 ## Properties
 
-| Property | Type | Meaning (lengths in meters) | Default | Defined by |
+| Property | Type | Meaning | Default | Defined by |
 | --- | --- | --- | --- | --- |
-| `width` | [Float](types.md) | Positive length along X | Required | `Plane` |
-| `depth` | [Float](types.md) | Positive length along Z | Required | `Plane` |
-{{#include spatial-properties.md}}
-| `material` | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | Shared [default material](material.md#properties) | [`Primitive`](primitive.md#properties) |
+| <a id="width"></a>[`width`](properties.md#width) | [Float](types.md#numeric-types) | Positive length along local X in meters | Required | `Plane` |
+| <a id="depth"></a>[`depth`](properties.md#depth) | [Float](types.md#numeric-types) | Positive length along local Z in meters | Required | `Plane` |
 
-Write `Plane` at the top level with an optional [name](syntax.md#names).
-It cannot contain child blocks. Both lengths must remain positive
-[when halved](types.md#bounds-and-precision).
+{{#include inherited.md}}
 
 ## Facing direction
 
-The rectangle is centered at the local origin in the XZ plane. Its front
-faces +Y. A viewer that culls back faces hides it from below.
-Use `rotation_x: 180` to face down for a ceiling. Scaling along local Y
-has no visible effect.
+A viewer that hides back faces shows a horizontal floor from above.
+To see it from below, turn it over. These [rotations](transforms.md)
+assume zero rotation around the other axes.
+
+| Surface | `rotation_x` (degrees) | Front faces | `depth` measures |
+| --- | ---: | --- | --- |
+| Floor | `0` | +Y | Span along Z |
+| Wall | `90` | +Z | Vertical span |
+| Wall | `-90` | −Z | Vertical span |
+| Ceiling | `180` | −Y | Span along Z |
+
+A plane has no `height` property. Supplying one produces [P003](errors.md#p003).
+Scaling along local Y has no visible effect, even after rotation.
+A plane uses the [entire image](uv.md#plane-and-box) when you add a texture in an editor.
+For thickness or visible edges, use a [Box](box.md).
+Both plane dimensions must stay positive [when halved](types.md#bounds-and-precision).
 
 ## A floor and a wall
 
@@ -33,10 +45,9 @@ has no visible effect.
 {{#include ../../examples/plane.puppet}}
 ```
 
-The floor extends from −2 to +2 m along Z. Rotating the wall 90 degrees
-around X turns its front toward +Z and makes its depth the vertical span.
-Its center is 1.5 m above the floor, so its bottom edge meets the floor
-at Z = −2 m.
+The floor extends from Z = −2 m to Z = 2 m. The wall faces +Z at the
+floor's negative Z edge. Its depth of 3 m becomes its vertical span.
+A center at Y = 1.5 m puts its bottom edge on the floor.
 
 ```sh
 cargo run -- bake examples/plane.puppet -o output/plane.glb

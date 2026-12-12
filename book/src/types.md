@@ -1,20 +1,29 @@
-# Types and values
+# Types and literals
 
-A class defines the type and rules for each property. In `width: 2`,
-`width` expects a `Float`, so `2` and `2.0` give the same length.
-Write just the value. Puppet has no type annotations in model files.
+<a id="types-and-values"></a>
+
+Write one number, color or object name after the colon. The property
+selects the type automatically. Puppet has no type annotations, quoted
+strings, arrays or arithmetic expressions.
+
+| Type | Example | Where to use it |
+| --- | --- | --- |
+| [`Float`](#numeric-types) | `radius: 1.25` | Lengths, positions, angles, scale factors, [`metallic`](material.md#metallic) and [`roughness`](material.md#roughness) |
+| [`Int`](#numeric-types) | `segments: 8` | [Segment counts](properties.md#segments) |
+| [`Color`](#colors) | `albedo_color: #16876D` | The color of a [material](material.md) |
+| [`Ref<Material>`](#references) | `material: jade` | A shape's [material reference](names.md#references) |
 
 ## Numeric types
 
-| Type | Accepted literals | Storage | Used by |
-| --- | --- | --- | --- |
-| `Float` | Integer or decimal, e.g. `2`, `-1.25` | Finite 32-bit floating point | Lengths, radii, positions, angles, scale factors, metallic and roughness |
-| `Int` | Integer only, e.g. `2` | Exact signed 64-bit integer | `segments` on cylinders, spheres and capsules |
+A **Float** accepts integers and decimals. `radius: 2` and `radius: 2.0`
+give the same radius. An **Int** accepts only integer literals. For
+example, `segments: 8.0` gives [P005](errors.md#p005).
 
-Use a period for fractions and put digits on both sides. A minus sign
-must touch the first digit. Convert lengths to meters before writing them.
+Use digits on both sides of a decimal point. A minus sign must touch the
+first digit. Convert [lengths and angles](transforms.md) to meters and
+degrees before writing the number. Omit unit suffixes.
 
-| Intended value | Write | Invalid spellings |
+| Intended value | Write | Invalid spellings ([P001](errors.md#p001)) |
 | --- | --- | --- |
 | Two meters | `2` | `+2`, `2.`, `2m` |
 | Half a meter | `0.5` | `.5`, `50cm`, `1/2` |
@@ -25,52 +34,51 @@ must touch the first digit. Convert lengths to meters before writing them.
 
 A `Color` starts with `#` followed by exactly six hexadecimal digits.
 The pairs give red, green and blue in sRGB, each from `00` to `FF`.
-For example, `#ff0000` and `#FF0000` both give red. Use `#808080` for
-a medium gray. Short forms and alpha channels are unsupported.
+Both `#ff0000` and `#FF0000` give opaque red. Short forms such as `#F00`
+and colors with an alpha channel give [P001](errors.md#p001).
 
 ## References
 
-A `Ref<Material>` takes a [material](material.md) name such as `red`.
-Write it without quotes. The name is case-sensitive and can appear before
-its declaration. A missing name or a reference to a shape produces
-[`P005`](errors.md#p005).
+A `Ref<Material>` accepts the unquoted name of a material. The color
+literal belongs on the material itself.
+
+```puppet
+Material jade { albedo_color: #16876D }
+Sphere bead { radius: 0.05 material: jade }
+```
+
+Writing `material: #16876D` gives [P005](errors.md#p005). See
+[objects, names and references](names.md#references) for sharing a
+material and referring to one declared later.
 
 ## Required properties and defaults
 
-```puppet
-Box step { width: 1 height: 0.2 depth: 0.4 position_y: 0.1 }
-```
-
-- **Required** properties must appear once. Omitting `depth` here gives
-  [P004](errors.md#p004).
-- **Optional** properties can stay unset. The step uses the shared
-  [default material](material.md#properties).
-- **Defaulted** properties use their own default when omitted. This step
-  has the same center as a step with `position_x: 0 position_y: 0.1 position_z: 0`. Writing `position_y: high` gives
-  [P005](errors.md#p005). An invalid value never triggers a default.
+Type and omission are independent. Both `radius` and `position_y` on a
+sphere take a `Float`. The radius is required and the coordinate defaults
+to zero. See [omitted properties](values.md#omitted-properties).
 
 ## Bounds and precision
 
-Puppet checks bounds after converting a literal to the property's type.
-A strict bound (`>` or `<`) excludes its endpoint. An inclusive bound
-(`>=` or `<=`) includes it. These rules belong to the class definition.
-Widths, heights and depths must be positive, as must sphere and capsule radii.
-A [cylinder](cylinder.md) can have one zero radius. Coordinates and angles can be
-negative, zero or positive. Scale factors must be positive.
+Puppet converts a literal to the property's type before checking its
+[constraints](values.md#related-properties). For example, zero is valid
+for a coordinate and invalid for a scale factor.
 
-For a `Float` property, Puppet rounds the literal once to the nearest
-representable value, with ties to even. For example, `16777217` rounds
-to `16777216`. The largest finite
-magnitude is about 3.4 × 10³⁸. The smallest positive value is about
-1.4 × 10⁻⁴⁵. Overflow and nonzero inputs that round to zero produce
-[P005](errors.md#p005). Exact zeros such as `0` and `-0.0` are valid coordinates.
+**Int** stores a signed 64-bit integer exactly. The range is
+−9,223,372,036,854,775,808 through 9,223,372,036,854,775,807.
+The only property using this type, `segments`, accepts 3 through 256.
 
-Widths, heights and depths must stay positive when halved. This applies to
-[boxes](box.md#dimensions), [planes](plane.md), cylinders and capsules.
-The smallest usable stored length is about 2.8 × 10⁻⁴⁵ m.
-Coordinates are never halved.
+**Float** stores a finite 32-bit floating-point number. Puppet rounds
+once to the nearest representable value, with ties to even. For example,
+`16777217` rounds to `16777216`. The largest finite magnitude is about
+3.4 × 10³⁸. The smallest positive value is about 1.4 × 10⁻⁴⁵. Overflow
+and nonzero inputs that round to zero give [P005](errors.md#p005).
+Exact zeros such as `0` and `-0.0` are valid coordinates.
 
-Near this limit, rounding the half-length can change the exported size.
-For example, let `u` be the smallest positive `Float` (2⁻¹⁴⁹ m). A stored
-width of 3u places the faces at −2u and +2u, giving a mesh width of 4u.
-Scale the model up if you need to preserve proportions at this size.
+**Half-lengths.** Widths, heights and depths must stay positive when
+halved. The smallest usable stored length for these properties is about
+2.8 × 10⁻⁴⁵ m. Coordinates are never halved.
+
+Near this limit, rounding can change the exported size. If `u` is the
+smallest positive `Float` (2⁻¹⁴⁹ m), a stored [box width](box.md#dimensions)
+of 3u places the faces at −2u and +2u, giving a mesh width of 4u.
+Use larger dimensions to preserve proportions at this size.

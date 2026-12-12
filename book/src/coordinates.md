@@ -12,13 +12,16 @@ coordinate system with distances in meters.
 Each shape starts at its own local origin. A [box](box.md) has its front
 face on +Z. A [plane](plane.md) lies flat with its visible side facing +Y.
 Set `rotation_x: 90` to turn it into a wall facing +Z. The local axes turn
-with the shape. [Position](spatial.md) always uses the world axes.
+with the shape. [Position](spatial.md#position) always uses the world axes. See
+[transform order](transforms.md#transform-order) for how the two systems interact.
 
 ## Round shapes
 
 On a [cylinder](cylinder.md), [sphere](sphere.md) or [capsule](capsule.md),
 each horizontal ring starts at the back and advances toward the left.
 With four segments the corners lie on −Z, −X, +Z and +X, in that order.
+
+![Top view of rings starting at −Z and turning left toward −X. The triangle has a flat edge facing front (+Z), while the square has a corner there.](rings.svg)
 
 Try a triangular prism to see which way a corner points.
 

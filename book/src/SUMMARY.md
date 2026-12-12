@@ -1,19 +1,20 @@
 # Summary
 
-# Getting started
+[Reference guide](reference.md)
+[Property index](properties.md)
 
-- [Bake your first model](first-model.md)
-- [Stack boxes into a tower](tower.md)
+# Language
 
-# Reference
+- [Files and blocks](syntax.md)
+- [Objects, names and references](names.md)
+- [Properties and defaults](values.md)
+- [Types and literals](types.md)
 
-- [Language syntax](syntax.md)
+# Geometry
+
 - [Coordinates and orientation](coordinates.md)
+- [Transforms](transforms.md)
 - [UV mapping](uv.md)
-- [Types and values](types.md)
-- [The check command](check.md)
-- [The bake command](bake.md)
-- [Troubleshooting](errors.md)
 
 # Built-in classes
 
@@ -26,3 +27,14 @@
             - [Cylinder](cylinder.md)
             - [Sphere](sphere.md)
             - [Capsule](capsule.md)
+
+# Commands and diagnostics
+
+- [check](check.md)
+- [bake](bake.md)
+- [Errors and warnings](errors.md)
+
+# Tutorials
+
+- [Bake your first model](first-model.md)
+- [Stack boxes into a tower](tower.md)

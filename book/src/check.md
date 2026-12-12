@@ -7,7 +7,7 @@ creating or replacing a GLB file.
 puppet check <INPUT>
 ```
 
-From the repository root, try checking the example with a shared material.
+From the repository root, try checking the red cube.
 
 ```sh
 cargo run -- check examples/red_cube.puppet

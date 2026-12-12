@@ -1,6 +1,6 @@
 [book]
 title = "The Puppet Book"
-description = "Learn to write Puppet models and bake them into binary glTF files."
+description = "Reference for the Puppet modeling language, built-in classes, properties, commands and diagnostics."
 language = "en"
 
 [build]
