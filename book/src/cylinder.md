@@ -1,34 +1,39 @@
 # Cylinder
 
-**Concrete class** · Extends [`Primitive`](primitive.md)
+**Concrete class** · [Object](object.md) → [Spatial](spatial.md) → [Primitive](primitive.md) → **Cylinder**
 
-Use a `Cylinder` for round columns, tapered supports, cones and polygonal
-prisms. Choose a radius for each end and a count of flat sides.
+A solid shape with flat sides and independently sized ends along local Y.
+Set one radius to zero to make a cone.
 
-See the [UV layout](uv.md#cylinder) for placing an image on this shape.
+```puppet
+Cylinder pillar { radius_top: 0.5 radius_bottom: 0.5 height: 2 }
+```
+
+Top level · Optional [name](names.md) · No child blocks
 
 ## Properties
 
 | Property | Type | Meaning | Default | Defined by |
 | --- | --- | --- | --- | --- |
-| [`radius_top`](#shape) | [Float](types.md) | Upper radius in meters, at least zero | Required | `Cylinder` |
-| [`radius_bottom`](#shape) | [Float](types.md) | Lower radius in meters, at least zero | Required | `Cylinder` |
-| `height` | [Float](types.md) | Positive length along Y in meters | Required | `Cylinder` |
-| [`segments`](#shape) | [Int](types.md) | Number of sides, 3 through 256 | `32` | `Cylinder` |
-{{#include spatial-properties.md}}
-| `material` | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | None | [`Primitive`](primitive.md#properties) |
+| <a id="radius_top"></a>[`radius_top`](properties.md#radius_top) | [Float](types.md#numeric-types) | Nonnegative radius at +Y in meters | Required | `Cylinder` |
+| <a id="radius_bottom"></a>[`radius_bottom`](properties.md#radius_bottom) | [Float](types.md#numeric-types) | Nonnegative radius at −Y in meters | Required | `Cylinder` |
+| <a id="height"></a>[`height`](properties.md#height) | [Float](types.md#numeric-types) | Positive distance between ends in meters | Required | `Cylinder` |
+| <a id="segments"></a>[`segments`](properties.md#segments) | [Int](types.md#numeric-types) | Number of sides, 3 to 256 inclusive | `32` | `Cylinder` |
 
-Write each `Cylinder` at the top level. The optional [name](syntax.md#names)
-goes between `Cylinder` and `{`. Cylinders cannot contain child blocks.
+**At least one radius must be positive.** Two zero radii produce [P005](errors.md#p005).
 
-## Shape
+{{#include inherited.md}}
 
-Set both radii, even when they are equal. At least one must be positive.
-A zero radius makes that end a point. Each positive radius measures the
-distance from the local Y axis to a corner of the end polygon. The first
-corner points toward the [back](coordinates.md#round-shapes) (local −Z).
+## Radii and end caps {#shape}
 
-| Shape | `radius_top` | `radius_bottom` | `segments` |
+Each radius measures the distance from the local Y axis to a **corner**
+of the end polygon. The [corners](coordinates.md#round-shapes) start
+at the back (local −Z) and advance toward the left (−X). A radius of
+zero replaces that end with a point. Every nonzero end is closed.
+For rounded ends, use a [Capsule](capsule.md).
+The [UV layout](uv.md#cylinder) reserves separate areas for the sides and the two ends.
+
+| Shape | `radius_top` (m) | `radius_bottom` (m) | `segments` |
 | --- | ---: | ---: | ---: |
 | Straight column | 1 | 1 | 32 |
 | Tapered column | 0.5 | 1 | 32 |
@@ -37,27 +42,31 @@ corner points toward the [back](coordinates.md#round-shapes) (local −Z).
 | Hexagonal prism | 1 | 1 | 6 |
 | Square pyramid | 0 | 1 | 4 |
 
-Write `segments` as a whole number such as `8`. A decimal like `8.0`
-produces [P005](errors.md#p005). Increasing the count makes the outline
-rounder. The mesh uses flat shading and every nonzero end is closed.
+For the square pyramid, opposite corners are 2 m apart. The base has
+sides of approximately 1.414 m. Set `rotation_y: 45` to align those sides
+with the world X and Z axes.
 
-## Example
+Increasing [`segments`](properties.md#segments) rounds the outline.
+The sides retain flat shading. Write an integer such as `8`. A decimal
+such as `8.0` produces [P005](errors.md#p005).
+
+At the [Float precision limit](types.md#bounds-and-precision), the height
+must stay positive when halved. If rounding merges adjacent corners,
+increase the affected radius or reduce `segments`.
+
+## A tower with a pointed roof {#example}
+
+The center lies halfway between the ends, even for a cone. With the
+default [rotation and scale](transforms.md), the bottom is at
+`position_y − height / 2` and the top is at `position_y + height / 2`.
 
 ```puppet
 {{#include ../../examples/cylinder.puppet}}
 ```
 
-Build the tower with the following command.
+The roof starts at Y = 2.6 m, level with the tower's top. Its tip reaches
+Y = 3.6 m. Each part occupies a separate GLB node.
 
 ```sh
 cargo run -- bake examples/cylinder.puppet -o output/cylinder.glb
 ```
-
-The center is halfway between the ends, including when one end is a
-point. With default rotation and scale, subtract half the height from
-`position_y` to find the bottom and add it to find the top. The roof starts at 2.6 m, level with the tower's top, and
-its tip reaches 3.6 m. Each part becomes a separate GLB node.
-
-At the [Float precision limit](types.md#bounds-and-precision), the height
-must stay positive when halved. If rounding collapses a sector of an end
-polygon, increase the radius or reduce `segments`.

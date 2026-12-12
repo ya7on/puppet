@@ -1,10 +1,10 @@
 # Spatial
 
-**Abstract class** · Extends [`Object`](object.md)
+**Abstract class** · [Object](object.md) → **Spatial**
 
-`Spatial` defines how a shape is scaled, rotated and placed. Set any of
-these properties directly on a shape. Each axis has its own default.
-`Spatial` allows no child blocks.
+`Spatial` defines a shape's position, rotation and scale. Set these properties
+directly on the shape. A `Spatial` block or a nested child block produces
+[`P003`](errors.md#p003).
 
 ## Properties
 
@@ -12,28 +12,48 @@ these properties directly on a shape. Each axis has its own default.
 | --- | --- | --- | --- | --- |
 {{#include spatial-properties.md}}
 
-## Example
+Each axis has its own [default](values.md#omitted-properties). Puppet always applies
+[scale, rotation and position in that order](transforms.md#transform-order).
 
-Turn a vertical post into a horizontal beam that rests on the ground.
+<a id="position_x"></a>
+<a id="position_y"></a>
+<a id="position_z"></a>
+
+## Position
+
+`position_x`, `position_y` and `position_z` locate the center in meters
+along the [world axes](transforms.md#local-and-world-axes). Positive
+`position_y` places it above Y = 0, even after a turn. Negative coordinates
+are valid. Moving one shape leaves every other shape in place.
+
+<a id="rotation_x"></a>
+<a id="rotation_y"></a>
+<a id="rotation_z"></a>
+
+## Rotation
+
+`rotation_x`, `rotation_y` and `rotation_z` give angles in degrees about
+the center. Negative angles reverse the turn. Full turns preserve orientation,
+so `450` and `90` have the same effect. Combined turns use
+[local Y, then X, then Z](transforms.md#rotation-order).
+
+<a id="scale_x"></a>
+<a id="scale_y"></a>
+<a id="scale_z"></a>
+
+## Scale
+
+`scale_x`, `scale_y` and `scale_z` are unitless multipliers along the
+shape's local axes. A factor of `0.5` halves the length along one axis
+while keeping the center fixed. Zero and negative factors produce
+[`P005`](errors.md#p005).
+
+## Stretching a sphere {#example}
 
 ```puppet
-{{#include ../../examples/beam.puppet}}
+Sphere bead { radius: 0.25 scale_x: 2 position_y: 0.25 }
 ```
 
-```sh
-cargo run -- bake examples/beam.puppet -o output/beam.glb
-```
-
-Puppet applies the following steps in order, regardless of property order.
-
-1. **Scale** along the shape's own axes. The beam's local Y length becomes
-   2 × 1.5 = 3 m. Each factor must be greater than zero.
-2. **Rotate** around the center. The −90° turn around Z points the beam's
-   long axis along X. Its original width of 0.2 m now runs vertically.
-3. **Move** the center to (0, 0.1, 0) in meters. The bottom touches Y = 0.
-   The beam extends from X = −1.5 to X = 1.5.
-
-Angles are in degrees. Positive turns follow the right-hand rule, so a
-positive 90° turn around Z sends +X to +Y. When combining angles, Puppet
-turns around local Y, then the rotated X, then the rotated Z (intrinsic YXZ).
-All parts share the same [world axes](coordinates.md) for position, with Y pointing up.
+The bead is 1 m wide and 0.5 m tall. Its bottom touches Y = 0.
+The [beam example](transforms.md#beam-example) also shows how a rotation
+changes which dimension runs vertically.

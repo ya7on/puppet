@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 96">
+  <title>Mint, orange and teal material samples</title>
+  <defs>
+    <radialGradient id="shadow">
+      <stop stop-color="#074d49" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#074d49" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mint" cx=".3" cy=".2" r=".78">
+      <stop stop-color="#f3fff4"/>
+      <stop offset=".5" stop-color="#b4ebd2"/>
+      <stop offset="1" stop-color="#399782"/>
+    </radialGradient>
+    <radialGradient id="orange" cx=".29" cy=".23" r=".79">
+      <stop stop-color="#ffe8b5"/>
+      <stop offset=".48" stop-color="#ffa755"/>
+      <stop offset=".88" stop-color="#c65625"/>
+      <stop offset="1" stop-color="#ee8952"/>
+    </radialGradient>
+    <radialGradient id="teal" cx=".29" cy=".23" r=".79">
+      <stop stop-color="#cef6e5"/>
+      <stop offset=".45" stop-color="#55c2b0"/>
+      <stop offset=".87" stop-color="#08746c"/>
+      <stop offset="1" stop-color="#3b9e90"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="61" cy="74" rx="54" ry="14" fill="url(#shadow)"/>
+  <g stroke="#13786f" stroke-width="1.1">
+    <circle cx="60" cy="33" r="24" fill="url(#mint)"/>
+    <circle cx="37" cy="54" r="24" fill="url(#orange)" stroke="#ae5126"/>
+    <circle cx="80" cy="57" r="25" fill="url(#teal)"/>
+  </g>
+</svg>

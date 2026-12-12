@@ -1,0 +1,93 @@
+# Property index
+
+Find a property by its spelling in a `.puppet` file. Follow a class link
+to see where the property is defined. [Inherited properties](object.md#reading-the-class-tree)
+work directly on each shape.
+
+| Group | Properties |
+| --- | --- |
+| Dimensions | [`width`](#width) · [`height`](#height) · [`depth`](#depth) |
+| Round shapes | [`radius`](#radius) · [`radius_top`](#radius_top) · [`radius_bottom`](#radius_bottom) · [`segments`](#segments) |
+| Position | [`position_x`](#position_x) · [`position_y`](#position_y) · [`position_z`](#position_z) |
+| Rotation | [`rotation_x`](#rotation_x) · [`rotation_y`](#rotation_y) · [`rotation_z`](#rotation_z) |
+| Scale | [`scale_x`](#scale_x) · [`scale_y`](#scale_y) · [`scale_z`](#scale_z) |
+| Surface | [`material`](#material) · [`albedo_color`](#albedo_color) |
+
+## width
+
+[Box](box.md#width) and [Plane](plane.md#width) · Required [Float](types.md#numeric-types).
+Full length along local X in meters. Must be positive.
+
+## height
+
+Required [Float](types.md#numeric-types). Measure along local Y in meters before scaling.
+
+| Class | What to measure |
+| --- | --- |
+| [Box](box.md#height) | Distance between the bottom and top faces, greater than zero. |
+| [Cylinder](cylinder.md#height) | Distance between the ends, greater than zero. A pointed end counts. |
+| [Capsule](capsule.md#height) | Tip to tip, including both hemispheres. At least twice the radius. |
+
+For a [vertical plane](plane.md#facing-direction), set `depth` and rotate around X.
+
+## depth
+
+[Box](box.md#depth) and [Plane](plane.md#depth) · Required [Float](types.md#numeric-types).
+Full length along local Z in meters. Must be positive.
+
+## radius
+
+[Sphere](sphere.md#radius) and [Capsule](capsule.md#radius) · Required [Float](types.md#numeric-types).
+Positive radius in meters. On a capsule it sets the radius of both ends and the straight middle.
+
+## radius_top
+
+[Cylinder](cylinder.md#radius_top) · Required [Float](types.md#numeric-types).
+Radius at the local +Y end in meters. Use zero for an upward point and a positive bottom radius.
+
+## radius_bottom
+
+[Cylinder](cylinder.md#radius_bottom) · Required [Float](types.md#numeric-types).
+Radius at the local −Y end in meters. Use zero for a downward point and a positive top radius.
+
+## segments
+
+[Int](types.md#numeric-types) · Default `32` · Range `3` through `256`.
+Use a whole number such as `8`. See [why `8.0` fails](values.md#segments).
+
+| Class | What changes |
+| --- | --- |
+| [Cylinder](cylinder.md#segments) | Number of flat sides around the shape. |
+| [Sphere](sphere.md#segments) | Divisions around the equator. More segments also increase detail toward the poles. |
+| [Capsule](capsule.md#segments) | Divisions around the middle and both ends. The ends follow the sphere's rule. |
+
+<a id="position_y"></a><a id="position_z"></a>
+
+## position_x, position_y, position_z {#position_x}
+
+[Spatial](spatial.md#position) · All shapes · [Float](types.md#numeric-types) · Default `0` per axis.
+Center in world coordinates, in meters. See [placing a shape on a surface](transforms.md#placing-a-shape-on-a-surface).
+
+<a id="rotation_y"></a><a id="rotation_z"></a>
+
+## rotation_x, rotation_y, rotation_z {#rotation_x}
+
+[Spatial](spatial.md#rotation) · All shapes · [Float](types.md#numeric-types) · Default `0` per axis.
+Turn about the center in degrees. Combined rotations follow [local Y, then X, then Z](transforms.md#rotation-order).
+
+<a id="scale_y"></a><a id="scale_z"></a>
+
+## scale_x, scale_y, scale_z {#scale_x}
+
+[Spatial](spatial.md#scale) · All shapes · [Float](types.md#numeric-types) · Default `1` per axis.
+Positive multipliers along local axes. Scaling happens [before rotation](transforms.md#transform-order).
+
+## material
+
+[Primitive](primitive.md#material) · All shapes · Optional [`Ref<Material>`](types.md#references).
+Use the name of a material declared anywhere in the file. Omit it to leave the shape unassigned.
+
+## albedo_color
+
+[Material](material.md#albedo_color) · [Color](types.md#colors) · Default `#FFFFFF`.
+Opaque sRGB surface color. For example, `#27AE83` gives a green surface.

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 96">
+  <title>Flat rectangular plane seen from above</title>
+  <defs>
+    <radialGradient id="shadow">
+      <stop stop-color="#074d49" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#074d49" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="surface" x2=".65" y2="1">
+      <stop stop-color="#d0f6e7"/>
+      <stop offset=".5" stop-color="#89dccc"/>
+      <stop offset="1" stop-color="#41afa2"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="64" cy="61" rx="54" ry="24" fill="url(#shadow)"/>
+  <path d="M8 43 48 21 112 47 72 69Z" fill="url(#surface)" stroke="#13786f" stroke-width="1.4" stroke-linejoin="round"/>
+  <g fill="none" stroke="#effff7">
+    <path d="M24 49.5 64 27.5M40 56 80 34M56 62.5 96 40.5M21.3 35.7 85.3 61.7M34.7 28.3 98.7 54.3" stroke-opacity=".45"/>
+    <path d="M11 43 48 22.4 109 47" stroke-opacity=".85"/>
+  </g>
+</svg>

@@ -1,26 +1,36 @@
 # Box
 
-**Concrete class** · Extends [`Primitive`](primitive.md)
+**Concrete class** · [Object](object.md) → [Spatial](spatial.md) → [Primitive](primitive.md) → **Box**
 
-A `Box` is a solid rectangular shape with edges parallel to its local
-axes. Use one block per part. For a cube, set all three dimensions equal.
+A solid rectangular shape centered on its local origin. Equal dimensions form a cube.
 
-See the [UV layout](uv.md#plane-and-box) for placing an image on this shape.
+```puppet
+Box cube { width: 1 height: 1 depth: 1 }
+```
+
+Top level · Optional [name](names.md) · No child blocks
 
 ## Properties
 
-| Property | Type | Meaning (lengths in meters) | Default | Defined by |
+| Property | Type | Meaning | Default | Defined by |
 | --- | --- | --- | --- | --- |
-| [`width`](#dimensions) | [Float](types.md) | Positive length along X | Required | `Box` |
-| [`height`](#dimensions) | [Float](types.md) | Positive length along Y | Required | `Box` |
-| [`depth`](#dimensions) | [Float](types.md) | Positive length along Z | Required | `Box` |
-{{#include spatial-properties.md}}
-| `material` | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | None | [`Primitive`](primitive.md#properties) |
+| <a id="width"></a>[`width`](properties.md#width) | [Float](types.md#numeric-types) | Positive length along local X in meters | Required | `Box` |
+| <a id="height"></a>[`height`](properties.md#height) | [Float](types.md#numeric-types) | Positive length along local Y in meters | Required | `Box` |
+| <a id="depth"></a>[`depth`](properties.md#depth) | [Float](types.md#numeric-types) | Positive length along local Z in meters | Required | `Box` |
 
-Write each `Box` at the top level. The optional [name](syntax.md#names)
-goes between `Box` and `{`. Boxes cannot contain child blocks.
+{{#include inherited.md}}
 
-## Example
+## Dimensions
+
+Each dimension extends equally on both sides of the center. Doubling the
+height of a shelf from 4 cm to 8 cm adds 2 cm above its center and 2 cm below.
+To keep the top in place, lower the center by 2 cm.
+
+All three lengths must remain positive [when halved](types.md#bounds-and-precision).
+A zero length produces [P005](errors.md#p005). For a surface without thickness,
+use a [Plane](plane.md).
+
+## A shelf {#example}
 
 ```puppet
 Box shelf {
@@ -32,34 +42,23 @@ Box shelf {
 }
 ```
 
-## Dimensions
-
-Set `width`, `height` and `depth` once each, in any order. Each takes one
-[positive number](types.md#bounds-and-precision) giving the full length
-along its axis in meters. Half that length must still be positive after
-rounding.
-
-The shelf above is 1.2 m wide, 4 cm thick and 30 cm deep. Changing
-`height` to `0.08` adds 2 cm above and 2 cm below its center.
-
 ## Center and faces
 
-The [coordinates inherited from `Spatial`](spatial.md#properties) locate
-the **center** of the box. Y points up. Negative, zero and positive coordinates
-are allowed. With default rotation and scale, subtract half the length to find one face
-and add half to find the opposite face.
+With the default [rotation and scale](transforms.md), subtract half the
+length from the center coordinate to locate one face. Add half the length
+to locate the opposite face.
 
-| Shelf axis | Center | Half length | Extent in meters |
+| Shelf axis | Center (m) | Half length (m) | Extent (m) |
 | --- | ---: | ---: | --- |
 | X | 0 | 0.6 | −0.6 to 0.6 |
 | Y | 1.4 | 0.02 | 1.38 to 1.42 |
 | Z | −0.15 | 0.15 | −0.3 to 0 |
 
-To place another part on this shelf, use 1.42 m as the surface height in
-[the stacking formula](tower.md).
+To [stack another part](tower.md) on the shelf, use 1.42 m as the surface height.
 
 ## Export
 
-Each box becomes a separate top-level node in the GLB file, in source order.
-It keeps its name, if supplied, and its transform. Overlapping boxes stay
-separate. The optional material covers all six faces.
+Each box becomes a separate GLB node in source order. It keeps its name
+and transform. Overlapping boxes stay separate. An assigned
+[material](material.md) covers all six faces.
+The [UV layout](uv.md#plane-and-box) gives each face one cell in a 3 × 2 grid.

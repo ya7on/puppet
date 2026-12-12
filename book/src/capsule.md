@@ -1,44 +1,67 @@
 # Capsule
 
-**Concrete class** · Extends [`Primitive`](primitive.md)
+**Concrete class** · [Object](object.md) → [Spatial](spatial.md) → [Primitive](primitive.md) → **Capsule**
 
-A capsule has a straight middle and a hemisphere at each end along local Y.
+A straight middle with a hemisphere at each end. The long axis follows local Y.
+The height includes both rounded ends.
 
-See the [UV layout](uv.md#sphere-and-capsule) for placing an image on this shape.
+```puppet
+Capsule { radius: 0.5 height: 1.4 }
+```
+
+Top level · Optional [name](names.md) · No child blocks
 
 ## Properties
 
 | Property | Type | Meaning | Default | Defined by |
 | --- | --- | --- | --- | --- |
-| `radius` | [Float](types.md) | Positive radius in meters | Required | `Capsule` |
-| `height` | [Float](types.md) | Total length along Y in meters, at least twice the radius | Required | `Capsule` |
-| `segments` | [Int](types.md) | Segments around the circumference, 3 through 256 | `32` | `Capsule` |
-{{#include spatial-properties.md}}
-| `material` | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | None | [`Primitive`](primitive.md#properties) |
+| [`radius`](#radius) | [Float](types.md#numeric-types) | Positive radius of each end in meters | Required | `Capsule` |
+| [`height`](#height) | [Float](types.md#numeric-types) | Tip to tip in meters, at least twice the radius | Required | `Capsule` |
+| [`segments`](#segments) | [Int](types.md#numeric-types) | Divisions around each ring, 3 to 256 inclusive | `32` | `Capsule` |
 
-Write `Capsule` at the top level with an optional [name](syntax.md#names).
-Child blocks are forbidden.
+{{#include inherited.md}}
 
-## Shape
+<a id="shape"></a>
 
-Measure `height` from the bottom tip to the top tip. The straight section
-has length `height - 2 × radius`. When the height equals the diameter,
-the mesh matches a [sphere](sphere.md) with the same radius and segment
-count. A smaller height produces [P005](errors.md#p005).
+## Height and radius {#height}
 
-With default rotation and scale, set `position_y` to half the height to place the bottom tip on the ground.
+<a id="radius"></a>
 
-Increasing `segments` rounds the outline and automatically adds detail
-along Y. Each horizontal [ring](coordinates.md#round-shapes) starts at the
-back (local −Z). The surface uses smooth shading.
+Subtract the diameter from the total height to find the length of the
+straight section. For a radius of 0.5 m, the two ends together take up 1 m.
 
-## Example
+![Front profile of a capsule 1.4 m tall. Each end has a radius of 0.5 m, leaving 0.4 m in the middle.](capsule-profile.svg)
+
+| `height` | Result with `radius: 0.5` |
+| --- | --- |
+| `0.9` | [P005](errors.md#p005) because the two ends need at least 1 m. |
+| `1` | A [sphere](sphere.md) with the same radius and segment count. |
+| `1.4` | A straight section 0.4 m long between the ends. |
+
+With default [rotation and scale](transforms.md), set `position_y` to
+half the height to place the bottom tip on the ground.
+
+## Segments and shading {#segments}
+
+Each horizontal [ring](coordinates.md#round-shapes) starts at the back
+(local −Z). The ends follow the same [subdivision rule](sphere.md#shape)
+as a sphere. Smooth shading continues across the joins.
+The [UV layout](uv.md#sphere-and-capsule) divides the image between
+the ends and the middle in proportion to their surface lengths.
+
+At the [precision limit](types.md#bounds-and-precision), rounding can
+merge rings or sectors. Increase the radius or reduce `segments`.
+If the straight section is too short to represent, increase the height
+or use exactly twice the radius for a sphere.
+
+## A body and head {#example}
 
 ```puppet
 {{#include ../../examples/figure.puppet}}
 ```
 
-The body reaches 1.4 m. The head touches its top and shares its color.
+The body reaches Y = 1.4 m. The head touches its top. Both shapes share
+[one material](material.md#share-a-material).
 
 ```sh
 cargo run -- bake examples/figure.puppet -o output/figure.glb

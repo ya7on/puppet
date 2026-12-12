@@ -118,7 +118,7 @@ Box base { width: 4 height: 1 depth: 4 position_y: 0.5 }
 Box tower { width: 1 height: 2 depth: 1 position_y: 1.5 }
 ```
 
-For an unknown property, check the help line for the full list of properties
+For an unknown property, check the help line for the full list of [properties](properties.md)
 the class accepts, including inherited ones such as `material` on a box.
 Class and property names are case-sensitive. Capitalize the class name
 and use lowercase property names. For a cylinder, specify `radius_top` and
@@ -156,7 +156,7 @@ For an empty model, start with `Box { width: 1 height: 1 depth: 1 }`. You can om
 `position_x`, `position_y` and `position_z` to center the box at the origin.
 
 If the file contains only materials, Puppet marks the first `Material`.
-Keep your materials and add a [shape](syntax.md#block-reference) to give the model geometry.
+Keep your materials and add a [shape](reference.md#built-in-classes) to give the model geometry.
 
 ```puppet
 Material red { albedo_color: #FF0000 }
@@ -230,7 +230,7 @@ If Puppet says a positive dimension is too small to halve, its
 half-length rounds to zero. Increase the dimension or rescale the model.
 
 For a [cylinder](cylinder.md#shape), use two nonnegative radii. If both
-are zero, give one a positive value. Write `segments` as an integer from
+are zero, give one a positive value. Write [`segments`](values.md#segments) as an integer from
 3 to 256. Puppet reports each end whose radius is too small to form distinct
 sectors. Increase the affected radii or reduce the segment count.
 
