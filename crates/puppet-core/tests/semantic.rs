@@ -477,3 +477,21 @@ fn scale_must_be_positive_and_rotation_must_be_numeric() {
         assert_eq!(&source[error.span.into_range()], literal, "{source}");
     }
 }
+
+#[test]
+fn a_shape_keeps_its_geometry_when_it_contains_another_shape() {
+    let doc = parse("Box body { width:1 height:2 depth:3 Sphere head { radius:0.5 } }").unwrap();
+    let scene = analyze(&doc).unwrap().into_scene();
+    let [body, head] = scene.nodes() else {
+        panic!("expected the box and its nested sphere")
+    };
+    assert_eq!(
+        body.geometry,
+        Primitive::Box { size: [1., 2., 3.] },
+        "outer box"
+    );
+    assert!(
+        matches!(head.geometry, Primitive::Sphere { radius: 0.5, .. }),
+        "inner sphere"
+    );
+}

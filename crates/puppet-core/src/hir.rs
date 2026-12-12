@@ -102,6 +102,10 @@ impl<'doc> ObjectTree<'doc> {
         &self.arrays[index]
     }
 
+    pub fn ids(&self) -> impl ExactSizeIterator<Item = InstanceId> {
+        (0..self.instances.len()).map(InstanceId)
+    }
+
     pub fn values(&self) -> impl Iterator<Item = Value> + '_ {
         self.properties
             .iter()

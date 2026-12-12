@@ -131,7 +131,7 @@ impl Lowering {
         // None is the shared default. Named materials keep their declaration identity.
         let mut materials = Vec::new();
         let mut ids = HashMap::new();
-        for &id in &tree.roots {
+        for id in tree.ids() {
             let instance = &tree[id];
             let properties = tree.properties(id);
             let value = |index: usize| properties[index].expect("bound property").value();
