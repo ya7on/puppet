@@ -33,7 +33,7 @@ message, primary byte span and label. Use `with_help` for a suggested fix,
 `with_note` for context and `with_previous` for an earlier declaration.
 Compare `error.code` with an enum variant in Rust. Its `Display` value is
 the code printed in the CLI header. `error.code.documentation_url()` appends
-that code as a fragment to `DiagnosticCode::CATALOG_URL`. Both renderers
+the lowercase code as a fragment to `DiagnosticCode::CATALOG_URL`. Both renderers
 include this link in the help section even without a suggested fix.
 
 The parser uses `DiagnosticCode::InvalidSyntax` (`P001`) for lexical errors,

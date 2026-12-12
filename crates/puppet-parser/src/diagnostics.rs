@@ -22,9 +22,13 @@ impl DiagnosticCode {
     /// The error catalog in The Puppet Book.
     pub const CATALOG_URL: &'static str = "https://ya7on.github.io/puppet/errors.html";
 
-    /// Link directly to the section whose heading ID matches the printed code.
+    /// mdBook lowercases the diagnostic code when generating the heading ID.
     pub fn documentation_url(self) -> String {
-        format!("{}#{self}", Self::CATALOG_URL)
+        format!(
+            "{}#{}",
+            Self::CATALOG_URL,
+            self.to_string().to_ascii_lowercase()
+        )
     }
 }
 

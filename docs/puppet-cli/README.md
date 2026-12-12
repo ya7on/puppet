@@ -47,7 +47,7 @@ errors through `Error::source`.
 
 Each coded diagnostic includes a help link to its section of the
 [error catalog](../../book/src/errors.md), such as
-[`P006`](https://ya7on.github.io/puppet/errors.html#P006). The URL follows
+[`P006`](https://ya7on.github.io/puppet/errors.html#p006). The URL follows
 the suggested fix on a separate line. Both `puppet --help` and
 `puppet bake --help` link to the catalog index.
 

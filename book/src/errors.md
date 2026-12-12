@@ -7,52 +7,144 @@ a class of problems. Read the message and the help line for the specific fix.
 
 | Code | Class | Examples |
 | --- | --- | --- |
-| [`P001`](#P001) | Invalid syntax | Unexpected character, missing delimiter, excessive nesting |
-| [`P002`](#P002) | Duplicate declaration | Repeated name or property |
-| [`P003`](#P003) | Invalid structure | Unknown or nested block, unknown property |
-| [`P004`](#P004) | Missing declaration | Empty model or missing size |
-| [`P005`](#P005) | Invalid value | Wrong vector length, invalid coordinate or dimension |
-| [`P006`](#P006) | File error | Input, output or path conflict |
-| [`P007`](#P007) | Export error | GLB encoding failure or size limit |
+| [`P001`](#p001) | Invalid syntax | Unexpected character, missing delimiter, excessive nesting |
+| [`P002`](#p002) | Duplicate declaration | Repeated name or property |
+| [`P003`](#p003) | Invalid structure | Unknown or nested block, unknown property |
+| [`P004`](#p004) | Missing declaration | Empty model or missing size |
+| [`P005`](#p005) | Invalid value | Wrong vector length, invalid coordinate or dimension |
+| [`P006`](#p006) | File error | Input, output or path conflict |
+| [`P007`](#p007) | Export error | GLB encoding failure or size limit |
 
-## P001 — Invalid syntax {#P001}
+<a id="P001"></a>
 
-Check the marked character and the text immediately before it. Match braces
-and brackets, put a colon after each property name and separate vector
-components with commas. Use [decimal numbers](syntax.md#numbers-and-vectors)
-such as `0.5` and start comments with `//`.
+## P001
 
-Braces and brackets can nest up to 32 levels combined. Fix syntax errors
-first and bake again so Puppet can check the model's properties.
+**Invalid syntax**
 
-## P002 — Duplicate declaration {#P002}
+Puppet found an unexpected character or token, reached the end of an
+unfinished statement, or counted more than 32 levels of nesting.
 
-The header points to the repeated declaration. The same excerpt marks the
-original with `first declared here`. For a duplicate box name, rename the box
-or omit the name. For a repeated property, keep just one value in that box.
-Different boxes can each declare their own `size` and `position`.
+**Example**
 
-## P003 — Invalid structure {#P003}
+```text
+box { size: [1 2, 3] }
+```
 
-Use top-level [box](box.md) blocks. Move a nested box outside its parent’s
-closing brace. Check the spelling and capitalization of `box`, `size` and
-`position`. These names are case-sensitive.
+The second number follows the first without a comma.
 
-## P004 — Missing declaration {#P004}
+**How to fix**
 
-A model needs at least one box. Comments alone leave it empty. Each box
-requires a `size`. For example, `box { size: [1, 1, 1] }` defines a unit cube.
-You can omit `position` to center the box at the origin.
+Separate vector components with commas.
 
-## P005 — Invalid value {#P005}
+```puppet
+box { size: [1, 2, 3] }
+```
 
-Supply exactly three numbers per vector. Check the [coordinate limits](box.md#limits-and-export)
-and make sure each dimension stays positive when halved. A note below the
-help line explains the numeric range when relevant.
+For other syntax errors, check the marked character and the text just
+before it. Match braces and brackets, put a colon after each property
+name and use [decimal numbers](syntax.md#numbers-and-vectors) such as
+`0.5`. Start comments with `//`. Braces and brackets count toward the
+same nesting limit.
 
-### Read a source error
+<a id="P002"></a>
 
-Suppose `post.puppet` contains this box.
+## P002
+
+**Duplicate declaration**
+
+Two boxes share a name or a box declares the same property twice.
+The diagnostic points to the repeated declaration and marks the original
+with `first declared here`.
+
+**Example**
+
+```text
+box post { size: [1, 2, 1] }
+box post { size: [1, 3, 1] }
+```
+
+**How to fix**
+
+Give the boxes distinct names or leave them unnamed.
+
+```puppet
+box short_post { size: [1, 2, 1] }
+box tall_post { size: [1, 3, 1] }
+```
+
+If the duplicate is a property, keep one value in that box. Different boxes
+can each declare their own `size` and `position`.
+
+<a id="P003"></a>
+
+## P003
+
+**Invalid structure**
+
+Puppet found an unknown block, a nested block or an unknown property.
+
+**Example**
+
+```text
+box base {
+    size: [4, 1, 4]
+    box tower { size: [1, 2, 1] }
+}
+```
+
+**How to fix**
+
+Move the inner box outside the closing brace. Each [box](box.md) belongs
+at the top level.
+
+```puppet
+box base { size: [4, 1, 4] }
+box tower { size: [1, 2, 1] }
+```
+
+For an unknown block or property, check the spelling and capitalization
+of `box`, `size` and `position`.
+
+<a id="P004"></a>
+
+## P004
+
+**Missing declaration**
+
+The model has no boxes or a box has no `size`. Comments alone leave a
+model empty.
+
+**Example**
+
+```text
+box shelf { position: [0, 1, 0] }
+```
+
+**How to fix**
+
+Add a `size` to give the shelf a width, height and depth.
+
+```puppet
+box shelf { size: [3, 0.1, 1] position: [0, 1, 0] }
+```
+
+For an empty model, start with `box { size: [1, 1, 1] }`. You can omit
+`position` to center the box at the origin.
+
+<a id="read-a-source-error"></a>
+<a id="P005"></a>
+
+## P005
+
+**Invalid value**
+
+A vector has the wrong length, a component is not numeric or a number is
+outside the [allowed range](box.md#limits-and-export). Each dimension must
+stay positive when halved.
+
+**Example**
+
+In `post.puppet`, the height is negative.
 
 ```text
 box post {
@@ -71,9 +163,11 @@ error[P005]: Box dimensions must be positive
    │                ╰── expected a positive number
    │
    │ Help: Use a positive size and change 'position' to move the box.
-   │       https://ya7on.github.io/puppet/errors.html#P005
+   │       https://ya7on.github.io/puppet/errors.html#p005
 ───╯
 ```
+
+**How to fix**
 
 Line 2, column 15 points to the minus sign. To place the post below ground,
 give it a positive height and move its center down by half that height.
@@ -89,45 +183,76 @@ A two-component size such as `[1, 2]` also produces `P005`. In that case the
 label says `expected 3 components, found 2`. Supply the missing depth.
 
 <a id="check-files-and-paths"></a>
+<a id="P006"></a>
 
-## P006 — File error {#P006}
+## P006
 
-A file error identifies the affected path and includes any underlying cause.
-The wording of a system error can vary by operating system.
+**File error**
 
-```text
-error[P006]: Cannot read input file
-  path: missing.puppet
-  cause: No such file or directory (os error 2)
-  help: Check the input path and read permissions.
-        https://ya7on.github.io/puppet/errors.html#P006
-```
+Puppet could not read the source, resolve a path, create a directory or
+save the output. It also refuses to overwrite the source. Check the paths
+and any underlying system error.
 
-Two paths can lead to the same file. In this case Puppet shows both paths.
+**Example**
 
-```text
+Suppose `input.puppet` is a valid model. Both paths below point to that file.
+
+```console
+$ puppet bake input.puppet -o new/../input.puppet
 error[P006]: Output would overwrite the source file
   input: input.puppet
   output: new/../input.puppet
   help: Choose a different output path with --output.
-        https://ya7on.github.io/puppet/errors.html#P006
+        https://ya7on.github.io/puppet/errors.html#p006
 ```
 
-- Save the source as UTF-8 text. If you omitted a command-line path, check
-  `PUPPET_INPUT` and `PUPPET_OUTPUT`.
-- For path resolution failures, check directory access and circular symbolic links.
-- Include an output filename. Check that the parent directories are writable
-  and the destination has enough free space. A failed write during export
-  also produces `P006`.
+**How to fix**
+
+Choose a separate filename for the model.
+
+```sh
+puppet bake input.puppet -o output/model.glb
+```
+
+- For a read error, check the path, read permissions and UTF-8 encoding.
+  If you omitted a path, check `PUPPET_INPUT` and `PUPPET_OUTPUT`.
+- For a path resolution failure, check directory access and circular symbolic links.
+- For a write failure, include an output filename and check the parent
+  directory's permissions and available disk space. A failed write during
+  export also produces `P006`.
 
 <a id="check-glb-export"></a>
+<a id="P007"></a>
 
-## P007 — Export error {#P007}
+## P007
 
-If the complete GLB exceeds the 32-bit length limit, reduce the number of
-boxes or split the scene into smaller files. For an encoding failure, read
-the reported cause. If it persists, report the error with the smallest
-model that reproduces it.
+**Export error**
+
+Puppet could not encode the model as binary glTF or the complete GLB
+exceeds the format's 32-bit length limit.
+
+**Example**
+
+```text
+error[P007]: Scene exceeds the GLB size limit
+  path: city.glb
+  help: Reduce the number of boxes or split the model into smaller files.
+        https://ya7on.github.io/puppet/errors.html#p007
+```
+
+**How to fix**
+
+For a size error, divide the boxes between smaller source files. For
+example, save the two halves of a city in `west.puppet` and `east.puppet`
+and bake each separately.
+
+```sh
+puppet bake west.puppet -o west.glb
+puppet bake east.puppet -o east.glb
+```
+
+For an encoding failure, read the reported cause. If it persists, report
+the error with the smallest model that reproduces it.
 
 A failed bake leaves any previous model intact. If a viewer still shows
 the old model, check the [exit code](bake.md#check-the-result), then reopen

@@ -40,7 +40,7 @@ PUPPET_INPUT=examples/cube.puppet PUPPET_OUTPUT=output/cube.glb cargo run -- bak
 
 Puppet creates missing output directories before checking whether the output
 path points to the source. For example, if the input is `input.puppet` and
-the output is `new/../input.puppet`, Puppet reports [`P006`](errors.md#P006)
+the output is `new/../input.puppet`, Puppet reports [`P006`](errors.md#p006)
 and exits with code `1`. The source stays unchanged. The `new` directory may
 remain on disk.
 

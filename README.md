@@ -75,7 +75,7 @@ PUPPET_INPUT=examples/cube.puppet PUPPET_OUTPUT=output/cube.glb cargo run -- bak
 Puppet groups bake errors into [seven classes](https://ya7on.github.io/puppet/errors.html).
 For example, `error[P005]` means a value is invalid. Read the message and
 highlighted text to see which value failed. The help line suggests a fix
-and links to the [matching section](https://ya7on.github.io/puppet/errors.html#P005).
+and links to the [matching section](https://ya7on.github.io/puppet/errors.html#p005).
 Use `puppet --help` or `puppet bake --help` for the full catalog link.
 File errors (`P006`) and GLB export errors (`P007`) show the affected path
 and any underlying cause.

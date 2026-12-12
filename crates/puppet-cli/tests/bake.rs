@@ -195,7 +195,8 @@ fn invalid_sources_never_replace_the_previous_model() {
         assert!(stderr.contains("Help"), "{stderr}");
         assert!(
             stderr.contains(&format!(
-                "https://ya7on.github.io/puppet/errors.html#{code}"
+                "https://ya7on.github.io/puppet/errors.html#{}",
+                code.to_ascii_lowercase()
             )),
             "{stderr}"
         );
@@ -212,7 +213,7 @@ fn reports_every_missing_size_in_one_bake() {
     assert_eq!(output.status.code(), Some(1));
     let stderr = String::from_utf8(output.stderr).unwrap();
     assert_eq!(stderr.matches("error[P004]:").count(), 2);
-    assert_eq!(stderr.matches("errors.html#P004").count(), 2);
+    assert_eq!(stderr.matches("errors.html#p004").count(), 2);
     assert!(stderr.contains("boxes.puppet:1:1"));
     assert!(stderr.contains("boxes.puppet:2:1"));
 }
@@ -240,7 +241,7 @@ fn refuses_to_overwrite_source_through_a_missing_directory() {
     assert!(
         stderr
             .trim_end()
-            .ends_with("https://ya7on.github.io/puppet/errors.html#P006")
+            .ends_with("https://ya7on.github.io/puppet/errors.html#p006")
     );
     assert_eq!(fs::read(input).unwrap(), source);
 }
@@ -343,7 +344,7 @@ fn invalid_values_share_a_code_but_explain_each_problem() {
     assert_eq!(stderr.matches("Help").count(), 2);
     assert_eq!(
         stderr
-            .matches("https://ya7on.github.io/puppet/errors.html#P005")
+            .matches("https://ya7on.github.io/puppet/errors.html#p005")
             .count(),
         2
     );
@@ -382,10 +383,13 @@ fn diagnostic_links_target_unique_book_headings() {
     ] {
         let url = code.documentation_url();
         let (_, id) = url.split_once('#').unwrap();
-        let anchor = format!("{{#{id}}}");
-        let headings = catalog
-            .lines()
-            .filter(|line| line.starts_with("## ") && line.ends_with(&anchor));
-        assert_eq!(headings.count(), 1, "{url}");
+        let heading = format!("## {code}");
+        assert_eq!(id, code.to_string().to_ascii_lowercase());
+        assert_eq!(
+            catalog.lines().filter(|line| *line == heading).count(),
+            1,
+            "{url}"
+        );
+        assert!(catalog.contains(&format!("<a id=\"{code}\"></a>")));
     }
 }

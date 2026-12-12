@@ -185,7 +185,8 @@ mod tests {
                 .unwrap();
             assert!(report.contains("help: "));
             assert!(report.ends_with(&format!(
-                "https://ya7on.github.io/puppet/errors.html#{code}"
+                "https://ya7on.github.io/puppet/errors.html#{}",
+                code.to_ascii_lowercase()
             )));
             if matches!(source, ExportError::SizeLimit) {
                 assert!(report.contains("split the model"));
