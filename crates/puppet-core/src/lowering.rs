@@ -52,9 +52,9 @@ impl Lowering {
             .lower(&tree)
             .expect("tree validated with this registry");
         if scene.nodes.is_empty() {
-            // Validation already rejected empty documents and invalid blocks.
             return Err(vec![diagnostics::missing_geometry(
-                document.blocks[0].kind.span,
+                document,
+                &self.registry,
             )]);
         }
         Ok(scene)

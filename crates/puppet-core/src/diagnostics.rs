@@ -1,42 +1,49 @@
 //! Source diagnostics and help for the currently supported Puppet vocabulary.
 use puppet_parser::{
-    Diagnostic, DiagnosticCode,
-    span::{SourceId, Span, Spanned},
+    Diagnostic, DiagnosticCode, Document,
+    span::{Span, Spanned},
 };
 
 use crate::{
-    classes::{BOX, CYLINDER, box_help},
+    classes::{BOX, CYLINDER, PRIMITIVE, box_help},
     registry::{ClassRegistry, ResolvedClass},
 };
 
-pub(crate) fn empty_document(source: SourceId, registry: &ClassRegistry) -> Diagnostic {
-    let span = Span {
-        context: source,
-        start: 0,
-        end: 0,
+pub(crate) fn missing_geometry(document: &Document, registry: &ClassRegistry) -> Diagnostic {
+    let names = registry
+        .concrete_classes()
+        .filter(|class| class.is_a(PRIMITIVE.name))
+        .map(|class| class.name)
+        .collect::<Vec<_>>();
+    let required = match names.as_slice() {
+        [] => "block".to_owned(),
+        [_] | [_, _] => names.join(" or "),
+        [others @ .., last] => format!("{}, or {last}", others.join(", ")),
     };
-    let (message, help) =
-        if registry.concrete(CYLINDER.name).is_some() && registry.concrete(BOX.name).is_some() {
-            ("Expected at least one Box or Cylinder", box_help::EMPTY)
-        } else {
-            (
-                "Expected at least one block",
-                "Add a top-level block of a supported type.",
-            )
-        };
+    let help = if names.contains(&BOX.name) {
+        box_help::EMPTY
+    } else {
+        "Add a top-level block of a supported type."
+    };
+    let (span, message, label) = match document.blocks.first() {
+        None => (
+            Span {
+                context: document.source,
+                start: 0,
+                end: 0,
+            },
+            format!("Expected at least one {required}"),
+            "no blocks found",
+        ),
+        Some(first) => (
+            first.kind.span,
+            format!("A model needs at least one {required}"),
+            "materials alone provide no geometry",
+        ),
+    };
     Diagnostic::new(DiagnosticCode::MissingDeclaration, span, message)
-        .with_label("no blocks found")
+        .with_label(label)
         .with_help(help)
-}
-
-pub(crate) fn missing_geometry(span: Span) -> Diagnostic {
-    Diagnostic::new(
-        DiagnosticCode::MissingDeclaration,
-        span,
-        "A model needs at least one Box or Cylinder",
-    )
-    .with_label("materials alone provide no geometry")
-    .with_help(box_help::EMPTY)
 }
 
 pub(crate) enum Declaration {

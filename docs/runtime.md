@@ -39,7 +39,8 @@
    to white. Each referenced material enters the scene once. Unreferenced
    blocks still undergo validation. A model with only materials fails with
    `P004` at the first `Material` keyword before file creation. An empty
-   document reports `P004` at the start of the file.
+   document reports `P004` at the start of the file. Both diagnostics list
+   the available shapes in registry order.
    The mesh stage converts primitives to local-space triangles while preserving
    names, translations and material IDs.
 4. The CLI creates missing output directories, then rejects an output path

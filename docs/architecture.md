@@ -52,8 +52,9 @@ accesses files.
 seven public error classes. Use the most relevant class for a new validation
 rule and describe its specific failure in the message, label and help text.
 The parser and core report source errors through `Diagnostic` with byte spans.
-Core builds property hints from resolved parameters and labels reference
-targets with their declared class. The parser renders the labels in source order.
+Core uses the registry to list accepted properties and concrete primitives
+in diagnostics. It labels reference targets with their declared class.
+The parser renders the labels in source order.
 The exporter returns `ExportError` to distinguish encoding, size and writer
 failures. The CLI maps these and filesystem errors to diagnostic codes in
 [`BakeError`](../crates/puppet-cli/src/error.rs) and adds the relevant paths.

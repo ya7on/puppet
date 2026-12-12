@@ -422,25 +422,76 @@ fn cylinder_binding_accepts_equivalent_bounds_and_reordered_slots() {
 }
 
 #[test]
+fn missing_geometry_lists_concrete_primitives_in_both_diagnostics() {
+    use crate::classes::{MATERIAL, PRIMITIVE};
+
+    let registry = ClassRegistry::new(&[
+        Class {
+            parent: None,
+            parameters: &[X, Y, Z],
+            ..PRIMITIVE
+        },
+        BOX,
+        CYLINDER,
+        Class {
+            parent: None,
+            ..MATERIAL
+        },
+        Class {
+            name: "Panel",
+            parent: Some(BOX.name),
+            parameters: &[],
+            ..BOX
+        },
+    ])
+    .unwrap();
+    let lowering = Lowering::bind_with(registry, |class| match class.name {
+        "Panel" => Plan::bind_box(class),
+        _ => Plan::bind(class),
+    })
+    .unwrap();
+
+    for source in ["", "Material paint {}"] {
+        let doc = puppet_parser::parse(source).unwrap();
+        let errors = lowering.analyze(&doc).unwrap_err();
+        assert_eq!(errors.len(), 1, "{source:?}: {errors:?}");
+        let error = &errors[0];
+        assert_eq!(
+            error.code,
+            puppet_parser::DiagnosticCode::MissingDeclaration,
+            "{source:?}"
+        );
+        assert!(
+            error.message.ends_with("Box, Cylinder, or Panel"),
+            "{source:?}: {error:?}"
+        );
+    }
+}
+
+#[test]
 fn rejects_incompatible_material_slots_before_lowering() {
     use crate::classes::{ALBEDO_COLOR, MATERIAL, MATERIAL_REF};
 
-    for parameters in [
-        &[][..],
-        &[Parameter {
-            requirement: Requirement::Optional,
-            ..ALBEDO_COLOR
-        }],
+    for (scenario, parameters) in [
+        ("missing albedo_color", &[][..]),
+        (
+            "optional albedo_color without a default",
+            &[Parameter {
+                requirement: Requirement::Optional,
+                ..ALBEDO_COLOR
+            }],
+        ),
     ] {
         let registry = ClassRegistry::new(&[Class {
             parent: None,
             parameters,
             ..MATERIAL
         }])
-        .unwrap();
+        .expect(scenario);
         assert_eq!(
             Lowering::bind(registry).err(),
-            Some(BindingError::IncompatibleMaterial)
+            Some(BindingError::IncompatibleMaterial),
+            "{scenario}"
         );
     }
     let registry = ClassRegistry::new(&[Class {
@@ -462,6 +513,7 @@ fn rejects_incompatible_material_slots_before_lowering() {
     .unwrap();
     assert_eq!(
         Lowering::bind(registry).err(),
-        Some(BindingError::IncompatiblePrimitive("Box"))
+        Some(BindingError::IncompatiblePrimitive("Box")),
+        "material declared as Float instead of Ref<Material>"
     );
 }

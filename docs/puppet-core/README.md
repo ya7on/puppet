@@ -75,8 +75,10 @@ their names. A model needs at least one box or cylinder.
 - `P002` marks a duplicate name or property and references its first declaration.
 - `P003` covers unknown blocks, nested blocks and unknown properties. Property
   hints use the resolved class's ordered parameters, including inherited ones.
-- `P004` covers a model without geometry or a missing required property. A
-  materials-only model points to its first `Material` keyword.
+- `P004` covers a model without geometry or a missing required property.
+  Empty and materials-only models share a list of concrete `Primitive`
+  descendants from the registry. For materials alone, the diagnostic marks
+  the first `Material` keyword.
 - `P005` covers missing targets, type mismatches, numeric range errors and constraint failures.
   Each failing property points to its own literal. A reference to an object of
   the wrong class also marks the declaration with its class name. Underflow during conversion

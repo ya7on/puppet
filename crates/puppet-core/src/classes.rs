@@ -58,7 +58,7 @@ pub(crate) const MATERIAL_REF: Parameter = Parameter {
     constraints: &[],
 };
 
-const PRIMITIVE: Class = Class {
+pub(crate) const PRIMITIVE: Class = Class {
     name: "Primitive",
     parent: Some(SPATIAL.name),
     kind: ClassKind::Abstract,

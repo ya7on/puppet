@@ -24,7 +24,7 @@ pub(crate) fn validate<'doc>(
     check_instance: impl Fn(&ResolvedClass, &[Slot], &mut Vec<Diagnostic>),
 ) -> Result<ObjectTree<'doc>, Vec<Diagnostic>> {
     if document.blocks.is_empty() {
-        return Err(vec![diagnostics::empty_document(document.source, registry)]);
+        return Err(vec![diagnostics::missing_geometry(document, registry)]);
     }
     let mut validator = Validator {
         check_argument,
