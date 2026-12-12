@@ -26,7 +26,9 @@ box right_post {
 - Use commas between vector components only. Leave out commas and semicolons
   between properties and between blocks.
 - Spaces, indentation and line breaks can separate tokens. A `//` comment
-  runs to the end of the line.
+  runs to the next line break or the end of the file. Line breaks include
+  LF, CR, CRLF, vertical tab, form feed, next line (U+0085), line separator
+  (U+2028) and paragraph separator (U+2029).
 
 A small unnamed box fits on one line.
 

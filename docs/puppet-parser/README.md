@@ -7,7 +7,9 @@ The caller supplies UTF-8 text and owns all file I/O.
 ## Syntax
 
 A Chumsky lexer reads ASCII identifiers, signed decimal numbers, punctuation,
-whitespace and `//` line comments. The parser uses the following grammar.
+whitespace and `//` line comments. Comments stop at any line break recognized
+by Chumsky's `Char::is_newline`, matching Ariadne's line numbering.
+The parser uses the following grammar.
 
 ```text
 document = block*
