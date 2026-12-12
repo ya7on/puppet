@@ -19,12 +19,14 @@ pub(crate) fn validate<'doc>(
     document: &'doc Document,
     registry: &'doc ClassRegistry,
     check_argument: impl Fn(&ResolvedClass, usize, Value, Span) -> Option<Diagnostic>,
+    check_instance: impl Fn(&ResolvedClass, &[Slot], &mut Vec<Diagnostic>),
 ) -> Result<ObjectTree<'doc>, Vec<Diagnostic>> {
     if document.blocks.is_empty() {
         return Err(vec![diagnostics::empty_document(document.source, registry)]);
     }
     let mut validator = Validator {
         check_argument,
+        check_instance,
         tree: ObjectTree::new(registry, document.blocks.len()),
         slots: Vec::new(),
         errors: Vec::new(),
@@ -93,22 +95,24 @@ fn resolve_class<'a>(
 }
 
 #[derive(Default)]
-struct Slot<'doc> {
+pub(crate) struct Slot<'doc> {
     first: Option<Span>,
-    value: Option<Argument<'doc>>,
+    pub value: Option<Argument<'doc>>,
 }
 
-struct Validator<'doc, F> {
+struct Validator<'doc, F, G> {
     check_argument: F,
+    check_instance: G,
     tree: ObjectTree<'doc>,
     // Reuse storage across siblings. Each active block has its own range.
     slots: Vec<Slot<'doc>>,
     errors: Vec<Diagnostic>,
 }
 
-impl<'doc, F> Validator<'doc, F>
+impl<'doc, F, G> Validator<'doc, F, G>
 where
     F: Fn(&ResolvedClass, usize, Value, Span) -> Option<Diagnostic>,
+    G: Fn(&ResolvedClass, &[Slot], &mut Vec<Diagnostic>),
 {
     fn block(&mut self, block: &'doc Block, parent: Option<&ResolvedClass>) -> Option<InstanceId> {
         let class = resolve_class(block, self.tree.registry(), parent, &mut self.errors)?;
@@ -125,6 +129,7 @@ where
             }
         }
         self.apply_defaults(class, start, block.kind.span);
+        (self.check_instance)(class, &self.slots[start..], &mut self.errors);
         let slots = self.slots.drain(start..);
         (self.errors.len() == before).then(|| {
             self.tree.insert(

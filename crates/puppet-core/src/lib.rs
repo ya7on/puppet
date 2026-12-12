@@ -50,7 +50,15 @@ pub struct Node<T> {
 
 #[derive(Debug, PartialEq)]
 pub enum Primitive {
-    Box { size: [f32; 3] },
+    Box {
+        size: [f32; 3],
+    },
+    Cylinder {
+        radius_top: f32,
+        radius_bottom: f32,
+        height: f32,
+        segments: u32,
+    },
 }
 
 impl Scene {
@@ -63,6 +71,12 @@ impl Scene {
                 position: node.position,
                 geometry: match node.geometry {
                     Primitive::Box { size } => Mesh::cuboid(size),
+                    Primitive::Cylinder {
+                        radius_top,
+                        radius_bottom,
+                        height,
+                        segments,
+                    } => Mesh::cylinder(radius_top, radius_bottom, height, segments),
                 },
             })
             .collect();

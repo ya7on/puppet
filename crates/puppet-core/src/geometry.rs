@@ -1,8 +1,9 @@
-//! Geometry-specific checks on typed, constrained arguments before HIR insertion.
+//! Geometry checks and calculations shared with mesh generation.
 use puppet_parser::{Diagnostic, DiagnosticCode, span::Span};
 
 use crate::{
     constraints::{self, Constraint},
+    hir::Argument,
     types::{Type, Value},
 };
 
@@ -11,6 +12,13 @@ pub(crate) enum Plan {
     Box {
         coordinates: [usize; 3],
         dimensions: [usize; 3],
+    },
+    Cylinder {
+        coordinates: [usize; 3],
+        radius_top: usize,
+        radius_bottom: usize,
+        height: usize,
+        segments: usize,
     },
 }
 
@@ -22,32 +30,119 @@ impl Plan {
         value: Value,
         span: Span,
     ) -> Option<Diagnostic> {
-        match self {
-            Self::Box { dimensions, .. } => {
-                if dimensions.contains(&slot) {
-                    return validate_box_dimension(name, value.float(), span);
-                }
-                None
+        let full_length = match self {
+            Self::Box { dimensions, .. } => dimensions.contains(&slot),
+            Self::Cylinder { height, .. } => *height == slot,
+        };
+        if full_length {
+            return validate_dimension(name, value.float(), span);
+        }
+        None
+    }
+
+    pub fn validate_instance<'a>(
+        &self,
+        argument: impl Fn(usize) -> Option<Argument<'a>>,
+        errors: &mut Vec<Diagnostic>,
+    ) {
+        let Self::Cylinder {
+            radius_top,
+            radius_bottom,
+            segments,
+            ..
+        } = *self
+        else {
+            return;
+        };
+        let mut radii = [radius_top, radius_bottom].map(|slot| match argument(slot) {
+            Some(Argument::Explicit { value, span }) => Some((value.float(), *span)),
+            Some(Argument::Default(_)) => unreachable!("radii are required"),
+            None => None,
+        });
+        radii.sort_by_key(|radius| radius.map(|(_, span)| span.start));
+        if let [Some((0., _)), Some((0., span))] = radii {
+            errors.push(
+                Diagnostic::new(
+                    DiagnosticCode::InvalidValue,
+                    span,
+                    "'radius_top' and 'radius_bottom' cannot both be zero",
+                )
+                .with_label("both radii are zero")
+                .with_help("Give at least one radius a positive value."),
+            );
+        }
+
+        // A ring depends on its own radius and the count, even if the
+        // other radius is absent or invalid.
+        let Some(segments) = argument(segments) else {
+            return;
+        };
+        let count = segment_count(segments.value());
+        for (radius, span) in radii.into_iter().flatten() {
+            if radius > 0. && radius < f32::MIN_POSITIVE && !ring_survives(radius, count) {
+                errors.push(
+                    Diagnostic::new(
+                        DiagnosticCode::InvalidValue,
+                        span,
+                        "Radius too small for this segment count",
+                    )
+                    .with_label("rounding collapses triangles on this ring")
+                    .with_help("Increase the radius or reduce 'segments'."),
+                );
             }
         }
     }
 }
 
+pub(crate) fn segment_count(value: Value) -> u32 {
+    let Value::Int(count) = value else {
+        unreachable!("expected an integer segment count")
+    };
+    u32::try_from(count).expect("bounded segment count")
+}
+
+/// Start at +X and preserve exact axis crossings even at very large radii.
+pub(crate) fn ring_point(radius: f32, i: u32, segments: u32) -> [f32; 2] {
+    let quarter = i * 4;
+    let angle = std::f64::consts::FRAC_PI_2 * f64::from(quarter % segments) / f64::from(segments);
+    let (sin, cos) = angle.sin_cos();
+    let x = (f64::from(radius) * cos) as f32;
+    let z = (f64::from(radius) * sin) as f32;
+    match quarter / segments {
+        0 => [x, z],
+        1 => [-z, x],
+        2 => [-x, -z],
+        _ => [z, -x],
+    }
+}
+
+// Subnormal radii can lose an entire sector when converted to mesh coordinates.
+fn ring_survives(radius: f32, segments: u32) -> bool {
+    let mut previous = [f64::from(radius), 0.];
+    for i in 1..=segments {
+        let next = ring_point(radius, i % segments, segments).map(f64::from);
+        if previous[0] * next[1] <= previous[1] * next[0] {
+            return false;
+        }
+        previous = next;
+    }
+    true
+}
+
 /// The mesh places opposite faces this far from the local origin.
-pub(crate) fn box_half_extent(length: f32) -> f32 {
+pub(crate) fn half_extent(length: f32) -> f32 {
     length * 0.5
 }
 
 /// A dimension must exclude zero and allow at least one usable half-extent.
-pub(crate) fn allows_box_extent(rules: &[Constraint]) -> bool {
+pub(crate) fn allows_extent(rules: &[Constraint]) -> bool {
     rules.iter().any(|rule| !rule.accepts(Value::Float(0.)))
-        && constraints::maximum(Type::Float, rules)
-            .is_some_and(|max| box_half_extent(max.float()) > 0.)
+        && constraints::maximum(Type::Float, rules).is_some_and(|max| half_extent(max.float()) > 0.)
 }
 
-fn validate_box_dimension(name: &str, length: f32, span: Span) -> Option<Diagnostic> {
+fn validate_dimension(name: &str, length: f32, span: Span) -> Option<Diagnostic> {
     debug_assert!(length > 0.);
-    (box_half_extent(length) == 0.).then(|| {
+    (half_extent(length) == 0.).then(|| {
         Diagnostic::new(
             DiagnosticCode::InvalidValue,
             span,

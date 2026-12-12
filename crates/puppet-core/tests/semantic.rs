@@ -271,7 +271,9 @@ fn lowers_example_models_with_explicit_and_inherited_positions() {
         .iter()
         .chain(cube.nodes())
         .map(|node| {
-            let Primitive::Box { size } = node.geometry;
+            let Primitive::Box { size } = node.geometry else {
+                panic!("expected a box")
+            };
             (node.name.as_deref(), node.position, size)
         })
         .collect();

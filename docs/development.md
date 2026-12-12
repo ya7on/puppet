@@ -43,8 +43,9 @@ them. The generated HTML goes to `target/book/`.
 
 Under **Built-in classes**, give each [class](../crates/puppet-core/src/classes.rs)
 its own page and nest it under its direct parent in the summary. State its
-purpose and whether it is abstract or concrete. Link to its parent and
-direct subclasses. List all accepted properties, including inherited ones,
+purpose and whether it is abstract or concrete. Link to its direct parent
+if it has one. Omit lists of subclasses from class pages.
+List all accepted properties, including inherited ones,
 with their values, units, defaults or required status and defining class.
 Describe child block rules and show a working example using a concrete class.
 See [Box](../book/src/box.md) and [Spatial](../book/src/spatial.md).
@@ -85,15 +86,17 @@ repository branches, so CI uses GitHub OIDC. The README badge tracks `master`.
 
 ## Validating GLB output
 
-To check the exported assets independently, bake both examples and run the
+To check the exported assets independently, bake all three examples and run the
 [Khronos glTF Validator](https://github.com/KhronosGroup/glTF-Validator)
 command-line tool on each file.
 
 ```sh
 cargo run -- bake examples/box.puppet -o output/box.glb
 cargo run -- bake examples/cube.puppet -o output/cube.glb
+cargo run -- bake examples/cylinder.puppet -o output/cylinder.glb
 gltf_validator output/box.glb
 gltf_validator output/cube.glb
+gltf_validator output/cylinder.glb
 ```
 
 Check each report for errors and warnings. The round-trip tests in

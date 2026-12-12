@@ -18,3 +18,4 @@
     - [Spatial](spatial.md)
         - [Primitive](primitive.md)
             - [Box](box.md)
+            - [Cylinder](cylinder.md)

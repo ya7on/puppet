@@ -4,13 +4,13 @@ use puppet_parser::{Diagnostic, DiagnosticCode, span::Span};
 use crate::types::{Type, Value};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "built-ins currently use only Gt")
-)]
 pub(crate) enum Constraint {
     Gt(Value),
     Gte(Value),
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "no built-in uses a strict upper bound")
+    )]
     Lt(Value),
     Lte(Value),
 }

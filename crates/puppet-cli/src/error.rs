@@ -46,7 +46,7 @@ impl BakeError<'_> {
                 "Report the cause with a small model that reproduces the error."
             }
             Self::Export(_, ExportError::SizeLimit) => {
-                "Reduce the number of boxes or split the model into smaller files."
+                "Reduce the number of parts or split the model into smaller files."
             }
         }
     }

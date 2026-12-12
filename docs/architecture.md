@@ -19,7 +19,9 @@ defaults once. The [type system](../crates/puppet-core/src/types.rs) converts
 literals to typed values. [Constraints](../crates/puppet-core/src/constraints.rs)
 check strict and inclusive numeric bounds. Each concrete class's conversion plan
 selects [geometry checks](../crates/puppet-core/src/geometry.rs) by resolved
-slot. These run on each valid argument before it enters the object tree.
+slot. These run on each valid argument and then on the instance after
+defaults are applied. Instance checks can compare arguments, such as the
+two radii of a cylinder, before insertion into the object tree.
 The validator builds an `ObjectTree`, the
 high-level intermediate representation (HIR). It preserves each object's
 identity, class and argument origins without constructing geometry.

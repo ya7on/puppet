@@ -11,7 +11,9 @@ fn subnormal_widths_round_to_even_when_placing_opposite_faces() {
         let width = f32::from_bits(units);
         let doc = parse(&format!("Box {{ width:{width} height:1 depth:1 }}")).unwrap();
         let scene = analyze(&doc).unwrap();
-        let Primitive::Box { size } = scene.nodes()[0].geometry;
+        let Primitive::Box { size } = scene.nodes()[0].geometry else {
+            panic!("expected a box")
+        };
         assert_eq!(size[0], width, "stored width for {units} units");
 
         let meshes = scene.into_meshes();

@@ -1,12 +1,12 @@
 # Bake your first model
 
-Puppet turns a text file into a 3D model. You describe each part as a box,
+Puppet turns a text file into a 3D model. You describe each part as a box or cylinder,
 give it dimensions in meters and place it in the scene. Running `bake` produces
 a single binary glTF file (`.glb`) you can open in a viewer or import into a
 3D editor.
 
 Already writing a model? Jump to the [syntax](syntax.md), [types](types.md),
-[box properties](box.md), [command options](bake.md) or [error codes](errors.md).
+[boxes](box.md), [cylinders](cylinder.md), [command options](bake.md) or [error codes](errors.md).
 
 ## Set up Puppet
 

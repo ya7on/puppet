@@ -12,7 +12,7 @@ pub(crate) struct Parameter {
     pub constraints: &'static [Constraint],
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub(crate) enum Requirement {
     Required,
     #[cfg_attr(

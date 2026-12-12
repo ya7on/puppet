@@ -5,7 +5,7 @@ use puppet_parser::{
 };
 
 use crate::{
-    classes::{BOX, box_help},
+    classes::{BOX, CYLINDER, box_help},
     registry::ClassRegistry,
 };
 
@@ -93,6 +93,8 @@ pub(crate) fn forbidden_child(parent: &str, kind: &Spanned<String>) -> Diagnosti
     .with_label("nested block")
     .with_help(if parent == BOX.name {
         box_help::NESTED
+    } else if parent == CYLINDER.name {
+        "Move the inner block outside the cylinder."
     } else {
         "Move the inner block to a permitted parent."
     })
@@ -107,6 +109,8 @@ pub(crate) fn unknown_property(class: &str, name: &Spanned<String>) -> Diagnosti
     .with_label("unknown property")
     .with_help(if class == BOX.name {
         box_help::PROPERTY
+    } else if class == CYLINDER.name {
+        "Use 'radius_top', 'radius_bottom', 'height', 'segments', 'x', 'y' or 'z' for a cylinder."
     } else {
         "Use a property declared by this class or its ancestors."
     })

@@ -50,9 +50,8 @@ Box tower {
 }
 ```
 
-Use one or more top-level `Box` blocks. Class names are case-sensitive.
-Write `Box` with a capital B and property names in lowercase.
-Boxes cannot contain other blocks.
+Use one or more top-level `Box` or `Cylinder` blocks. Class names are
+case-sensitive. Write property names in lowercase. Blocks cannot nest.
 Names are optional and must be unique. Use letters A–Z or a–z, digits and
 underscores. A name cannot start with a digit. A `//` comment ends at the
 next line break, including Unicode line and paragraph separators.
@@ -60,8 +59,9 @@ next line break, including Unicode line and paragraph separators.
 Write properties in any order. Use meters for all lengths and coordinates.
 Y points up. Write integers or decimals such as `2` or `0.5` without units or
 exponents. Separate a number from the next property with whitespace or a
-`//` comment and a line break. Values must fit finite 32-bit floats. Nonzero
-values must stay nonzero, and each dimension must remain positive when halved.
+`//` comment and a line break. Lengths and coordinates must fit finite 32-bit floats. Nonzero
+values must stay nonzero. Box dimensions and cylinder heights must remain
+positive when halved.
 
 | Property | Meaning | Default |
 | --- | --- | --- |
@@ -74,6 +74,35 @@ values must stay nonzero, and each dimension must remain positive when halved.
 
 Set only the coordinates you need. The base above is 0.5 m tall, so
 `y: 0.25` puts its bottom at ground level. Both `x` and `z` default to zero.
+
+## Describe a cylinder
+
+```puppet
+Cylinder pillar {
+    radius_top: 0.3
+    radius_bottom: 0.5
+    height: 2
+    segments: 12
+    y: 1
+}
+```
+
+Set both radii in meters and a positive `height`. Equal radii make a
+straight cylinder. Different radii taper the sides. Either radius can be
+zero to make a cone, provided the other is positive. Negative radii are
+invalid. Each radius reaches a corner of the end polygon.
+
+The cylinder stands along Y. As for a box, `x`, `y` and `z` locate the
+center and default to zero. The pillar above runs from Y = 0 to Y = 2.
+Each nonzero end is closed. Set `segments` to an integer from 3 to 256
+to control the number of flat sides. It defaults to 32. Very small radii
+must still produce distinct corners after rounding.
+
+Build a tower with a square foundation, tapered base and pointed roof.
+
+```sh
+cargo run -- bake examples/cylinder.puppet -o output/cylinder.glb
+```
 
 ## Paths
 
