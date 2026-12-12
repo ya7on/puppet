@@ -72,9 +72,8 @@ cargo llvm-cov --workspace --fail-under-lines 95 --show-missing-lines
 Run `cargo llvm-cov --workspace --open` to view the HTML report in a browser.
 
 CI uploads the LCOV report to [Codecov](https://app.codecov.io/gh/ya7on/puppet)
-even when coverage falls below 95%. Pushes to `master` and pull requests
-from this repository use GitHub OIDC. Pull requests from public forks use
-Codecov's tokenless upload. The README badge tracks `master`.
+without a token, even when coverage falls below 95%. The README badge tracks
+`master`.
 
 ## Validating GLB output
 
