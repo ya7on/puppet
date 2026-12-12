@@ -2,18 +2,26 @@ use std::collections::{HashMap, hash_map::Entry};
 
 use puppet_parser::{
     Diagnostic,
-    ast::{Block, Document, Item, Value},
+    ast::{Block, Document, Item},
     span::{Span, Spanned},
 };
 
 use crate::{
-    Node, Primitive, Scene,
-    schema::{BOX, Parameter, ValueType},
+    Scene,
+    classes::{self, BUILTINS, ConcreteClass},
+    parameter::{Argument, Requirement},
+    registry::{ClassRegistry, ResolvedClass},
 };
+
+pub(crate) struct Instance {
+    pub class: ConcreteClass,
+    pub name: Option<String>,
+    pub parameters: HashMap<&'static str, Argument>,
+    pub children: Vec<Instance>,
+}
 
 /// Resolve declarations first, then validate each block. No partial scene escapes on error.
 pub fn analyze(document: &Document) -> Result<Scene, Vec<Diagnostic>> {
-    let mut errors = Vec::new();
     if document.blocks.is_empty() {
         let span = Span {
             context: document.source,
@@ -23,35 +31,22 @@ pub fn analyze(document: &Document) -> Result<Scene, Vec<Diagnostic>> {
         return Err(vec![Diagnostic::new(
             "P0400",
             span,
-            "Expected at least one box",
+            classes::EMPTY_DOCUMENT,
         )]);
     }
+    let mut errors = Vec::new();
     collect_names(document, &mut errors);
-    let nodes = document
+    let instances: Vec<_> = document
         .blocks
         .iter()
-        .filter_map(|block| {
-            if block.kind.inner != BOX.name {
-                errors.push(Diagnostic::new(
-                    "P0401",
-                    block.kind.span,
-                    format!("Unknown block type '{}'", block.kind.inner),
-                ));
-                return None;
-            }
-            let BoxParameters { size, position } = validate_box(block, &mut errors)?;
-            Some(Node {
-                name: block.name.as_ref().map(|name| name.inner.clone()),
-                position,
-                geometry: Primitive::Box { size },
-            })
-        })
+        .filter_map(|block| validate(block, &BUILTINS, None, &mut errors))
         .collect();
-    if errors.is_empty() {
-        Ok(Scene { nodes })
-    } else {
-        Err(errors)
+    if !errors.is_empty() {
+        return Err(errors);
     }
+    Ok(Scene {
+        nodes: instances.into_iter().map(classes::lower).collect(),
+    })
 }
 
 fn collect_names(document: &Document, errors: &mut Vec<Diagnostic>) {
@@ -91,120 +86,96 @@ fn check_unique<'a>(
     }
 }
 
-struct BoxParameters {
-    size: [f32; 3],
-    position: [f32; 3],
+fn resolve_class<'a>(
+    block: &Block,
+    registry: &'a ClassRegistry,
+    parent: Option<&ResolvedClass>,
+    errors: &mut Vec<Diagnostic>,
+) -> Option<(&'a ResolvedClass, ConcreteClass)> {
+    let name = block.kind.inner.as_str();
+    let resolved = registry.concrete(name);
+    // A forbidden child gets one containment error, even if its class is unknown.
+    if let Some(parent) = parent
+        && !resolved.is_some_and(|(child, _)| parent.allows_child(child))
+    {
+        errors.push(Diagnostic::new(
+            "P0402",
+            block.kind.span,
+            format!("'{}' cannot contain a '{name}' block", parent.name),
+        ));
+        return None;
+    }
+    if resolved.is_none() {
+        errors.push(Diagnostic::new(
+            "P0401",
+            block.kind.span,
+            format!("Unknown block type '{name}'"),
+        ));
+    }
+    resolved
 }
 
-fn validate_box(block: &Block, errors: &mut Vec<Diagnostic>) -> Option<BoxParameters> {
+fn validate(
+    block: &Block,
+    registry: &ClassRegistry,
+    parent: Option<&ResolvedClass>,
+    errors: &mut Vec<Diagnostic>,
+) -> Option<Instance> {
+    let (class, kind) = resolve_class(block, registry, parent, errors)?;
+    let name = class.name;
+    let before = errors.len();
     let mut seen = HashMap::new();
-    let mut size = None;
-    let mut position = Some([0.0; 3]);
+    let mut parameters = HashMap::new();
+    let mut children = Vec::new();
     for item in &block.body {
         match &item.inner {
             Item::Block(child) => {
-                if !BOX.children.contains(&child.kind.inner.as_str()) {
-                    errors.push(Diagnostic::new(
-                        "P0402",
-                        child.kind.span,
-                        format!(
-                            "'{}' cannot contain a '{}' block",
-                            BOX.name, child.kind.inner
-                        ),
-                    ));
-                }
+                children.extend(validate(child, registry, Some(class), errors));
             }
             Item::Property(prop) => {
                 if !check_unique(&mut seen, &prop.name, "P0403", "property", errors) {
                     continue;
                 }
-                if prop.name.inner == BOX.size.name {
-                    size = vector(&BOX.size, &prop.value, errors);
-                } else if prop.name.inner == BOX.position.name {
-                    position = vector(&BOX.position, &prop.value, errors);
-                } else {
+                let Some(parameter) = class.parameter(&prop.name.inner) else {
                     errors.push(Diagnostic::new(
                         "P0404",
                         prop.name.span,
-                        format!("Unknown property '{}' for '{}'", prop.name.inner, BOX.name),
+                        format!("Unknown property '{}' for '{name}'", prop.name.inner),
                     ));
+                    continue;
+                };
+                if let Some(argument) = parameter.parse(&prop.value, errors) {
+                    parameters.insert(parameter.name, argument);
                 }
             }
         }
     }
-    if !seen.contains_key(BOX.size.name) {
-        errors.push(Diagnostic::new(
-            "P0405",
-            block.kind.span,
-            format!(
-                "Missing required property '{}' for '{}'",
-                BOX.size.name, BOX.name
-            ),
-        ));
+    // An invalid explicit argument is neither missing nor eligible for a default.
+    for parameter in &class.parameters {
+        if seen.contains_key(parameter.name) {
+            continue;
+        }
+        match parameter.requirement {
+            Requirement::Required => errors.push(Diagnostic::new(
+                "P0405",
+                block.kind.span,
+                format!(
+                    "Missing required property '{}' for '{name}'",
+                    parameter.name
+                ),
+            )),
+            Requirement::Optional(default) => {
+                parameters.insert(parameter.name, Argument::Default(default));
+            }
+        }
     }
-    Some(BoxParameters {
-        size: size?,
-        position: position?,
+    (errors.len() == before).then(|| Instance {
+        class: kind,
+        name: block.name.as_ref().map(|name| name.inner.clone()),
+        parameters,
+        children,
     })
 }
 
-fn vector(
-    parameter: &Parameter,
-    value: &Spanned<Value>,
-    errors: &mut Vec<Diagnostic>,
-) -> Option<[f32; 3]> {
-    let elements = match &value.inner {
-        Value::Array(elements) if elements.len() == 3 => elements,
-        _ => {
-            errors.push(Diagnostic::new(
-                "P0406",
-                value.span,
-                format!("'{}' requires an array of three numbers", parameter.name),
-            ));
-            return None;
-        }
-    };
-    let mut result = [0.0; 3];
-    let before = errors.len();
-    for (component, element) in result.iter_mut().zip(elements) {
-        match coordinate(element) {
-            Ok(value) => *component = value,
-            Err(error) => {
-                errors.push(error);
-                continue;
-            }
-        }
-        if matches!(parameter.kind, ValueType::PositiveVec3) && *component * 0.5 <= 0.0 {
-            errors.push(Diagnostic::new(
-                "P0409",
-                element.span,
-                "Box dimensions must be positive and large enough to halve",
-            ));
-        }
-    }
-    (errors.len() == before).then_some(result)
-}
-
-fn coordinate(element: &Spanned<Value>) -> Result<f32, Diagnostic> {
-    match element.inner {
-        Value::Number(number) => {
-            let component = number as f32;
-            if component.is_finite() && (component != 0.0 || number == 0.0) {
-                return Ok(component);
-            }
-        }
-        Value::NumberUnderflow => {}
-        _ => {
-            return Err(Diagnostic::new(
-                "P0407",
-                element.span,
-                "Expected a numeric component",
-            ));
-        }
-    }
-    Err(Diagnostic::new(
-        "P0408",
-        element.span,
-        "Number is outside the GLB coordinate range",
-    ))
-}
+#[cfg(test)]
+mod tests;

@@ -123,3 +123,70 @@ fn distinguishes_missing_properties_from_invalid_values() {
         assert_eq!(actual, codes, "{body}");
     }
 }
+
+#[test]
+fn abstract_classes_keep_unknown_block_diagnostics() {
+    for name in ["object3d", "primitive"] {
+        let source = format!("{name} {{ size: 0 }}");
+        let diagnostics = errors(&source);
+        assert_eq!(diagnostics.len(), 1);
+        assert_eq!(diagnostics[0].code, "P0401");
+        assert_eq!(
+            diagnostics[0].message,
+            format!("Unknown block type '{name}'")
+        );
+        assert_eq!(&source[diagnostics[0].span.into_range()], name);
+    }
+}
+
+#[test]
+fn reports_names_before_body_errors_and_skips_forbidden_children() {
+    let source = "box a { bad:0 unknown {size:1} bad:1 box {} position:no } box a {size:[1,1,1]}";
+    let diagnostics = errors(source);
+    let codes: Vec<_> = diagnostics.iter().map(|e| e.code).collect();
+    assert_eq!(
+        codes,
+        [
+            "P0300", "P0404", "P0402", "P0403", "P0402", "P0406", "P0405"
+        ]
+    );
+    assert_eq!(
+        diagnostics[2].message,
+        "'box' cannot contain a 'unknown' block"
+    );
+    assert_eq!(diagnostics[3].previous, Some(diagnostics[1].span));
+    assert_eq!(diagnostics[3].span.start, source.rfind("bad").unwrap());
+}
+
+#[test]
+fn dimensions_must_survive_halving_even_when_representable() {
+    let tiny = format!("0.{}1", "0".repeat(44));
+    let source = format!("box {{ size:[1,1,{tiny}] }}");
+    let diagnostics = errors(&source);
+    assert_eq!(diagnostics.len(), 1);
+    assert_eq!(diagnostics[0].code, "P0409");
+    assert_eq!(&source[diagnostics[0].span.into_range()], tiny);
+}
+
+#[test]
+fn lowers_example_models_with_explicit_and_inherited_positions() {
+    let tower = analyze(&parse(include_str!("../../../examples/box.puppet")).unwrap()).unwrap();
+    let cube = analyze(&parse(include_str!("../../../examples/cube.puppet")).unwrap()).unwrap();
+    let nodes: Vec<_> = tower
+        .nodes()
+        .iter()
+        .chain(cube.nodes())
+        .map(|node| {
+            let Primitive::Box { size } = node.geometry;
+            (node.name.as_deref(), node.position, size)
+        })
+        .collect();
+    assert_eq!(
+        nodes,
+        [
+            (Some("base"), [0., 0.25, 0.], [4., 0.5, 3.]),
+            (Some("tower"), [0., 1.5, 0.], [1., 2., 1.]),
+            (Some("cube"), [0.; 3], [1.; 3]),
+        ]
+    );
+}

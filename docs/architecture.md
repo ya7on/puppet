@@ -6,12 +6,17 @@ The root [Cargo.toml](../Cargo.toml) defines the Rust workspace and dependency v
 | --- | --- |
 | [puppet-cli](puppet-cli/README.md) | Resolves paths, drives compilation, prints diagnostics, publishes the output file and optionally opens it. |
 | [puppet-parser](puppet-parser/README.md) | Tokenizes source text, builds a generic AST, and renders source diagnostics. |
-| [puppet-core](puppet-core/README.md) | Checks names and block schemas, builds a typed scene, and generates triangle meshes. |
+| [puppet-core](puppet-core/README.md) | Resolves built-in classes, validates names and instances, builds a typed scene, and generates triangle meshes. |
 | [puppet-gltf](puppet-gltf/README.md) | Encodes meshed scenes as self-contained GLB files. |
 
 The CLI calls each stage through its typed API. The parser owns source spans and preserves syntax, including duplicate properties.
-The core crate depends on the parser and owns the meaning of block types. Only
-validated scenes can be converted to meshes. The exporter maps `Scene<Mesh>`
+The core crate depends on the parser and owns the meaning of block types. Its
+immutable class registry resolves single inheritance for parameters and child
+permissions. The validator produces typed instances. Class-specific lowering
+turns those instances into a `Scene<Primitive>` in source order. Inheritance
+ends at the class metadata. Scene nodes combine placement with geometry.
+
+Only validated scenes can be converted to meshes. The exporter maps `Scene<Mesh>`
 to a typed `gltf::json::Root` and an embedded buffer. It writes the GLB to a
 caller-supplied stream without interpreting Puppet block types. Only the CLI
 accesses files.

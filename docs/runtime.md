@@ -6,8 +6,12 @@
    source as UTF-8. Explicit arguments override environment variables.
 2. [puppet-parser](puppet-parser/README.md) tokenizes the text, attaches byte ranges,
    and builds an ordered AST of blocks, properties and values.
-3. [puppet-core](puppet-core/README.md) collects names and checks each block against
-   its schema. A valid document produces a typed scene. The mesh stage converts
+3. [puppet-core](puppet-core/README.md) collects top-level names, then looks up
+   each block in the built-in registry. The first lookup resolves inheritance
+   once per process. Validation checks properties and child permissions
+   in source order, reports missing required properties, and fills omitted
+   optional properties from the class defaults. Only a valid document proceeds
+   to lowering. Each instance becomes a scene node. The mesh stage converts
    primitives to local-space triangles while preserving names and translations.
 4. The CLI creates missing output directories, then rejects an output path
    that resolves to the source file. It creates a temporary file alongside
@@ -25,7 +29,9 @@
 
 Invalid arguments stop processing before file access. Lexical and syntax errors
 stop processing before semantic analysis. The semantic stage collects independent
-errors and returns no partial scene. The CLI passes all diagnostics to
+errors and returns no partial scene. Duplicate name diagnostics come first.
+An invalid child produces one containment diagnostic and its body is skipped.
+The CLI passes all diagnostics to
 `puppet_parser::write_errors`, which indexes the original text once and renders
 each report in order with Ariadne. File errors include the affected path.
 A failed compilation leaves any previous output intact and never opens it.

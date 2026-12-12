@@ -1,7 +1,9 @@
 //! Validate Puppet syntax, build a typed scene, and generate triangle meshes.
 
+mod classes;
 mod mesh;
-mod schema;
+mod parameter;
+mod registry;
 mod semantic;
 
 pub use mesh::Mesh;
