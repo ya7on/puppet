@@ -1,11 +1,9 @@
 # Primitive
 
-**Abstract class** · Extends [`Spatial`](spatial.md) · Extended by [`Box`](box.md) and [`Cylinder`](cylinder.md)
+**Abstract class** · Extends [`Spatial`](spatial.md)
 
 A primitive is a shape that Puppet turns into a triangle mesh when you
-[bake a model](bake.md). Choose a concrete shape to specify its dimensions.
-Use [`Box`](box.md) for rectangular parts or [`Cylinder`](cylinder.md) for
-round, polygonal or tapered parts.
+[bake a model](bake.md). The concrete shape defines its dimensions.
 
 ## Properties
 

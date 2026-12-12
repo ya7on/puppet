@@ -43,8 +43,9 @@ them. The generated HTML goes to `target/book/`.
 
 Under **Built-in classes**, give each [class](../crates/puppet-core/src/classes.rs)
 its own page and nest it under its direct parent in the summary. State its
-purpose and whether it is abstract or concrete. Link to its parent and
-direct subclasses. List all accepted properties, including inherited ones,
+purpose and whether it is abstract or concrete. Link to its direct parent
+if it has one. Omit lists of subclasses from class pages.
+List all accepted properties, including inherited ones,
 with their values, units, defaults or required status and defining class.
 Describe child block rules and show a working example using a concrete class.
 See [Box](../book/src/box.md) and [Spatial](../book/src/spatial.md).

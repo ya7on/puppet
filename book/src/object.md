@@ -1,20 +1,16 @@
 # Object
 
-**Abstract class** · Root of the hierarchy · Extended by [`Spatial`](spatial.md)
+**Abstract class** · Root of the hierarchy
 
 `Object` is the base class of every object in a Puppet model. Each block
 creates a separate object, even when two blocks have identical properties.
 
 ## Reading the class tree
 
-The sidebar shows which classes inherit from others. Each subclass
-accepts all the properties of its parent. For example,
-[`Spatial`](spatial.md#properties) defines `x`, `y` and `z`,
-[`Primitive`](primitive.md) inherits them and [`Box`](box.md) adds `width`,
-`height` and `depth`. You can set all six properties in one `Box` block.
+Each class inherits all the properties of its parent. The **Defined by**
+column in each property table links inherited properties to their source.
 
-Only **concrete** classes can start a block. Choose [`Box`](box.md)
-or [`Cylinder`](cylinder.md).
+Only **concrete** classes can start a block.
 Using an **abstract** class such as `Object` in a model or nesting one
 block inside another produces [`P003`](errors.md#p003).
 
