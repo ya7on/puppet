@@ -408,7 +408,6 @@ dependencies = [
  "puppet-core",
  "puppet-gltf",
  "puppet-parser",
- "serde_json",
  "sha2",
  "tempfile",
 ]

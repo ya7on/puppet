@@ -1,4 +1,4 @@
-// Same output as box.puppet, including the unnamed default material.
+// Same output as box_implicit_defaults.puppet, including the unnamed default material.
 Box {
     depth: 0.500
     width: 2.0
