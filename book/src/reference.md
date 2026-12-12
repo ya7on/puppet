@@ -30,6 +30,7 @@ A model needs at least one shape. Materials are optional.
 | [Sphere](sphere.md) | A ball | [`radius`](sphere.md#radius) |
 | [Capsule](capsule.md) | A cylinder with rounded ends | [`radius`](capsule.md#radius), [`height`](capsule.md#height) |
 | [Torus](torus.md) | A ring with a round tube | [`radius_inner`](torus.md#radius_inner), [`radius_outer`](torus.md#radius_outer) |
+| [ExtrudedPolygon](extruded-polygon.md) | A solid with a custom outline | [`points`](extruded-polygon.md#points), [`height`](extruded-polygon.md#height) |
 | [Material](material.md) | Surface color and reflections | None |
 
 [Browse all properties](properties.md) · [Read the class tree](object.md#reading-the-class-tree)

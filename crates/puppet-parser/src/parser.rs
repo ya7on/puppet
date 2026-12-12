@@ -16,7 +16,7 @@ where
         .labelled("identifier")
         .spanned();
 
-    let value = select! {
+    let scalar = select! {
         Token::Number(literal) => if literal.contains('.') {
             Value::Float(literal.to_owned())
         } else {
@@ -27,8 +27,15 @@ where
         })),
         Token::Ident(name) => Value::Identifier(name.to_owned()),
     }
-    .labelled("value")
-    .spanned();
+    .labelled("value");
+    let value = recursive(|value| {
+        let array = value
+            .repeated()
+            .collect()
+            .delimited_by(just(Token::Punct('[')), just(Token::Punct(']')))
+            .map(Value::Array);
+        scalar.or(array).spanned()
+    });
     let property = ident
         .then_ignore(just(Token::Punct(':')))
         .then(value)
@@ -48,17 +55,31 @@ where
     block.spanned().repeated().collect()
 }
 
-pub(crate) fn parse_tokens(
-    tokens: &[(Token<'_>, Span)],
-    eof: Span,
-) -> Result<Document, Vec<Diagnostic>> {
-    // Bound recursion before descending into arbitrarily nested input.
+// Check separators before parsing and bound recursion on untrusted input.
+fn check_tokens(tokens: &[(Token<'_>, Span)]) -> Result<(), Vec<Diagnostic>> {
     let mut depth = 0_usize;
+    let mut scalar_end = None;
     for (token, span) in tokens {
-        match token {
-            Token::Punct('{') => depth += 1,
-            Token::Punct('}') => depth = depth.saturating_sub(1),
-            _ => continue,
+        if let Token::Punct(delimiter) = token {
+            scalar_end = None;
+            match delimiter {
+                '{' | '[' => depth += 1,
+                '}' | ']' => depth = depth.saturating_sub(1),
+                _ => continue,
+            }
+        } else {
+            if scalar_end == Some(span.start) {
+                return Err(vec![
+                    Diagnostic::new(
+                        DiagnosticCode::InvalidSyntax,
+                        *span,
+                        "Missing whitespace between values",
+                    )
+                    .with_label("expected a separator before this value")
+                    .with_help("Separate consecutive values with whitespace or a comment."),
+                ]);
+            }
+            scalar_end = Some(span.end);
         }
         if depth > 32 {
             return Err(vec![
@@ -68,10 +89,18 @@ pub(crate) fn parse_tokens(
                     "Nesting exceeds 32 levels",
                 )
                 .with_label("nesting limit reached")
-                .with_help("Limit block nesting to 32 levels."),
+                .with_help("Limit combined block and array nesting to 32 levels."),
             ]);
         }
     }
+    Ok(())
+}
+
+pub(crate) fn parse_tokens(
+    tokens: &[(Token<'_>, Span)],
+    eof: Span,
+) -> Result<Document, Vec<Diagnostic>> {
+    check_tokens(tokens)?;
     grammar()
         .parse(tokens.map(eof, |(token, span)| (token, span)))
         .into_result()
@@ -94,7 +123,7 @@ pub(crate) fn parse_tokens(
                         error.to_string(),
                     )
                     .with_label(label)
-                    .with_help("Check the surrounding braces and colons.")
+                    .with_help("Check the surrounding braces, brackets and colons.")
                 })
                 .collect()
         })

@@ -8,6 +8,7 @@ pub(crate) enum Type {
     Int,
     Color,
     Ref(&'static str),
+    Array(&'static Type),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -16,6 +17,7 @@ pub(crate) enum Value {
     Int(i64),
     Color(Color),
     Ref(InstanceId),
+    Array(usize),
 }
 
 impl Value {
@@ -32,7 +34,7 @@ impl Value {
             Self::Int(_) => kind == Type::Int,
             Self::Color(_) => kind == Type::Color,
             // Document-local IDs cannot appear in registry defaults or bounds.
-            Self::Ref(_) => false,
+            Self::Ref(_) | Self::Array(_) => false,
         }
     }
 }

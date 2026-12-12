@@ -689,3 +689,27 @@ fn round_shapes_require_positive_radii_and_compatible_height_and_segments() {
         );
     }
 }
+
+#[test]
+fn polygon_binding_requires_nested_numeric_arrays() {
+    use crate::classes::{EXTRUDED_POLYGON, POINTS};
+    let registry = ClassRegistry::new(&[
+        SPATIAL_ROOT,
+        Class {
+            parent: Some(SPATIAL.name),
+            parameters: &[
+                HEIGHT,
+                Parameter {
+                    kind: Type::Array(&Type::Float),
+                    ..POINTS
+                },
+            ],
+            ..EXTRUDED_POLYGON
+        },
+    ])
+    .unwrap();
+    assert_eq!(
+        Lowering::bind(registry).err(),
+        Some(BindingError::IncompatiblePrimitive("ExtrudedPolygon"))
+    );
+}

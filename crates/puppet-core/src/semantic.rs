@@ -2,8 +2,8 @@
 use std::collections::{HashMap, hash_map::Entry};
 
 use puppet_parser::{
-    Diagnostic,
-    ast::{Block, Document, Item, Property},
+    Diagnostic, DiagnosticCode,
+    ast::{Block, Document, Item, Property, Value as Literal},
     span::{Span, Spanned},
 };
 
@@ -20,7 +20,7 @@ use crate::{
 pub(crate) fn validate<'doc>(
     document: &'doc Document,
     registry: &'doc ClassRegistry,
-    check_argument: impl Fn(&ResolvedClass, usize, Value, Span) -> Option<Diagnostic>,
+    check_argument: impl Fn(&ResolvedClass, usize, Spanned<Value>, &ObjectTree) -> Option<Diagnostic>,
     check_instance: impl Fn(&ResolvedClass, &[Slot], &mut Vec<Diagnostic>),
 ) -> Result<ObjectTree<'doc>, Vec<Diagnostic>> {
     if document.blocks.is_empty() {
@@ -101,7 +101,7 @@ struct Validator<'doc, F, G> {
 
 impl<'doc, F, G> Validator<'doc, F, G>
 where
-    F: Fn(&ResolvedClass, usize, Value, Span) -> Option<Diagnostic>,
+    F: Fn(&ResolvedClass, usize, Spanned<Value>, &ObjectTree) -> Option<Diagnostic>,
     G: Fn(&ResolvedClass, &[Slot], &mut Vec<Diagnostic>),
 {
     fn block(&mut self, block: &'doc Block, id: InstanceId, class: &'doc ResolvedClass) {
@@ -167,18 +167,7 @@ where
         }
         slot.first = Some(prop.name.span);
         let parameter = &class.parameters[index];
-        let name = parameter.name;
-        let input = &prop.value;
-        let value = match parameter.kind {
-            Type::Float => types::float(name, input, &mut self.errors).map(Value::Float),
-            Type::Int => types::integer(name, input, &mut self.errors).map(Value::Int),
-            Type::Color => types::color(name, input, &mut self.errors).map(Value::Color),
-            Type::Ref(target) => self
-                .symbols
-                .resolve(name, target, input, &mut self.errors)
-                .map(Value::Ref),
-        };
-        let Some(value) = value else {
+        let Some(value) = self.convert(parameter.name, parameter.kind, &prop.value) else {
             return;
         };
         if let Some(rule) = parameter.violation(value) {
@@ -186,14 +175,57 @@ where
                 .push(rule.diagnostic(parameter.name, prop.value.span));
             return;
         }
-        if let Some(error) = (self.check_argument)(class, index, value, prop.value.span) {
+        if let Some(error) = (self.check_argument)(
+            class,
+            index,
+            Spanned {
+                inner: value,
+                span: prop.value.span,
+            },
+            &self.tree,
+        ) {
             self.errors.push(error);
             return;
         }
-        slot.value = Some(Argument::Explicit {
+        self.slots[start + index].value = Some(Argument::Explicit {
             value,
             span: &prop.value.span,
         });
+    }
+
+    fn convert(&mut self, name: &str, kind: Type, input: &Spanned<Literal>) -> Option<Value> {
+        match kind {
+            Type::Float => types::float(name, input, &mut self.errors).map(Value::Float),
+            Type::Int => types::integer(name, input, &mut self.errors).map(Value::Int),
+            Type::Color => types::color(name, input, &mut self.errors).map(Value::Color),
+            Type::Ref(target) => self
+                .symbols
+                .resolve(name, target, input, &mut self.errors)
+                .map(Value::Ref),
+            Type::Array(element) => {
+                let Literal::Array(items) = &input.inner else {
+                    let error = Diagnostic::new(
+                        DiagnosticCode::InvalidValue,
+                        input.span,
+                        format!("Expected an array for '{name}'"),
+                    )
+                    .with_label("expected an array")
+                    .with_help("Use square brackets and separate elements with whitespace.");
+                    self.errors.push(error);
+                    return None;
+                };
+                let values: Vec<_> = items
+                    .iter()
+                    .filter_map(|item| {
+                        self.convert(name, *element, item).map(|inner| Spanned {
+                            inner,
+                            span: item.span,
+                        })
+                    })
+                    .collect();
+                (values.len() == items.len()).then(|| self.tree.store_array(values))
+            }
+        }
     }
 
     fn apply_defaults(&mut self, class: &ResolvedClass, start: usize, span: Span) {

@@ -15,7 +15,8 @@ The parser uses the following grammar.
 document = block*
 block    = identifier identifier? "{" item* "}"
 item     = block | identifier ":" value
-value    = number | identifier | color
+value    = number | identifier | color | array
+array    = "[" value* "]"
 color    = "#" hex hex hex hex hex hex
 hex      = digit | "a" … "f" | "A" … "F"
 identifier = [A-Za-z_][A-Za-z0-9_]*
@@ -42,7 +43,10 @@ underscore or extra decimal point follows a number, as in `1height`, `10cm`,
 digits in the same diagnostic span for forms such as `1e+3` and `1.5E-10`.
 Whitespace, comments and delimiters can end numbers.
 Braces and colons can touch adjacent tokens, as in `Sphere{radius:1 position_x:-2}`.
-Brackets and commas are invalid characters.
+Square brackets delimit arrays. `Value::Array` preserves element order
+and each element's own span, including for nested arrays. Element types
+and lengths belong to semantic analysis. Brackets can touch other tokens.
+Consecutive scalar elements require whitespace or a comment. Commas are invalid.
 
 ## Diagnostics
 
@@ -59,7 +63,7 @@ the lowercase code as a fragment to `DiagnosticCode::CATALOG_URL`. Both renderer
 include this link in the help section even without a suggested fix.
 
 The parser uses `DiagnosticCode::InvalidSyntax` (`P001`) for lexical errors,
-unexpected tokens and block nesting beyond 32 levels.
+unexpected tokens and combined block and array nesting beyond 32 levels.
 Pass the original text to `write_diagnostics` so Ariadne can index its lines
 once for the whole batch. The alias `write_errors` remains available.
 Diagnostics appear in the order supplied. Use `write_error` for a single diagnostic.

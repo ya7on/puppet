@@ -12,7 +12,7 @@ a class of problems. Read the message and the help line for the specific fix.
 | [`P002`](#p002) | Duplicate declaration | Repeated name or property |
 | [`P003`](#p003) | Invalid structure | Unknown or abstract class, nested block, unknown property |
 | [`P004`](#p004) | Missing declaration | Empty model or missing dimension |
-| [`P005`](#p005) | Invalid value | Invalid number, color value or material reference |
+| [`P005`](#p005) | Invalid value | Invalid number, contour, color value or material reference |
 | [`P006`](#p006) | File error | Input, output or path conflict |
 | [`P007`](#p007) | Export error | GLB encoding failure or size limit |
 | [`W001`](#w001) | Unused material | No shape references the material |
@@ -35,7 +35,7 @@ unfinished statement, or counted more than 32 levels of nesting.
 Box { width: 1 height: 2 depth: 3 position: [1, 2, 0] }
 ```
 
-The opening bracket starts an array. Each coordinate takes a single number.
+Commas are invalid inside arrays. Box coordinates each take a single number.
 
 **How to fix**
 
@@ -250,6 +250,10 @@ larger than `radius_inner`. If rounding loses detail, increase the gap
 between the radii, enlarge the ring or reduce `segments`.
 
 <a id="check-files-and-paths"></a>
+For an [extruded polygon](extruded-polygon.md#contour-rules), check each
+`[x z]` pair. If two edges cross, trace the boundary in order, including
+the closing edge from the last point back to the first.
+
 <a id="P006"></a>
 
 ## P006

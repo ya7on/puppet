@@ -366,3 +366,34 @@ fn typed_references_accept_descendants_and_keep_their_instance_ids() {
     // IDs belong to a single document, so they cannot be a registry default.
     assert!(!reference.valid_constant_for(Type::Ref("Item")));
 }
+
+#[test]
+fn arrays_resolve_forward_references_and_keep_element_order() {
+    let owner = Class {
+        name: "Owner",
+        parent: None,
+        parameters: &[Parameter {
+            name: "targets",
+            kind: Type::Array(&Type::Ref("Item")),
+            constraints: &[],
+            requirement: Requirement::Required,
+        }],
+        ..LEAF
+    };
+    let registry = ClassRegistry::new(&[owner, ITEM, LEAF]).unwrap();
+    let doc = parse("Owner {targets:[b a]} Leaf a {} Leaf b {}").unwrap();
+    let tree = validate(&doc, &registry).unwrap();
+    let array = tree.properties(tree.roots[0])[0].unwrap().value();
+    assert_eq!(
+        tree.elements(array)
+            .iter()
+            .map(|item| item.inner)
+            .collect::<Vec<_>>(),
+        [Value::Ref(tree.roots[2]), Value::Ref(tree.roots[1])],
+        "references in input order"
+    );
+    assert!(
+        !array.valid_constant_for(Type::Array(&Type::Ref("Item"))),
+        "tree-local indices cannot be defaults"
+    );
+}

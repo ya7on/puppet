@@ -1,7 +1,10 @@
 //! Validated Puppet objects. IDs are local to one tree and its class registry.
 use std::ops::{Index, Range};
 
-use puppet_parser::{ast::Block, span::Span};
+use puppet_parser::{
+    ast::Block,
+    span::{Span, Spanned},
+};
 
 use crate::{
     ids::{ClassId, InstanceId},
@@ -36,6 +39,8 @@ pub(crate) struct ObjectTree<'doc> {
     registry: &'doc ClassRegistry,
     pub roots: Vec<InstanceId>,
     instances: Vec<Instance<'doc>>,
+    // Keep variable-sized values out of scalar slots and registry constants.
+    arrays: Vec<Box<[Spanned<Value>]>>,
     // Each instance owns a contiguous slice in resolved declaration order.
     properties: Vec<Option<Argument<'doc>>>,
 }
@@ -51,6 +56,7 @@ impl<'doc> ObjectTree<'doc> {
             registry,
             roots: Vec::with_capacity(roots),
             instances: Vec::with_capacity(roots),
+            arrays: Vec::new(),
             properties: Vec::with_capacity(roots * min_slots),
         }
     }
@@ -88,8 +94,25 @@ impl<'doc> ObjectTree<'doc> {
         instance.children = children.into_boxed_slice();
     }
 
-    pub fn arguments(&self) -> impl Iterator<Item = &Argument<'doc>> {
-        self.properties.iter().flatten()
+    pub fn store_array(&mut self, elements: Vec<Spanned<Value>>) -> Value {
+        let index = self.arrays.len();
+        self.arrays.push(elements.into_boxed_slice());
+        Value::Array(index)
+    }
+
+    pub fn elements(&self, value: Value) -> &[Spanned<Value>] {
+        let Value::Array(index) = value else {
+            unreachable!("bound array")
+        };
+        &self.arrays[index]
+    }
+
+    pub fn values(&self) -> impl Iterator<Item = Value> + '_ {
+        self.properties
+            .iter()
+            .flatten()
+            .map(|arg| arg.value())
+            .chain(self.arrays.iter().flatten().map(|item| item.inner))
     }
 
     pub fn properties(&self, id: InstanceId) -> &[Option<Argument<'doc>>] {

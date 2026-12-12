@@ -60,7 +60,7 @@ pub struct Node<T> {
     pub material: MaterialId,
 }
 
-/// Scale along local axes, rotate about the center, then translate in meters.
+/// Scale along local axes, rotate about the local origin, then translate in meters.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Transform {
     pub position: [f32; 3],
@@ -71,6 +71,11 @@ pub struct Transform {
 
 #[derive(Debug, PartialEq)]
 pub enum Primitive {
+    /// A simple local XZ contour with caps at ±half the height.
+    ExtrudedPolygon {
+        points: Vec<[f32; 2]>,
+        height: f32,
+    },
     Box {
         size: [f32; 3],
     },
@@ -115,6 +120,9 @@ impl Scene {
                 transform: node.transform,
                 material: node.material,
                 geometry: match node.geometry {
+                    Primitive::ExtrudedPolygon { points, height } => {
+                        Mesh::extruded_polygon(points, height)
+                    }
                     Primitive::Box { size } => Mesh::cuboid(size),
                     Primitive::Prism {
                         size,

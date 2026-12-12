@@ -107,11 +107,11 @@ impl Lowering {
         semantic::validate(
             document,
             &self.registry,
-            |class, index, value, span| {
+            |class, index, value, tree| {
                 let Plan::Primitive { geometry, .. } = self.plan(class.id) else {
                     return None;
                 };
-                geometry.validate_argument(index, class.parameters[index].name, value, span)
+                geometry.validate_argument(index, class.parameters[index].name, value, tree)
             },
             |class, slots, errors| {
                 if let Plan::Primitive { geometry, .. } = self.plan(class.id) {
@@ -137,7 +137,7 @@ impl Lowering {
             let Plan::Primitive { slots, geometry } = self.plan(instance.class_id) else {
                 continue;
             };
-            let geometry = geometry.lower(value);
+            let geometry = geometry.lower(value, tree);
             debug_assert!(instance.children.is_empty());
             let target = slots
                 .material
@@ -196,9 +196,14 @@ impl Lowering {
 }
 
 impl geometry::Plan {
-    fn lower(&self, value: impl Fn(usize) -> Value) -> Primitive {
+    fn lower(&self, value: impl Fn(usize) -> Value, tree: &ObjectTree) -> Primitive {
         let length = |index| value(index).float();
         match *self {
+            Self::ExtrudedPolygon { points, height } => Primitive::ExtrudedPolygon {
+                points: geometry::polygon::points(tree, value(points))
+                    .expect("validated coordinate pairs"),
+                height: length(height),
+            },
             Self::Box { dimensions } => Primitive::Box {
                 size: dimensions.map(length),
             },

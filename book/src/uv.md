@@ -32,6 +32,14 @@ directions on the two ends. The right and left slopes fill the side cells
 with the ridge at the top of each. The base uses the bottom cell.
 The top cell stays empty.
 
+## Extruded polygon
+
+On an [extruded polygon](extruded-polygon.md), the sides share the upper
+half of the image. U follows distance around the outline with a seam at
+the first point. The bottom and top faces fit the lower left and lower
+right quarters respectively. Each face uses its X and Z bounds, with
+the same orientation as the corresponding box face.
+
 ## Round shapes
 
 The left and right edges of the image meet at the [back](coordinates.md#round-shapes)

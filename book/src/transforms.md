@@ -2,7 +2,7 @@
 
 Every shape has its own **local axes** for dimensions, scale and rotation.
 All shapes share the same **world axes** for position. Puppet scales a shape,
-rotates it about its center, then places that center in the world.
+rotates it about its local origin, then places that origin in the world.
 
 ## Local and world axes
 
@@ -23,8 +23,8 @@ Each omitted axis takes its own default.
 | Step | [Spatial properties](spatial.md#properties) | Effect | Default per axis |
 | --- | --- | --- | --- |
 | 1. Scale | [`scale_x`, `scale_y`, `scale_z`](spatial.md#scale) | Multiply lengths along local axes | `1` |
-| 2. Rotate | [`rotation_x`, `rotation_y`, `rotation_z`](spatial.md#rotation) | Turn about the center in degrees | `0` |
-| 3. Translate | [`position_x`, `position_y`, `position_z`](spatial.md#position) | Place the center in world coordinates | `0` |
+| 2. Rotate | [`rotation_x`, `rotation_y`, `rotation_z`](spatial.md#rotation) | Turn about the local origin in degrees | `0` |
+| 3. Translate | [`position_x`, `position_y`, `position_z`](spatial.md#position) | Place the local origin in world coordinates | `0` |
 
 ## Rotation order
 

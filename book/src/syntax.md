@@ -26,9 +26,9 @@ in this example.
 | Body | Enclose the properties in `{` and `}`. Keep the braces even for an empty body such as `Material paint {}`. |
 | Property | Write `name: value` once per [property](values.md), in any order. |
 
-A model needs at least one shape. Choose a [`Box`](box.md), [`Prism`](prism.md),
-[`Plane`](plane.md),
-[`Cylinder`](cylinder.md), [`Sphere`](sphere.md), [`Capsule`](capsule.md) or [`Torus`](torus.md).
+A model needs at least one shape. Choose a [`Box`](box.md), [`Prism`](prism.md), [`Plane`](plane.md),
+[`Cylinder`](cylinder.md), [`Sphere`](sphere.md), [`Capsule`](capsule.md), [`Torus`](torus.md)
+or [`ExtrudedPolygon`](extruded-polygon.md).
 Optional [`Material` blocks](material.md#properties) set `albedo_color`,
 `metallic` and `roughness`. An empty file or a file with only materials
 gives [P004](errors.md#p004). A nested block gives [P003](errors.md#p003).
@@ -65,15 +65,16 @@ The grammar shows the form of a model. The class determines which
 ```text
 model    = block+
 block    = class name? "{" property* "}"
-class    = "Box" | "Prism" | "Plane" | "Cylinder" | "Sphere" | "Capsule" | "Torus" | "Material"
+class    = "Box" | "Prism" | "Plane" | "Cylinder" | "Sphere" | "Capsule" | "Torus" | "ExtrudedPolygon" | "Material"
 property = name ":" value
-value    = number | color | name
+value    = number | color | name | array
+array    = "[" value* "]"
 name     = [A-Za-z_][A-Za-z0-9_]*
 number   = "-"? [0-9]+ ("." [0-9]+)?
 color    = "#" hex hex hex hex hex hex
 hex      = [0-9a-fA-F]
 ```
 
-Quoted text is literal. Brackets match one character in a range.
+Quoted text is literal. Unquoted brackets match one character in a range.
 `|` separates alternatives, `?` means optional, `*` means zero or more,
 and `+` means one or more. Whitespace and comments are omitted.

@@ -12,7 +12,7 @@ constructing the scene.
 The [class declarations](../../crates/puppet-core/src/classes.rs) define a
 single-inheritance hierarchy. The abstract root `Object` has no properties.
 `Spatial` introduces position, rotation and scale. `Primitive` adds `material`. Both
-are abstract. The concrete classes `Box`, `Plane`, `Cylinder`, `Sphere`, `Capsule`, `Torus` and `Prism` extend `Primitive`.
+are abstract. The concrete classes `Box`, `Plane`, `Cylinder`, `Sphere`, `Capsule`, `Torus`, `Prism` and `ExtrudedPolygon` extend `Primitive`.
 `Material` extends `Object` directly and defines `albedo_color`, `metallic` and `roughness`.
 Built-in class names use PascalCase and lookup is case-sensitive. A document
 requires at least one top-level concrete primitive. Instance names are
@@ -20,6 +20,7 @@ optional and must be unique across classes. All built-in child lists are empty.
 
 | Parameter | Type | Omission | Meaning |
 | --- | --- | --- | --- |
+| `points` | `Array<Array<Float>>` | Required | One simple contour of local XZ pairs in meters |
 | `width` | Float | Required | Positive box, prism or plane length along X in meters |
 | `height` | Float | Required | Positive length along Y in meters |
 | `depth` | Float | Required | Positive box, prism or plane length along Z in meters |
@@ -28,7 +29,7 @@ optional and must be unique across classes. All built-in child lists are empty.
 | `radius` | Float | Required | Positive sphere or capsule radius in meters |
 | `radius_inner`, `radius_outer` | Float | Required | Positive torus radii in meters, inner smaller than outer |
 | `segments` | Int | Default `32` | Segments around a cylinder, sphere, capsule or torus, 3 through 256 |
-| `position_x`, `position_y`, `position_z` | Float | Default `0` per axis | Center in meters |
+| `position_x`, `position_y`, `position_z` | Float | Default `0` per axis | Local origin in meters |
 | `rotation_x`, `rotation_y`, `rotation_z` | Float | Default `0` per axis | Intrinsic YXZ rotation in degrees |
 | `scale_x`, `scale_y`, `scale_z` | Float | Default `1` per axis | Positive local scale factors |
 | `material` | `Ref<Material>` | Optional | Surface shared by primitives |
@@ -47,6 +48,7 @@ let values identify an instance independently of the tree's storage layout.
 
 | Type | Accepted syntax | Representation |
 | --- | --- | --- |
+| `Array<T>` | Whitespace-separated elements in square brackets | Tree-local index into spanned, converted elements |
 | Float | Integer or decimal literal | Finite IEEE 754 binary32 (`f32`) |
 | Color | `#RRGGBB` | `Color([u8; 3])` in sRGB |
 | `Ref<T>` | Top-level identifier | Tree-local `InstanceId` |
@@ -72,8 +74,8 @@ value. A defaulted parameter uses its declared value on omission. Defaults
 already have a runtime type and must match it exactly, contain only finite
 numbers and pass every constraint. For example, `Cylinder.segments` takes an Int with a
 default of 32. Writing `32.0` produces `P005`.
-Color and reference parameters cannot have numeric bounds. A reference
-cannot have a registry default because instance IDs belong to one document.
+Array, color and reference parameters cannot have numeric bounds. Arrays and references
+cannot have registry defaults because their indices belong to one document.
 
 ## Diagnostics
 
@@ -203,13 +205,14 @@ class ID or property slot. This is an internal error independent of source diagn
 Lowering reads the plan for each root's class. All primitive plans assemble
 `Node::transform` from the inherited properties regardless of source or registry order.
 `Transform::position`, `rotation` and `scale` each store `[f32; 3]` in XYZ order.
-Scale acts first, followed by rotation around the local center and translation.
+Scale acts first, followed by rotation around the local origin and translation.
 `Primitive::Box` stores `size` in width, height, depth order.
 `Primitive::Prism` stores the same `size` and a `left_to_right` fraction.
 `Primitive::Plane` stores `size` as `[width, depth]`.
 `Primitive::Cylinder` stores both radii and height as `f32` and the bounded
 segment count as `u32`. `Primitive::Sphere` and `Primitive::Capsule` store
 one radius and the segment count. Only the capsule also stores a height.
+`Primitive::ExtrudedPolygon` preserves the ordered `Vec<[f32; 2]>` and height.
 `Primitive::Torus` stores both radii and the segment count.
 Classes can share a
 conversion plan while retaining distinct identities in the HIR.
@@ -249,6 +252,15 @@ separate cell in the box UV grid. The top cell is unused.
 A [plane](../../examples/plane.puppet) has four corners at ±half the width
 along X and ±half the depth along Z, all at Y = 0. Two indexed triangles
 wind counterclockwise when viewed from +Y. All four normals point along +Y.
+
+An [extruded polygon](../../examples/extruded_polygon.puppet) keeps its XZ
+coordinates and spans ±half the height. The polygon plan checks pair length,
+a minimum of three points and a simple closed perimeter after Float conversion.
+Adaptive orientation tests from `robust` distinguish turns near collinearity.
+The mesh normalizes winding while retaining the first point, clips ears for
+both caps and assigns a separate flat quad to each edge. The UV seam starts
+at the first point. The sides use the upper half in proportion to edge length,
+the bottom the lower left quarter and the top the lower right.
 
 [Cylinder meshes](../../crates/puppet-core/src/mesh/cylinder.rs) have a
 vertical Y axis and ends at ±half the height. Each nonzero end has a closed

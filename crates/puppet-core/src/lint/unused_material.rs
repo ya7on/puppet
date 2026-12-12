@@ -5,8 +5,8 @@ use puppet_parser::{Diagnostic, DiagnosticCode};
 
 pub(super) fn check(tree: &ObjectTree, warnings: &mut Vec<Diagnostic>) {
     let referenced: HashSet<_> = tree
-        .arguments()
-        .filter_map(|argument| match argument.value() {
+        .values()
+        .filter_map(|argument| match argument {
             Value::Ref(target) => Some(target),
             _ => None,
         })

@@ -29,6 +29,7 @@
             - [Sphere](sphere.md)
             - [Capsule](capsule.md)
             - [Torus](torus.md)
+            - [ExtrudedPolygon](extruded-polygon.md)
 
 # Commands and diagnostics
 

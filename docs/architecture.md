@@ -11,14 +11,15 @@ The root [Cargo.toml](../Cargo.toml) defines the Rust workspace and dependency v
 
 The CLI calls each stage through its typed API. The parser owns source spans,
 keeps duplicate properties, preserves numeric spellings and decodes six-digit
-color literals into three sRGB bytes. Identifier values stay unresolved.
+color literals into three sRGB bytes. Arrays retain nested element spans. Identifier values stay unresolved.
 
 The core crate matches block types exactly against the PascalCase names of
 built-in classes. Its immutable class registry resolves single inheritance for
 parameters and child permissions. It checks parameter types, constraints and
 defaults once. The validator dispatches numeric and color literals to
 [conversion functions](../crates/puppet-core/src/types.rs) and references to
-the symbol table. [Constraints](../crates/puppet-core/src/constraints.rs)
+the symbol table. Array elements use the same conversion recursively.
+[Constraints](../crates/puppet-core/src/constraints.rs)
 check strict and inclusive numeric bounds. Each primitive's conversion plan
 selects [geometry checks](../crates/puppet-core/src/geometry.rs) by resolved
 slot. These run on each valid argument and then on the instance after
