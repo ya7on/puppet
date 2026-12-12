@@ -5,7 +5,7 @@ use std::{
 };
 
 use puppet_core::{Mesh, Scene, analyze};
-use puppet_parser::{parse, write_error};
+use puppet_parser::{parse, write_errors};
 use tempfile::NamedTempFile;
 
 pub fn run(
@@ -18,10 +18,12 @@ pub fn run(
     let scene = match parse(&source).and_then(|doc| analyze(&doc)) {
         Ok(scene) => scene,
         Err(errors) => {
-            let mut stderr = io::stderr().lock();
-            for error in errors {
-                write_error(&mut stderr, &input.to_string_lossy(), &source, &error)?;
-            }
+            write_errors(
+                io::stderr().lock(),
+                &input.to_string_lossy(),
+                &source,
+                &errors,
+            )?;
             return Ok(ExitCode::FAILURE);
         }
     };
