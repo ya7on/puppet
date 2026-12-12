@@ -16,7 +16,8 @@ fn multiple_meshes_round_trip_through_the_binary_container() {
          Cylinder spire { radius_top:0 radius_bottom:1 height:6 segments:8 position_y:4 }
          Sphere ball { radius:0.25 position_y:7.25 }
          Capsule post { radius:0.5 height:3 segments:12 position_x:1 }
-         Plane ground { width:10 depth:6 }",
+         Plane ground { width:10 depth:6 material:sand }
+         Material sand { albedo_color:#E8CD97 }",
     )
     .unwrap();
     let scene = analyze(&ast).unwrap().into_scene().into_meshes();
@@ -38,10 +39,18 @@ fn multiple_meshes_round_trip_through_the_binary_container() {
     assert!(matches!(buffer.source(), Source::Bin));
     assert_eq!(buffer.length(), bin.len());
     assert_eq!(glb.scenes().len(), 1);
-    assert_eq!(glb.nodes().len(), 6, "exported nodes");
-    assert_eq!(glb.meshes().len(), 6, "exported meshes");
+    let half_extents = [
+        [2., 0.25, 4.],
+        [0.5, 1., 1.5],
+        [1., 3., 1.],
+        [0.25; 3],
+        [0.5, 1.5, 0.5],
+        [5., 0., 3.],
+    ];
+    assert_eq!(glb.nodes().len(), half_extents.len(), "exported nodes");
+    assert_eq!(glb.meshes().len(), half_extents.len(), "exported meshes");
     let nodes = glb.default_scene().unwrap().nodes();
-    assert_eq!(nodes.len(), 6, "scene roots");
+    assert_eq!(nodes.len(), half_extents.len(), "scene roots");
     for (node, expected) in nodes.zip(scene.nodes()) {
         assert_eq!(node.name(), expected.name.as_deref());
         assert_eq!(node.children().len(), 0);
@@ -53,7 +62,18 @@ fn multiple_meshes_round_trip_through_the_binary_container() {
         assert_eq!(mesh.primitives().len(), 1);
         let primitive = mesh.primitives().next().unwrap();
         assert_eq!(primitive.mode(), Mode::Triangles);
-        assert!(!primitive.material().double_sided(), "front faces only");
+        let material = primitive.material();
+        assert_eq!(
+            material.index(),
+            expected.material.map(|id| id.index()),
+            "material on {:?}",
+            node.name()
+        );
+        assert!(
+            !material.double_sided(),
+            "front faces only on {:?}",
+            node.name()
+        );
         let reader = primitive.reader(|_| Some(bin));
         let data = &expected.geometry;
         assert!(
@@ -76,14 +96,7 @@ fn multiple_meshes_round_trip_through_the_binary_container() {
                 .eq(data.indices.iter().copied())
         );
         let bounds = primitive.bounding_box();
-        let half = [
-            [2., 0.25, 4.],
-            [0.5, 1., 1.5],
-            [1., 3., 1.],
-            [0.25; 3],
-            [0.5, 1.5, 0.5],
-            [5., 0., 3.],
-        ][node.index()];
+        let half = half_extents[node.index()];
         assert_eq!(bounds.min, half.map(|x| -x));
         assert_eq!(bounds.max, half);
     }
