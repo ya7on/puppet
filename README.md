@@ -1,19 +1,53 @@
 # Puppet
 
-Puppet is an experimental language for describing 3D models. The `bake` command
-prints the selected `.puppet` path and reports that model generation is unavailable.
-**It does not read the file or create a `.glb` model.**
+Puppet builds a 3D model from a `.puppet` text file and saves it as a binary glTF
+file (`.glb`).
 
-## Run the CLI
+## Build a model
 
-Install Rust and Cargo, then run either command from the repository root.
+Install Rust and Cargo, then run this command from the repository root.
 
 ```sh
-cargo run -- bake examples/cube.puppet
-PUPPET_INPUT=examples/cube.puppet cargo run -- bake
+cargo run -- bake examples/box.puppet -o output/box.glb
 ```
 
-The command-line argument takes precedence over `PUPPET_INPUT`. If neither
-supplies a path, the command exits with an error.
+Open `output/box.glb` in a glTF viewer. You should see a tower standing on a base.
 
-Run `cargo run -- bake --help` for help.
+## Describe a box
+
+```puppet
+box base {
+    size: [4, 0.5, 3]
+    position: [0, 0.25, 0]
+}
+
+box tower {
+    size: [1, 2, 1]
+    position: [0, 1.5, 0]
+}
+```
+
+Use one or more top-level `box` blocks. Boxes cannot contain other blocks.
+Names are optional and must be unique. Use letters A–Z or a–z, digits and
+underscores. A name cannot start with a digit. Use `//` for line comments.
+
+Both properties use `[x, y, z]` in meters, with Y pointing up.
+
+| Property | Meaning | Default |
+| --- | --- | --- |
+| `size` | Width, height and depth. All three must be positive. | Required |
+| `position` | Center of the box | `[0, 0, 0]` |
+
+## Paths
+
+`puppet bake <INPUT> [-o <OUTPUT>]` accepts relative and absolute paths.
+Without `-o` or `--output`, Puppet saves the model beside the source with
+the extension changed to `.glb`. It creates missing directories and replaces
+the output on success.
+
+You can also set `PUPPET_INPUT` and `PUPPET_OUTPUT`. Command-line paths take
+precedence over environment variables.
+
+```sh
+PUPPET_INPUT=examples/cube.puppet PUPPET_OUTPUT=output/cube.glb cargo run -- bake
+```

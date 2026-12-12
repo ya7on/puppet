@@ -1,24 +1,30 @@
 # puppet-cli
 
-This crate builds the `puppet` executable. It uses `clap` in
-[main.rs](../../crates/puppet-cli/src/main.rs) to parse command-line arguments
-and environment variables.
+The `puppet` executable uses `clap` in [main.rs](../../crates/puppet-cli/src/main.rs)
+to dispatch commands. [bake.rs](../../crates/puppet-cli/src/bake.rs) connects the
+parser, scene builder and exporter and handles file I/O.
 
-## `puppet bake <INPUT>`
+## `puppet bake <INPUT> [-o <OUTPUT>]`
 
-`INPUT` is the path to a `.puppet` file. If you omit the argument, the CLI uses
-`PUPPET_INPUT`. Run either example from the workspace root.
+| Argument | Environment fallback | If both are absent |
+| --- | --- | --- |
+| `INPUT` | `PUPPET_INPUT` | Usage error |
+| `-o`, `--output` | `PUPPET_OUTPUT` | Replace the input extension with `.glb` |
+
+Run from the repository root with a UTF-8 source file.
 
 ```sh
-cargo run -- bake examples/cube.puppet
-PUPPET_INPUT=examples/cube.puppet cargo run -- bake
+cargo run -- bake examples/box.puppet -o target/box.glb
 ```
 
-| Input | Output on stderr | Exit code |
-| --- | --- | --- |
-| Path supplied | Selected path and a message that `bake` is unimplemented | `0` |
-| No path supplied | Missing argument error and usage instructions | `2` |
+The command creates missing output directories and writes a temporary file in
+the destination directory. It replaces the destination only after a successful
+export and refuses to overwrite the source file.
 
-The command does not check whether the file exists, read it, or create a `.glb` file.
+| Exit code | Meaning |
+| --- | --- |
+| `0` | Success. The output path is printed to stdout. |
+| `1` | Source, file I/O, or export error. Diagnostics go to stderr. |
+| `2` | Invalid command-line arguments. |
 
 Run `cargo test -p puppet-cli` to execute the [integration tests](../../crates/puppet-cli/tests/bake.rs).
