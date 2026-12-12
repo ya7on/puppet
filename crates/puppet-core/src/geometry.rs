@@ -187,3 +187,20 @@ fn validate_dimension(name: &str, length: f32, span: Span) -> Option<Diagnostic>
         .with_help("Increase this dimension or rescale the model.")
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::ring_point;
+
+    #[test]
+    fn quarter_turns_visit_back_left_front_right_exactly() {
+        for r in [f32::from_bits(1), 1., f32::MAX] {
+            let corners = [0, 1, 2, 3].map(|i| ring_point(r, i, 4));
+            assert_eq!(
+                corners,
+                [[0., -r], [-r, 0.], [0., r], [r, 0.]],
+                "XZ ring at radius {r}"
+            );
+        }
+    }
+}
