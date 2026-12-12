@@ -275,3 +275,65 @@ fn forward_and_shared_material_references_are_uses() {
     let analysis = analyze(&doc).unwrap();
     assert!(analysis.warnings().is_empty(), "{analysis:?}");
 }
+
+#[test]
+fn nested_materials_resolve_forward_and_across_branches() {
+    let doc = parse(
+        "Sphere first { radius:1 material:paint }
+        Object { Sphere second { radius:2 material:paint } }
+        Object { Material paint { albedo_color:#123456 } }
+        Sphere last { radius:3 material:paint }",
+    )
+    .unwrap();
+    let analysis = analyze(&doc).unwrap();
+    assert!(analysis.warnings().is_empty(), "paint is referenced");
+    let scene = analysis.into_scene();
+    let names: Vec<_> = scene
+        .nodes()
+        .iter()
+        .map(|node| node.name.as_deref())
+        .collect();
+    assert_eq!(
+        names,
+        [Some("first"), Some("second"), Some("last")],
+        "source order"
+    );
+    let [material] = scene.materials() else {
+        panic!("expected a single shared material")
+    };
+    assert_eq!(
+        material.albedo_color,
+        Color([0x12, 0x34, 0x56]),
+        "paint color"
+    );
+}
+
+#[test]
+fn duplicate_nested_names_point_to_the_first_declaration_without_reference_cascades() {
+    let source = "Object { Material paint {} } Sphere { radius:2 material:paint Object { Spatial paint {} } }";
+    let error = one_error(source, DuplicateDeclaration);
+    assert_eq!(
+        error.previous.unwrap().start,
+        source.find("paint").unwrap(),
+        "first declaration"
+    );
+    assert_eq!(
+        error.span.start,
+        source.rfind("paint").unwrap(),
+        "duplicate"
+    );
+}
+
+#[test]
+fn nested_references_keep_the_target_type() {
+    let source = "Object { Sphere { radius:1 material:pivot } } Object { Spatial pivot {} }";
+    let error = one_error(source, InvalidValue);
+    assert!(error.message.contains("Spatial 'pivot'"), "{error:?}");
+}
+
+#[test]
+fn unknown_parent_does_not_hide_nested_names_or_shift_later_references() {
+    let source = "Unknown { Material paint {} } Sphere { radius:1 material:paint }";
+    let error = one_error(source, InvalidStructure);
+    assert_eq!(&source[error.span.into_range()], "Unknown");
+}
