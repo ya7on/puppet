@@ -15,6 +15,10 @@ pub(crate) enum Plan {
     Box {
         dimensions: [usize; 3],
     },
+    Prism {
+        dimensions: [usize; 3],
+        left_to_right: usize,
+    },
     Plane {
         dimensions: [usize; 2],
     },
@@ -45,7 +49,7 @@ impl Plan {
         span: Span,
     ) -> Option<Diagnostic> {
         let full_length = match self {
-            Self::Box { dimensions } => dimensions.contains(&slot),
+            Self::Box { dimensions } | Self::Prism { dimensions, .. } => dimensions.contains(&slot),
             Self::Plane { dimensions } => dimensions.contains(&slot),
             Self::Round { height, .. } => *height == Some(slot),
             Self::Torus { .. } => false,
@@ -69,7 +73,7 @@ impl Plan {
         };
         let count = |slot| argument(slot).map(|arg| segment_count(arg.value()));
         match *self {
-            Self::Box { .. } | Self::Plane { .. } => {}
+            Self::Box { .. } | Self::Prism { .. } | Self::Plane { .. } => {}
             Self::Torus {
                 radius_inner,
                 radius_outer,

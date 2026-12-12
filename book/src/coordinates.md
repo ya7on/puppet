@@ -23,7 +23,8 @@ With four segments the corners lie on −Z, −X, +Z and +X, in that order.
 
 ![Top view of rings starting at −Z and turning left toward −X. The triangle has a flat edge facing front (+Z), while the square has a corner there.](rings.svg)
 
-Try a triangular prism to see which way a corner points.
+A [Prism](prism.md) has triangular ends facing front and back.
+For a triangular base on the ground, use a cylinder with three segments.
 
 ```puppet
 Cylinder prism {

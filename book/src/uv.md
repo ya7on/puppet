@@ -24,6 +24,14 @@ bottom face it points toward +Z.
 
 ![Plane with U running right and V down. Box with front, right and back above left, top and bottom.](uv-flat.svg)
 
+## Prism
+
+A [prism](prism.md) follows the same grid as a box. Its triangular ends
+occupy the front and back cells. The peak moves with the ridge, in opposite
+directions on the two ends. The right and left slopes fill the side cells
+with the ridge at the top of each. The base uses the bottom cell.
+The top cell stays empty.
+
 ## Round shapes
 
 The left and right edges of the image meet at the [back](coordinates.md#round-shapes)

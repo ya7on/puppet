@@ -71,6 +71,7 @@ Use `//` for comments. See [files and blocks](https://ya7on.github.io/puppet/syn
 | [Sphere](https://ya7on.github.io/puppet/sphere.html) | `radius` | [Figure](examples/figure.puppet) |
 | [Capsule](https://ya7on.github.io/puppet/capsule.html) | `radius` and total `height` including both ends. Height must be at least twice the radius. | [Figure](examples/figure.puppet) |
 | [Torus](https://ya7on.github.io/puppet/torus.html) | `radius_inner` and `radius_outer` measured from the center. The outer radius must be larger. | [Ring](examples/torus.puppet) |
+| [Prism](https://ya7on.github.io/puppet/prism.html) | `width`, `height` and `depth`. Optional `left_to_right` places the ridge from left (`0`) to right (`1`), default `0.5`. | [Roof](examples/prism.puppet) |
 
 Use positive dimensions except for the tip of a cone. Write numbers
 like `2` or `0.5` without units or exponents. Round shapes accept an
