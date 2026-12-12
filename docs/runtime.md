@@ -24,8 +24,9 @@
 
 Invalid arguments stop processing before file access. Lexical and syntax errors
 stop processing before semantic analysis. The semantic stage collects independent
-errors and returns no partial scene. The CLI renders source diagnostics with
-Ariadne against the original text and reports file errors with the affected path.
+errors and returns no partial scene. The CLI passes all diagnostics to
+`puppet_parser::write_errors`, which indexes the original text once and renders
+each report in order with Ariadne. File errors include the affected path.
 A failed compilation leaves any previous output intact and never opens it.
 If the system reports a launch error, the CLI warns on stderr and still exits
 with code `0`. It cannot detect viewer errors after the system accepts the request.
