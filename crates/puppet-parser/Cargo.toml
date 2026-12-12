@@ -1,0 +1,8 @@
+[package]
+name = "puppet-parser"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+ariadne.workspace = true
+chumsky.workspace = true
