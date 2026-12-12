@@ -1,4 +1,9 @@
-use gltf::{Gltf, mesh::Mode};
+use gltf::{
+    Gltf, Semantic,
+    accessor::{DataType, Dimensions},
+    buffer::{Source, Target},
+    mesh::Mode,
+};
 use puppet_core::analyze;
 use puppet_gltf::write_glb;
 use puppet_parser::parse;
@@ -6,7 +11,7 @@ use puppet_parser::parse;
 #[test]
 fn multiple_meshes_round_trip_through_the_binary_container() {
     let ast =
-        parse("box floor { size:[4,0.5,8] position:[0,-0.25,0] } box {size:[1,2,3]}").unwrap();
+        parse("box floor { size:[4,0.5,8] position:[2.5,-0.25,1.4] } box {size:[1,2,3]}").unwrap();
     let scene = analyze(&ast).unwrap().into_meshes();
     let mut bytes = Vec::new();
     write_glb(&scene, &mut bytes).unwrap();
@@ -19,14 +24,26 @@ fn multiple_meshes_round_trip_through_the_binary_container() {
     );
     let glb = Gltf::from_slice(&bytes).unwrap();
     let bin = glb.blob.as_deref().unwrap();
+    assert_eq!(glb.as_json().asset.version, "2.0");
+    assert_eq!(glb.as_json().asset.generator.as_deref(), Some("puppet"));
     assert_eq!(glb.buffers().len(), 1);
-    assert_eq!(glb.buffers().next().unwrap().length(), bin.len());
+    let buffer = glb.buffers().next().unwrap();
+    assert!(matches!(buffer.source(), Source::Bin));
+    assert_eq!(buffer.length(), bin.len());
+    assert_eq!(glb.scenes().len(), 1);
+    assert_eq!(glb.nodes().len(), 2);
+    assert_eq!(glb.meshes().len(), 2);
     let nodes = glb.default_scene().unwrap().nodes();
     assert_eq!(nodes.len(), 2);
     for (node, expected) in nodes.zip(scene.nodes()) {
         assert_eq!(node.name(), expected.name.as_deref());
-        assert_eq!(node.transform().decomposed().0, expected.position);
+        assert_eq!(node.children().len(), 0);
+        assert_eq!(
+            node.transform().decomposed(),
+            (expected.position, [0., 0., 0., 1.], [1.; 3])
+        );
         let mesh = node.mesh().unwrap();
+        assert_eq!(mesh.primitives().len(), 1);
         let primitive = mesh.primitives().next().unwrap();
         assert_eq!(primitive.mode(), Mode::Triangles);
         let reader = primitive.reader(|_| Some(bin));
@@ -59,6 +76,57 @@ fn multiple_meshes_round_trip_through_the_binary_container() {
         assert_eq!(bounds.min, half.map(|x| -x));
         assert_eq!(bounds.max, half);
     }
+}
+
+#[test]
+fn each_stream_has_its_own_tightly_packed_aligned_view() {
+    let ast = parse(include_str!("../../../examples/box.puppet")).unwrap();
+    let scene = analyze(&ast).unwrap().into_meshes();
+    let mut bytes = Vec::new();
+    write_glb(&scene, &mut bytes).unwrap();
+    let glb = Gltf::from_slice(&bytes).unwrap();
+    assert_eq!(glb.views().len(), 3 * scene.nodes().len());
+    assert_eq!(glb.accessors().len(), glb.views().len());
+
+    let mut offset = 0;
+    for mesh in glb.meshes() {
+        let primitive = mesh.primitives().next().unwrap();
+        let positions = primitive.get(&Semantic::Positions).unwrap();
+        let normals = primitive.get(&Semantic::Normals).unwrap();
+        let indices = primitive.indices().unwrap();
+        for (accessor, component, dimensions, target) in [
+            (
+                positions,
+                DataType::F32,
+                Dimensions::Vec3,
+                Target::ArrayBuffer,
+            ),
+            (
+                normals,
+                DataType::F32,
+                Dimensions::Vec3,
+                Target::ArrayBuffer,
+            ),
+            (
+                indices,
+                DataType::U32,
+                Dimensions::Scalar,
+                Target::ElementArrayBuffer,
+            ),
+        ] {
+            assert_eq!(accessor.data_type(), component);
+            assert_eq!(accessor.dimensions(), dimensions);
+            assert_eq!(accessor.offset(), 0);
+            let view = accessor.view().unwrap();
+            assert_eq!(view.target(), Some(target));
+            assert_eq!(view.stride(), None);
+            assert_eq!(view.offset() % 4, 0);
+            assert_eq!(view.offset(), offset);
+            assert_eq!(view.length(), accessor.count() * accessor.size());
+            offset += view.length();
+        }
+    }
+    assert_eq!(offset, glb.blob.unwrap().len());
 }
 
 #[test]

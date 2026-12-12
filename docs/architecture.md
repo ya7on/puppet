@@ -11,6 +11,9 @@ The root [Cargo.toml](../Cargo.toml) defines the Rust workspace and dependency v
 
 The CLI calls each stage through its typed API. The parser owns source spans and preserves syntax, including duplicate properties.
 The core crate depends on the parser and owns the meaning of block types. Only
-validated scenes can be converted to meshes. The exporter consumes `Scene<Mesh>` and writes to a caller-supplied stream. Only the CLI accesses files.
+validated scenes can be converted to meshes. The exporter maps `Scene<Mesh>`
+to a typed `gltf::json::Root` and an embedded buffer. It writes the GLB to a
+caller-supplied stream without interpreting Puppet block types. Only the CLI
+accesses files.
 
 See [runtime behavior](runtime.md) for the execution order.

@@ -5,9 +5,8 @@ edition.workspace = true
 
 [dependencies]
 puppet-core.workspace = true
-gltf.workspace = true
-serde_json.workspace = true
+gltf = { workspace = true, features = ["names"] }
 
 [dev-dependencies]
 puppet-parser.workspace = true
-gltf = { workspace = true, features = ["names", "utils"] }
+gltf = { workspace = true, features = ["utils"] }

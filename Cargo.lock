@@ -335,7 +335,6 @@ dependencies = [
  "gltf",
  "puppet-core",
  "puppet-parser",
- "serde_json",
 ]
 
 [[package]]
