@@ -1,13 +1,11 @@
 //! Lower resolved objects into scene nodes and their shared resources.
 mod plan;
-
-use std::collections::HashMap;
+mod scene;
 
 use crate::{
-    Material, MaterialId, Node, NodeContent, NodeId, Primitive, Scene, Transform, diagnostics,
-    geometry,
+    Primitive, Scene, diagnostics, geometry,
     hir::ObjectTree,
-    ids::{ClassId, InstanceId},
+    ids::ClassId,
     lint,
     registry::{ClassRegistry, ResolvedClass},
     semantic,
@@ -127,85 +125,7 @@ impl Lowering {
         if !std::ptr::eq(tree.registry(), &self.registry) {
             return Err(RegistryMismatch);
         }
-        let mut nodes = Vec::with_capacity(tree.roots.len());
-        // None is the shared default. Named materials keep their declaration identity.
-        let mut materials = Vec::new();
-        let mut ids = HashMap::new();
-        for id in tree.ids() {
-            let instance = &tree[id];
-            let properties = tree.properties(id);
-            let value = |index: usize| properties[index].expect("bound property").value();
-            let (transform, content) = match self.plan(instance.class_id) {
-                Plan::Object | Plan::Material { .. } => continue,
-                Plan::Spatial(slots) => (slots, NodeContent::Empty),
-                Plan::Primitive { slots, geometry } => {
-                    let target = slots
-                        .material
-                        .and_then(|slot| properties[slot])
-                        .map(|argument| {
-                            let Value::Ref(id) = argument.value() else {
-                                unreachable!("bound material reference")
-                            };
-                            id
-                        });
-                    let material = *ids.entry(target).or_insert_with(|| {
-                        let index = MaterialId(materials.len());
-                        materials.push(match target {
-                            Some(id) => self.material(tree, id),
-                            None => Material::DEFAULT,
-                        });
-                        index
-                    });
-                    (
-                        &slots.transform,
-                        NodeContent::Geometry {
-                            geometry: geometry.lower(value, tree),
-                            material,
-                        },
-                    )
-                }
-            };
-            let component = |index| value(index).float();
-            nodes.push(Node {
-                name: instance.name.map(str::to_owned),
-                transform: Transform {
-                    position: transform.position.map(component),
-                    rotation: transform.rotation.map(component),
-                    scale: transform.scale.map(component),
-                },
-                children: Vec::new(),
-                content,
-            });
-        }
-        let roots = (0..nodes.len()).map(NodeId).collect();
-        Ok(Scene {
-            roots,
-            nodes,
-            materials,
-        })
-    }
-
-    fn material(&self, tree: &ObjectTree, id: InstanceId) -> Material {
-        let instance = &tree[id];
-        let Plan::Material {
-            albedo,
-            metallic,
-            roughness,
-        } = self.plan(instance.class_id)
-        else {
-            unreachable!("validated material target")
-        };
-        let properties = tree.properties(id);
-        let value = |slot: &usize| properties[*slot].expect("bound material property").value();
-        let Value::Color(albedo_color) = value(albedo) else {
-            unreachable!("bound color type")
-        };
-        Material {
-            name: instance.name.map(str::to_owned),
-            albedo_color,
-            metallic: value(metallic).float(),
-            roughness: value(roughness).float(),
-        }
+        Ok(scene::build(self, tree))
     }
 }
 

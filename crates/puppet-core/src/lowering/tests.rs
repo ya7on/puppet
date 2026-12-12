@@ -1,5 +1,6 @@
 use super::*;
 use crate::{
+    Transform,
     classes::{
         BOX, CYLINDER, DEPTH, HEIGHT, POSITION, RADIUS_BOTTOM, RADIUS_TOP, ROTATION, SCALE,
         SEGMENTS, SPATIAL, WIDTH,
