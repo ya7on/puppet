@@ -2,8 +2,8 @@
 use crate::{
     classes::{
         ALBEDO_COLOR, BOX, CAPSULE, CYLINDER, DEPTH, HEIGHT, MATERIAL, MATERIAL_REF, MAX_SEGMENTS,
-        MIN_SEGMENTS, PLANE, POSITION, RADIUS, RADIUS_BOTTOM, RADIUS_TOP, ROTATION, SCALE,
-        SEGMENTS, SPHERE, WIDTH,
+        METALLIC, MIN_SEGMENTS, PLANE, POSITION, RADIUS, RADIUS_BOTTOM, RADIUS_TOP, ROTATION,
+        ROUGHNESS, SCALE, SEGMENTS, SPHERE, WIDTH,
     },
     geometry,
     parameter::{Parameter, Requirement},
@@ -21,6 +21,8 @@ pub(super) struct PrimitiveSlots {
 pub(super) enum Plan {
     Material {
         albedo: usize,
+        metallic: usize,
+        roughness: usize,
     },
     Primitive {
         slots: PrimitiveSlots,
@@ -59,17 +61,17 @@ impl Plan {
             return Self::bind_round(class);
         }
         if class.name == MATERIAL.name {
-            let [parameter] = class.parameters.as_slice() else {
-                return Err(BindingError::IncompatibleMaterial);
-            };
-            if class.allows_children()
-                || parameter.name != ALBEDO_COLOR.name
-                || parameter.kind != Type::Color
-                || matches!(parameter.requirement, Requirement::Optional)
-            {
-                return Err(BindingError::IncompatibleMaterial);
+            let invalid = BindingError::IncompatibleMaterial;
+            let parameters = [ALBEDO_COLOR, METALLIC, ROUGHNESS];
+            if class.allows_children() || class.parameters.len() != parameters.len() {
+                return Err(invalid);
             }
-            return Ok(Self::Material { albedo: 0 });
+            let [albedo, metallic, roughness] = bind_parameters(class, parameters, invalid)?;
+            return Ok(Self::Material {
+                albedo,
+                metallic,
+                roughness,
+            });
         }
         Err(BindingError::UnsupportedClass(class.name))
     }
@@ -179,16 +181,17 @@ fn is_segment_count(parameter: &Parameter) -> bool {
 
 impl PrimitiveSlots {
     fn bind(class: &ResolvedClass) -> Result<Self, BindingError> {
+        let invalid = BindingError::IncompatiblePrimitive(class.name);
         let material = class.slot(MATERIAL_REF.name);
         if let Some(index) = material
             && class.parameters[index] != MATERIAL_REF
         {
-            return Err(BindingError::IncompatiblePrimitive(class.name));
+            return Err(invalid);
         }
         Ok(Self {
-            position: bind_axes(class, POSITION)?,
-            rotation: bind_axes(class, ROTATION)?,
-            scale: bind_axes(class, SCALE)?,
+            position: bind_parameters(class, POSITION, invalid)?,
+            rotation: bind_parameters(class, ROTATION, invalid)?,
+            scale: bind_parameters(class, SCALE, invalid)?,
             material,
         })
     }
@@ -207,12 +210,12 @@ impl PrimitiveSlots {
     }
 }
 
-fn bind_axes(
+fn bind_parameters<const N: usize>(
     class: &ResolvedClass,
-    parameters: [Parameter; 3],
-) -> Result<[usize; 3], BindingError> {
-    let invalid = BindingError::IncompatiblePrimitive(class.name);
-    let mut indices = [0; 3];
+    parameters: [Parameter; N],
+    invalid: BindingError,
+) -> Result<[usize; N], BindingError> {
+    let mut indices = [0; N];
     for (index, expected) in indices.iter_mut().zip(parameters) {
         *index = class.slot(expected.name).ok_or(invalid)?;
         if class.parameters[*index] != expected {

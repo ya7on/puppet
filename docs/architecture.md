@@ -41,8 +41,9 @@ Lowering assembles the nine inherited scalar properties into a node
 The HIR borrows that registry so lowering can check its identity before
 reading class IDs or property slots. The resulting `Scene<Primitive>` combines
 placement with geometry in source order. Materials are separate resources.
-A node can reference one scene-local `MaterialId`. Only referenced materials
-enter the scene, in first-use order. The registry, HIR and
+Every node has one scene-local `MaterialId`. Lowering assigns IDs in
+first-use order, sharing one default material across nodes with no explicit
+reference and preserving each referenced declaration separately. The registry, HIR and
 lowering stay private to `puppet-core` behind `analyze`.
 
 Both commands call `analyze` and print `Analysis::warnings()`. The `check`
@@ -53,7 +54,8 @@ coordinates as `TEXCOORD_0`.
 The exporter maps `Scene<Mesh>`
 to a typed `gltf::json::Root` and an embedded buffer. It encodes each node's
 intrinsic YXZ rotation as a unit quaternion. It converts sRGB colors
-to linear factors and assigns material indices to mesh primitives. It writes the GLB to a
+to linear factors, copies metallic and roughness unchanged and assigns
+material indices to mesh primitives. It writes the GLB to a
 caller-supplied stream without interpreting Puppet block types. Only the CLI
 accesses files.
 

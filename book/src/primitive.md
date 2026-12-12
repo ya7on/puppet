@@ -10,7 +10,7 @@ A primitive is a shape that Puppet turns into a triangle mesh when you
 | Property | Type | Meaning (lengths in meters) | Default | Defined by |
 | --- | --- | --- | --- | --- |
 {{#include spatial-properties.md}}
-| `material` | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | None | [`Primitive`](primitive.md#properties) |
+| `material` | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | Shared [default material](material.md#properties) | [`Primitive`](primitive.md#properties) |
 
 `Primitive` allows no child blocks. To color a shape, set `material` to the
 name of a top-level [`Material`](material.md).

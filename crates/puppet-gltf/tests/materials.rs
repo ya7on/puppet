@@ -40,13 +40,13 @@ fn shared_colors_are_linearized_once_and_unused_resources_are_omitted() {
          Cylinder c {radius_top:0.5 radius_bottom:1 height:1 material:tint}
          Box d {width:1 height:1 depth:1}",
     );
-    assert_eq!(glb.materials().len(), 2);
+    assert_eq!(glb.materials().len(), 3);
     assert_eq!(glb.nodes().len(), 4);
     let ids: Vec<_> = glb
         .meshes()
         .map(|m| m.primitives().next().unwrap().material().index())
         .collect();
-    assert_eq!(ids, [Some(0), Some(1), Some(0), None]);
+    assert_eq!(ids, [Some(0), Some(1), Some(0), Some(2)]);
     let mut materials = glb.materials();
     let tint = materials.next().unwrap();
     assert_eq!(tint.name(), Some("tint"));
@@ -68,18 +68,91 @@ fn shared_colors_are_linearized_once_and_unused_resources_are_omitted() {
 }
 
 #[test]
-fn unpainted_boxes_keep_the_default_gltf_material() {
-    let glb = bake(include_str!("../../../examples/cube.puppet"));
-    assert_eq!(glb.materials().len(), 0);
+fn omitted_empty_and_explicit_defaults_match_but_keep_distinct_identities() {
+    let glb = bake(
+        "Box {width:1 height:1 depth:1}
+         Plane {width:1 depth:1}
+         Cylinder {radius_top:1 radius_bottom:1 height:1}
+         Sphere {radius:1}
+         Capsule {radius:1 height:2}
+         Sphere {radius:1 material:empty}
+         Sphere {radius:1 material:explicit}
+         Material empty {}
+         Material explicit {roughness:1 albedo_color:#FFFFFF metallic:0}",
+    );
+    let ids: Vec<_> = glb
+        .meshes()
+        .map(|mesh| {
+            mesh.primitives()
+                .next()
+                .unwrap()
+                .material()
+                .index()
+                .expect("assigned material")
+        })
+        .collect();
     assert_eq!(
-        glb.meshes()
-            .next()
-            .unwrap()
-            .primitives()
-            .next()
-            .unwrap()
-            .material()
-            .index(),
-        None
+        ids,
+        [0, 0, 0, 0, 0, 1, 2],
+        "only implicit materials share an index"
+    );
+    let names: Vec<_> = glb.materials().map(|material| material.name()).collect();
+    assert_eq!(
+        names,
+        [None, Some("empty"), Some("explicit")],
+        "resource names"
+    );
+    for material in glb.materials() {
+        let pbr = material.pbr_metallic_roughness();
+        assert_eq!(
+            pbr.base_color_factor(),
+            [1.; 4],
+            "color of {:?}",
+            material.name()
+        );
+        assert_eq!(
+            pbr.metallic_factor(),
+            0.,
+            "metallic of {:?}",
+            material.name()
+        );
+        assert_eq!(
+            pbr.roughness_factor(),
+            1.,
+            "roughness of {:?}",
+            material.name()
+        );
+    }
+}
+
+#[test]
+fn metallic_and_roughness_round_trip_independently_as_linear_factors() {
+    let glb = bake(
+        "Material mixed {roughness:0.75 metallic:0.25}
+         Material smooth {roughness:0}
+         Material metal {metallic:1}
+         Sphere {radius:1 material:metal}
+         Sphere {radius:1 material:smooth}
+         Sphere {radius:1 material:mixed}",
+    );
+    let surfaces: Vec<_> = glb
+        .materials()
+        .map(|material| {
+            let pbr = material.pbr_metallic_roughness();
+            (
+                material.name(),
+                pbr.metallic_factor(),
+                pbr.roughness_factor(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        surfaces,
+        [
+            (Some("metal"), 1., 1.),
+            (Some("smooth"), 0., 0.),
+            (Some("mixed"), 0.25, 0.75),
+        ],
+        "named surfaces in first-use order, without an implicit material"
     );
 }

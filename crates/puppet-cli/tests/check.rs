@@ -202,6 +202,11 @@ fn unused_material_warns_on_both_commands_without_changing_success_output() {
     assert_eq!(baked.stdout, b"model.glb\n");
     assert_eq!(baked.stderr, checked.stderr);
     let glb = gltf::Gltf::open(dir.join("model.glb")).unwrap();
-    assert_eq!(glb.materials().count(), 0);
+    assert_eq!(glb.materials().len(), 1, "only the implicit material");
+    assert_eq!(
+        glb.materials().next().unwrap().name(),
+        None,
+        "spare omitted"
+    );
     assert_eq!(glb.meshes().count(), 1);
 }

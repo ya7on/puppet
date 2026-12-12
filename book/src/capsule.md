@@ -14,7 +14,7 @@ See the [UV layout](uv.md#sphere-and-capsule) for placing an image on this shape
 | `height` | [Float](types.md) | Total length along Y in meters, at least twice the radius | Required | `Capsule` |
 | `segments` | [Int](types.md) | Segments around the circumference, 3 through 256 | `32` | `Capsule` |
 {{#include spatial-properties.md}}
-| `material` | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | None | [`Primitive`](primitive.md#properties) |
+| `material` | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | Shared [default material](material.md#properties) | [`Primitive`](primitive.md#properties) |
 
 Write `Capsule` at the top level with an optional [name](syntax.md#names).
 Child blocks are forbidden.

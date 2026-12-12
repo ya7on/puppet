@@ -57,7 +57,7 @@ pub struct Node<T> {
     pub name: Option<String>,
     pub transform: Transform,
     pub geometry: T,
-    pub material: Option<MaterialId>,
+    pub material: MaterialId,
 }
 
 /// Scale along local axes, rotate about the center, then translate in meters.

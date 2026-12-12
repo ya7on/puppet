@@ -32,10 +32,11 @@ buffer. It links objects with typed indices returned by `Root::push`. The
 
 The [material encoder](../../crates/puppet-gltf/src/builder/material.rs)
 converts each sRGB channel to a linear value for `baseColorFactor`. It sets
-alpha to one and `metallicFactor` to zero. Roughness defaults to one.
-The builder preserves material names and maps scene IDs to typed glTF
-indices. Multiple primitives can share an index. An unpainted primitive
-omits `material`. All primitives carry `TEXCOORD_0`, even without a material.
+alpha to one and copies `metallic` and `roughness` directly into
+`metallicFactor` and `roughnessFactor`. The builder preserves material names
+and maps scene IDs to typed glTF indices. Every primitive carries
+`TEXCOORD_0` and a material index. The shared unnamed material uses Puppet's
+metallic factor of zero even though glTF defaults to one.
 The exporter embeds no images or samplers.
 
 Each mesh contributes four tightly packed, little-endian streams in order.

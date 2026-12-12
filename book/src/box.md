@@ -15,7 +15,7 @@ See the [UV layout](uv.md#plane-and-box) for placing an image on this shape.
 | [`height`](#dimensions) | [Float](types.md) | Positive length along Y | Required | `Box` |
 | [`depth`](#dimensions) | [Float](types.md) | Positive length along Z | Required | `Box` |
 {{#include spatial-properties.md}}
-| `material` | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | None | [`Primitive`](primitive.md#properties) |
+| `material` | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | Shared [default material](material.md#properties) | [`Primitive`](primitive.md#properties) |
 
 Write each `Box` at the top level. The optional [name](syntax.md#names)
 goes between `Box` and `{`. Boxes cannot contain child blocks.

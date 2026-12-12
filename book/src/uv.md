@@ -3,8 +3,8 @@
 Every shape comes with a map for placing an image on its surface.
 [Build a model](bake.md), open the GLB in a 3D editor and assign an image
 using the first UV channel (`TEXCOORD_0`). The same map is available on
-shapes with and without a [material](material.md). Puppet exports colors
-and coordinates. Assign the image in your editor.
+shapes with named or default [materials](material.md). Puppet exports
+surface properties and coordinates. Assign the image in your editor.
 
 U runs from 0 on the left of the image to 1 on the right. V runs from
 0 at the top to 1 at the bottom. Each shape uses its own unit square.
