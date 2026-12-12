@@ -7,7 +7,7 @@ use puppet_parser::{
     span::{Span, Spanned},
 };
 
-use crate::{diagnostics::Declaration, hir::InstanceId, registry::ResolvedClass};
+use crate::{diagnostics::Declaration, ids::InstanceId, registry::ResolvedClass};
 
 struct Symbol<'a> {
     span: Span,

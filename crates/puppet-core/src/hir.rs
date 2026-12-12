@@ -4,7 +4,8 @@ use std::ops::{Index, Range};
 use puppet_parser::span::Span;
 
 use crate::{
-    registry::{ClassId, ClassRegistry},
+    ids::{ClassId, InstanceId},
+    registry::ClassRegistry,
     types::Value,
 };
 
@@ -21,9 +22,6 @@ impl Argument<'_> {
         }
     }
 }
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(crate) struct InstanceId(usize);
 
 pub(crate) struct Instance<'doc> {
     pub class_id: ClassId,

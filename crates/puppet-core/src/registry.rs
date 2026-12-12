@@ -1,11 +1,7 @@
 //! Resolve single inheritance before processing any source blocks.
 use std::collections::{HashMap, HashSet};
 
-use crate::{constraints, parameter::Parameter, types::Type};
-
-/// Index into one immutable registry, independent of the class's geometry.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct ClassId(pub usize);
+use crate::{constraints, ids::ClassId, parameter::Parameter, types::Type};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ClassKind {

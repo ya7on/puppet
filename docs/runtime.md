@@ -17,10 +17,11 @@
    collects names in a shared table for shapes and materials, and checks
    each block's class, properties and child permissions in source order.
    Lookup is case-sensitive. An unrecognized spelling such as `box` produces
-   `P003`. The validator converts explicit values to the declared type, then
-   applies general constraints in declaration order. A reference resolves to an
+   `P003`. The validator converts numeric and color literals directly and
+   consults the symbol table for references. A reference resolves to an
    instance ID when the target has the declared type or a subclass. Missing
-   targets and type mismatches produce `P005`. For each argument that
+   targets and type mismatches produce `P005`. The validator applies general
+   constraints in declaration order to each converted value. For each argument that
    passes, the bound class plan runs its geometry checks before HIR insertion.
    Box dimensions and cylinder heights must remain positive when halved.
    Argument errors keep their source order alongside other property errors.

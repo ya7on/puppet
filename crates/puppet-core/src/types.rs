@@ -1,5 +1,5 @@
-//! Convert syntax directly to the representation selected by the declaration.
-use crate::{Color, hir::InstanceId, symbols::Symbols};
+//! Semantic types, runtime values and literal conversions.
+use crate::{Color, ids::InstanceId};
 use puppet_parser::{Diagnostic, DiagnosticCode, ast::Value as Literal, span::Spanned};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -37,38 +37,31 @@ impl Value {
     }
 }
 
-impl Type {
-    pub fn convert(
-        self,
-        name: &str,
-        input: &Spanned<Literal>,
-        symbols: &Symbols,
-        errors: &mut Vec<Diagnostic>,
-    ) -> Option<Value> {
-        match self {
-            Self::Float => float(name, input, errors).map(Value::Float),
-            Self::Int => integer(name, input, errors).map(Value::Int),
-            Self::Color => {
-                if let Literal::Color(rgb) = input.inner {
-                    return Some(Value::Color(Color(rgb)));
-                }
-                errors.push(
-                    Diagnostic::new(
-                        DiagnosticCode::InvalidValue,
-                        input.span,
-                        format!("Expected a color for '{name}'"),
-                    )
-                    .with_label("expected #RRGGBB")
-                    .with_help("Write a six-digit color such as #FF0000."),
-                );
-                None
-            }
-            Self::Ref(target) => symbols.resolve(name, target, input, errors).map(Value::Ref),
-        }
+pub(crate) fn color(
+    name: &str,
+    input: &Spanned<Literal>,
+    errors: &mut Vec<Diagnostic>,
+) -> Option<Color> {
+    if let Literal::Color(rgb) = input.inner {
+        return Some(Color(rgb));
     }
+    errors.push(
+        Diagnostic::new(
+            DiagnosticCode::InvalidValue,
+            input.span,
+            format!("Expected a color for '{name}'"),
+        )
+        .with_label("expected #RRGGBB")
+        .with_help("Write a six-digit color such as #FF0000."),
+    );
+    None
 }
 
-fn integer(name: &str, input: &Spanned<Literal>, errors: &mut Vec<Diagnostic>) -> Option<i64> {
+pub(crate) fn integer(
+    name: &str,
+    input: &Spanned<Literal>,
+    errors: &mut Vec<Diagnostic>,
+) -> Option<i64> {
     let error = if let Literal::Integer(text) = &input.inner {
         if let Ok(number) = text.parse() {
             return Some(number);
@@ -93,7 +86,11 @@ fn integer(name: &str, input: &Spanned<Literal>, errors: &mut Vec<Diagnostic>) -
     None
 }
 
-fn float(name: &str, input: &Spanned<Literal>, errors: &mut Vec<Diagnostic>) -> Option<f32> {
+pub(crate) fn float(
+    name: &str,
+    input: &Spanned<Literal>,
+    errors: &mut Vec<Diagnostic>,
+) -> Option<f32> {
     let (Literal::Integer(text) | Literal::Float(text)) = &input.inner else {
         errors.push(
             Diagnostic::new(

@@ -16,8 +16,9 @@ color literals into three sRGB bytes. Identifier values stay unresolved.
 The core crate matches block types exactly against the PascalCase names of
 built-in classes. Its immutable class registry resolves single inheritance for
 parameters and child permissions. It checks parameter types, constraints and
-defaults once. The [type system](../crates/puppet-core/src/types.rs) converts
-literals to typed values. [Constraints](../crates/puppet-core/src/constraints.rs)
+defaults once. The validator dispatches numeric and color literals to
+[conversion functions](../crates/puppet-core/src/types.rs) and references to
+the symbol table. [Constraints](../crates/puppet-core/src/constraints.rs)
 check strict and inclusive numeric bounds. Each primitive's conversion plan
 selects [geometry checks](../crates/puppet-core/src/geometry.rs) by resolved
 slot. These run on each valid argument and then on the instance after
@@ -25,7 +26,9 @@ defaults are applied. Instance checks can compare arguments, such as the
 two radii of a cylinder, before insertion into the object tree.
 The validator allocates root identities before checking bodies. The
 [symbol table](../crates/puppet-core/src/symbols.rs) resolves typed references
-against named roots in either declaration order. The validator builds an `ObjectTree`, the
+against named roots in either declaration order. The registry, typed values and
+object tree share [ID types](../crates/puppet-core/src/ids.rs).
+The validator builds an `ObjectTree`, the
 high-level intermediate representation (HIR). It preserves each object's
 identity, class and argument origins without constructing geometry.
 

@@ -5,8 +5,9 @@ use std::collections::HashMap;
 
 use crate::{
     Material, MaterialId, Node, Primitive, Scene, diagnostics, geometry,
-    hir::{InstanceId, ObjectTree},
-    registry::{ClassId, ClassKind, ClassRegistry, ResolvedClass},
+    hir::ObjectTree,
+    ids::{ClassId, InstanceId},
+    registry::{ClassKind, ClassRegistry, ResolvedClass},
     semantic,
     types::Value,
 };

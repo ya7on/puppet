@@ -5,6 +5,7 @@ mod constraints;
 mod diagnostics;
 mod geometry;
 mod hir;
+mod ids;
 mod lowering;
 mod material;
 mod mesh;

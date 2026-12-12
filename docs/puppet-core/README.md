@@ -30,8 +30,10 @@ optional and must be unique across classes. All built-in child lists are empty.
 
 Each [parameter](../../crates/puppet-core/src/parameter.rs) declares a name,
 a semantic `Type`, a `Requirement` and a list of constraints.
-[Conversion](../../crates/puppet-core/src/types.rs) uses the AST value and
-the symbol table to construct a separate runtime `Value`.
+The validator selects a [literal conversion](../../crates/puppet-core/src/types.rs)
+for numbers and colors. Only `Ref<T>` requires a symbol lookup. Both paths
+produce a typed `Value`. The [ID types](../../crates/puppet-core/src/ids.rs)
+let values identify an instance independently of the tree's storage layout.
 
 | Type | Accepted syntax | Representation |
 | --- | --- | --- |

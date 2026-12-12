@@ -9,11 +9,12 @@ use puppet_parser::{
 
 use crate::{
     diagnostics::{self, Declaration},
-    hir::{Argument, InstanceId, ObjectTree},
+    hir::{Argument, ObjectTree},
+    ids::InstanceId,
     parameter::Requirement,
     registry::{ClassRegistry, ResolvedClass},
     symbols::Symbols,
-    types::Value,
+    types::{self, Type, Value},
 };
 
 pub(crate) fn validate<'doc>(
@@ -170,11 +171,18 @@ where
         }
         slot.first = Some(prop.name.span);
         let parameter = &class.parameters[index];
-        let Some(value) =
-            parameter
-                .kind
-                .convert(parameter.name, &prop.value, &self.symbols, &mut self.errors)
-        else {
+        let name = parameter.name;
+        let input = &prop.value;
+        let value = match parameter.kind {
+            Type::Float => types::float(name, input, &mut self.errors).map(Value::Float),
+            Type::Int => types::integer(name, input, &mut self.errors).map(Value::Int),
+            Type::Color => types::color(name, input, &mut self.errors).map(Value::Color),
+            Type::Ref(target) => self
+                .symbols
+                .resolve(name, target, input, &mut self.errors)
+                .map(Value::Ref),
+        };
+        let Some(value) = value else {
             return;
         };
         if let Some(rule) = parameter.violation(value) {
