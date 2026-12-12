@@ -1,12 +1,16 @@
 //! Resolve single inheritance before processing any source blocks.
 use std::collections::{HashMap, HashSet};
 
-use crate::{classes::ConcreteClass, parameter::Parameter};
+use crate::parameter::Parameter;
 
-#[derive(Clone, Copy)]
+/// Index into one immutable registry, independent of the class's geometry.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct ClassId(pub usize);
+
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ClassKind {
     Abstract,
-    Concrete(ConcreteClass),
+    Concrete,
 }
 
 pub(crate) struct Class {
@@ -29,8 +33,9 @@ pub(crate) enum RegistryError {
 
 #[derive(Clone)]
 pub(crate) struct ResolvedClass {
+    pub id: ClassId,
     pub name: &'static str,
-    kind: ClassKind,
+    pub kind: ClassKind,
     lineage: HashSet<&'static str>,
     pub parameters: Vec<Parameter>,
     children: Vec<&'static str>,
@@ -41,8 +46,12 @@ impl ResolvedClass {
         self.lineage.contains(name)
     }
 
-    pub fn parameter(&self, name: &str) -> Option<&Parameter> {
-        self.parameters.iter().find(|p| p.name == name)
+    pub fn slot(&self, name: &str) -> Option<usize> {
+        self.parameters.iter().position(|p| p.name == name)
+    }
+
+    pub fn allows_children(&self) -> bool {
+        !self.children.is_empty()
     }
 
     pub fn allows_child(&self, child: &Self) -> bool {
@@ -51,7 +60,8 @@ impl ResolvedClass {
 }
 
 pub(crate) struct ClassRegistry {
-    classes: HashMap<&'static str, ResolvedClass>,
+    names: HashMap<&'static str, ClassId>,
+    classes: Vec<ResolvedClass>,
 }
 
 impl ClassRegistry {
@@ -76,7 +86,8 @@ impl ClassRegistry {
         }
 
         let mut registry = Self {
-            classes: HashMap::new(),
+            names: HashMap::with_capacity(definitions.len()),
+            classes: Vec::with_capacity(definitions.len()),
         };
         for class in definitions {
             registry.resolve(class.name, &mut pending)?;
@@ -89,7 +100,7 @@ impl ClassRegistry {
         name: &'static str,
         pending: &mut HashMap<&'static str, &Class>,
     ) -> Result<(), RegistryError> {
-        if self.classes.contains_key(name) {
+        if self.names.contains_key(name) {
             return Ok(());
         }
         // All references exist. A class in neither map is on the active parent chain.
@@ -99,12 +110,14 @@ impl ClassRegistry {
         let mut resolved = if let Some(parent) = class.parent {
             self.resolve(parent, pending)?;
             ResolvedClass {
+                id: ClassId(self.classes.len()),
                 name,
                 kind: class.kind,
-                ..self.classes[parent].clone()
+                ..self.classes[self.names[parent].0].clone()
             }
         } else {
             ResolvedClass {
+                id: ClassId(self.classes.len()),
                 name,
                 kind: class.kind,
                 lineage: HashSet::new(),
@@ -115,7 +128,7 @@ impl ClassRegistry {
         resolved.lineage.insert(name);
         resolved.children.extend_from_slice(class.children);
         for &parameter in class.parameters {
-            if resolved.parameter(parameter.name).is_some() {
+            if resolved.slot(parameter.name).is_some() {
                 return Err(RegistryError::DuplicateParameter(name, parameter.name));
             }
             if !parameter.has_valid_default() {
@@ -123,20 +136,22 @@ impl ClassRegistry {
             }
             resolved.parameters.push(parameter);
         }
-        self.classes.insert(name, resolved);
+        self.names.insert(name, resolved.id);
+        self.classes.push(resolved);
         Ok(())
     }
 
-    pub fn get(&self, name: &str) -> Option<&ResolvedClass> {
-        self.classes.get(name)
+    pub fn classes(&self) -> &[ResolvedClass] {
+        &self.classes
     }
 
-    pub fn concrete(&self, name: &str) -> Option<(&ResolvedClass, ConcreteClass)> {
-        let class = self.get(name)?;
-        match class.kind {
-            ClassKind::Abstract => None,
-            ClassKind::Concrete(kind) => Some((class, kind)),
-        }
+    pub fn get(&self, name: &str) -> Option<&ResolvedClass> {
+        Some(&self.classes[self.names.get(name)?.0])
+    }
+
+    pub fn concrete(&self, name: &str) -> Option<&ResolvedClass> {
+        self.get(name)
+            .filter(|class| class.kind == ClassKind::Concrete)
     }
 }
 

@@ -126,7 +126,7 @@ fn distinguishes_missing_properties_from_invalid_values() {
 
 #[test]
 fn abstract_classes_keep_unknown_block_diagnostics() {
-    for name in ["object3d", "primitive"] {
+    for name in ["object", "spatial", "primitive", "object3d"] {
         let source = format!("{name} {{ size: 0 }}");
         let diagnostics = errors(&source);
         assert_eq!(diagnostics.len(), 1);

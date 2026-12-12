@@ -3,7 +3,7 @@ use crate::{
     parameter::{Parameter, ParameterType, ParameterValue},
     registry::{Class, ClassKind},
 };
-use puppet_parser::{parse_source, span::SourceId};
+use puppet_parser::{parse, parse_source, span::SourceId};
 
 const BASE: Class = Class {
     name: "base",
@@ -34,7 +34,7 @@ const MIDDLE: Class = Class {
 const CONTAINER: Class = Class {
     name: "container",
     parent: Some("middle"),
-    kind: ClassKind::Concrete(ConcreteClass::Box),
+    kind: ClassKind::Concrete,
     parameters: &[],
     children: &[],
 };
@@ -50,20 +50,23 @@ const ITEM: Class = Class {
 const LEAF: Class = Class {
     name: "leaf",
     parent: Some("item"),
-    kind: ClassKind::Concrete(ConcreteClass::Box),
+    kind: ClassKind::Concrete,
     ..ITEM
 };
 
-fn check(source: &str) -> Result<Instance, Vec<Diagnostic>> {
-    let registry = ClassRegistry::new(&[CONTAINER, MIDDLE, BASE, LEAF, ITEM]).unwrap();
-    let doc = parse_source(SourceId(42), source).unwrap();
-    let mut errors = Vec::new();
-    validate(&doc.blocks[0], &registry, None, &mut errors).ok_or(errors)
+fn registry() -> ClassRegistry {
+    ClassRegistry::new(&[CONTAINER, MIDDLE, BASE, LEAF, ITEM]).unwrap()
+}
+
+fn errors(source: &str) -> Vec<Diagnostic> {
+    validate(&parse(source).unwrap(), &registry())
+        .err()
+        .expect("expected invalid source")
 }
 
 #[test]
 fn inherits_required_parameters_and_validates_explicit_values() {
-    let missing = check("container {}").err().unwrap();
+    let missing = errors("container {}");
     assert_eq!(missing.len(), 1);
     assert_eq!(missing[0].code, "P0405");
     assert_eq!(
@@ -71,7 +74,7 @@ fn inherits_required_parameters_and_validates_explicit_values() {
         "Missing required property 'extent' for 'container'"
     );
 
-    let invalid = check("container { extent: [1,0,1] }").err().unwrap();
+    let invalid = errors("container { extent: [1,0,1] }");
     assert_eq!(invalid.len(), 1);
     assert_eq!(invalid[0].code, "P0409");
     assert_eq!(invalid[0].message, "Invalid extent");
@@ -79,15 +82,23 @@ fn inherits_required_parameters_and_validates_explicit_values() {
 
 #[test]
 fn inherited_defaults_yield_to_explicit_values_with_source_spans() {
-    let instance = check("container { extent: [1,1,1] }").unwrap();
+    let registry = registry();
+    let source = "container { extent: [1,1,1] } container { offset: [-4,5,0] extent: [2,2,2] }";
+    let doc = parse_source(SourceId(42), source).unwrap();
+    let tree = validate(&doc, &registry).unwrap();
+    let [a, b] = tree.roots[..] else {
+        panic!("expected two roots")
+    };
+    assert_ne!(a, b);
+    let class = registry.get("container").unwrap();
+    assert_eq!(tree[a].class_id, class.id);
+    assert_eq!(tree[b].class_id, class.id);
+    let offset = class.slot("offset").unwrap();
     assert!(matches!(
-        instance.parameters["offset"],
+        tree.properties(a)[offset],
         Argument::Default(ParameterValue::Vec3([1., 2., 3.]))
     ));
-
-    let source = "container { offset: [-4,5,0] extent: [1,1,1] }";
-    let instance = check(source).unwrap();
-    let Argument::Explicit(value) = &instance.parameters["offset"] else {
+    let Argument::Explicit(value) = &tree.properties(b)[offset] else {
         panic!("expected explicit offset");
     };
     assert_eq!(value.inner, ParameterValue::Vec3([-4., 5., 0.]));
@@ -96,18 +107,85 @@ fn inherited_defaults_yield_to_explicit_values_with_source_spans() {
 }
 
 #[test]
-fn inherited_child_permissions_accept_descendants_and_validate_their_bodies() {
-    let instance = check("container { extent:[2,2,2] leaf first {} leaf second {} }").unwrap();
-    let names: Vec<_> = instance
-        .children
-        .iter()
-        .map(|child| child.name.as_deref())
-        .collect();
-    assert_eq!(names, [Some("first"), Some("second")]);
+fn inherited_child_permissions_keep_identity_order_and_parent_properties() {
+    let registry = registry();
+    let doc = parse(
+        "container { extent:[2,2,2] leaf first {} leaf second {} offset:[1,0,0] } leaf third {}",
+    )
+    .unwrap();
+    let tree = validate(&doc, &registry).unwrap();
+    let [root, third] = tree.roots[..] else {
+        panic!("expected two roots")
+    };
+    let [first, second] = tree[root].children[..] else {
+        panic!("expected two children")
+    };
+    assert_ne!(first, second);
+    assert_ne!(first, root);
+    let leaf = registry.get("leaf").unwrap();
+    for (id, name) in [(first, "first"), (second, "second"), (third, "third")] {
+        assert_eq!(tree[id].class_id, leaf.id, "{name}");
+        assert_eq!(tree[id].name, Some(name));
+        assert!(tree.properties(id).is_empty(), "{name}");
+    }
+    let parent = registry.get("container").unwrap();
+    assert_ne!(parent.id, leaf.id);
+    assert_eq!(tree[root].class_id, parent.id);
+    assert_eq!(
+        tree.properties(root)[parent.slot("extent").unwrap()].vec3(),
+        [2.; 3]
+    );
+    assert_eq!(
+        tree.properties(root)[parent.slot("offset").unwrap()].vec3(),
+        [1., 0., 0.]
+    );
+}
 
-    let errors = check("container { extent:[2,2,2] leaf { bad: 1 } item {} container {} }")
-        .err()
-        .unwrap();
+#[test]
+fn validates_permitted_children_and_skips_forbidden_bodies() {
+    let errors = errors("container { extent:[2,2,2] leaf { bad: 1 } item {} container {} }");
     let codes: Vec<_> = errors.iter().map(|error| error.code).collect();
     assert_eq!(codes, ["P0404", "P0402", "P0402"]);
+}
+
+#[test]
+fn nested_property_slots_are_isolated_from_parents_and_siblings() {
+    let branch = Class {
+        name: "branch",
+        parent: Some(ITEM.name),
+        parameters: MIDDLE.parameters,
+        ..LEAF
+    };
+    let registry = ClassRegistry::new(&[CONTAINER, MIDDLE, BASE, ITEM, branch]).unwrap();
+    let doc = parse(
+        "container {
+            offset:[4,5,6]
+            branch { offset:[7,8,9] }
+            branch {}
+            extent:[2,2,2]
+        }",
+    )
+    .unwrap();
+    let tree = validate(&doc, &registry).unwrap();
+    let parent = tree.roots[0];
+    let [first, second] = tree[parent].children[..] else {
+        panic!("expected two branches")
+    };
+    let offset = registry.get("container").unwrap().slot("offset").unwrap();
+    assert_eq!(tree.properties(parent)[offset].vec3(), [4., 5., 6.]);
+    assert_eq!(tree.properties(first)[0].vec3(), [7., 8., 9.]);
+    assert_eq!(tree.properties(second)[0].vec3(), [1., 2., 3.]);
+
+    let invalid = parse("container { branch { offset:bad } extent:bad }").unwrap();
+    let errors = validate(&invalid, &registry)
+        .err()
+        .expect("invalid offsets and extents");
+    let messages: Vec<_> = errors.iter().map(|error| error.message.as_str()).collect();
+    assert_eq!(
+        messages,
+        [
+            "'offset' requires an array of three numbers",
+            "'extent' requires an array of three numbers",
+        ]
+    );
 }

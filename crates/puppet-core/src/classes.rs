@@ -1,74 +1,53 @@
-//! Built-in declarations and the mapping from validated instances to scene nodes.
-use std::sync::LazyLock;
-
+//! Built-in declarations. All source spellings live here.
 use crate::{
-    Node, Primitive,
     parameter::{Parameter, ParameterType, ParameterValue, Requirement},
-    registry::{Class, ClassKind, ClassRegistry},
-    semantic::Instance,
+    registry::{Class, ClassKind},
 };
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum ConcreteClass {
-    Box,
-}
-
-const POSITION: &str = "position";
-const SIZE: &str = "size";
-
-const OBJECT_3D: Class = Class {
-    name: "object3d",
+const OBJECT: Class = Class {
+    name: "object",
     parent: None,
-    kind: ClassKind::Abstract,
-    parameters: &[Parameter {
-        name: POSITION,
-        kind: ParameterType::Vec3,
-        requirement: Requirement::Optional(ParameterValue::Vec3([0.; 3])),
-    }],
-    children: &[],
-};
-
-const PRIMITIVE: Class = Class {
-    name: "primitive",
-    parent: Some(OBJECT_3D.name),
     kind: ClassKind::Abstract,
     parameters: &[],
     children: &[],
 };
 
-const BOX: Class = Class {
-    name: "box",
-    parent: Some(PRIMITIVE.name),
-    kind: ClassKind::Concrete(ConcreteClass::Box),
-    parameters: &[Parameter {
-        name: SIZE,
-        kind: ParameterType::PositiveVec3 {
-            message: "Box dimensions must be positive and large enough to halve",
-        },
-        requirement: Requirement::Required,
-    }],
+pub(crate) const POSITION: Parameter = Parameter {
+    name: "position",
+    kind: ParameterType::Vec3,
+    requirement: Requirement::Optional(ParameterValue::Vec3([0.; 3])),
+};
+
+const SPATIAL: Class = Class {
+    name: "spatial",
+    parent: Some(OBJECT.name),
+    kind: ClassKind::Abstract,
+    parameters: &[POSITION],
     children: &[],
 };
 
-pub(crate) const EMPTY_DOCUMENT: &str = "Expected at least one box";
+const PRIMITIVE: Class = Class {
+    name: "primitive",
+    parent: Some(SPATIAL.name),
+    kind: ClassKind::Abstract,
+    parameters: &[],
+    children: &[],
+};
 
-pub(crate) static BUILTINS: LazyLock<ClassRegistry> = LazyLock::new(|| {
-    ClassRegistry::new(&[OBJECT_3D, PRIMITIVE, BOX]).expect("invalid built-in class definitions")
-});
+pub(crate) const SIZE: Parameter = Parameter {
+    name: "size",
+    kind: ParameterType::PositiveVec3 {
+        message: "Box dimensions must be positive and large enough to halve",
+    },
+    requirement: Requirement::Required,
+};
 
-pub(crate) fn lower(instance: Instance) -> Node<Primitive> {
-    let position = instance.parameters[POSITION].vec3();
-    let geometry = match instance.class {
-        ConcreteClass::Box => {
-            debug_assert!(instance.children.is_empty());
-            Primitive::Box {
-                size: instance.parameters[SIZE].vec3(),
-            }
-        }
-    };
-    Node {
-        name: instance.name,
-        position,
-        geometry,
-    }
-}
+pub(crate) const BOX: Class = Class {
+    name: "box",
+    parent: Some(PRIMITIVE.name),
+    kind: ClassKind::Concrete,
+    parameters: &[SIZE],
+    children: &[],
+};
+
+pub(crate) const BUILTINS: &[Class] = &[OBJECT, SPATIAL, PRIMITIVE, BOX];

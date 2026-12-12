@@ -12,9 +12,13 @@ The root [Cargo.toml](../Cargo.toml) defines the Rust workspace and dependency v
 The CLI calls each stage through its typed API. The parser owns source spans and preserves syntax, including duplicate properties.
 The core crate depends on the parser and owns the meaning of block types. Its
 immutable class registry resolves single inheritance for parameters and child
-permissions. The validator produces typed instances. Class-specific lowering
-turns those instances into a `Scene<Primitive>` in source order. Inheritance
-ends at the class metadata. Scene nodes combine placement with geometry.
+permissions. The validator builds an `ObjectTree`, the high-level intermediate
+representation (HIR). Each object keeps its own identity and its declared
+class. The registry and HIR have no dependency on geometry.
+
+Lowering uses the class of each object to build a `Scene<Primitive>` in source
+order. The scene combines placement with geometry. The registry, HIR and
+lowering stay private to `puppet-core` behind `analyze`.
 
 Only validated scenes can be converted to meshes. The exporter maps `Scene<Mesh>`
 to a typed `gltf::json::Root` and an embedded buffer. It writes the GLB to a

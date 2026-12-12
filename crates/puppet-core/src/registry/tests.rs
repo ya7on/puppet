@@ -26,19 +26,23 @@ const REQUIRED: Parameter = Parameter {
 
 #[test]
 fn builtins_have_reflexive_direct_and_transitive_ancestry() {
-    let object = BUILTINS.get("object3d").unwrap();
-    let primitive = BUILTINS.get("primitive").unwrap();
-    let (cuboid, kind) = BUILTINS.concrete("box").unwrap();
-    assert_eq!(kind, ConcreteClass::Box);
-    assert!(cuboid.is_a("box"));
-    assert!(cuboid.is_a("primitive"));
-    assert!(cuboid.is_a("object3d"));
-    assert!(primitive.is_a("object3d"));
+    let registry = ClassRegistry::new(BUILTINS).unwrap();
+    let object = registry.get("object").unwrap();
+    let spatial = registry.get("spatial").unwrap();
+    let primitive = registry.get("primitive").unwrap();
+    let cuboid = registry.concrete("box").unwrap();
+    assert!(object.parameters.is_empty());
+    assert!(spatial.slot("position").is_some());
+    assert!(primitive.is_a("spatial"));
+    assert!(spatial.is_a("object"));
+    assert!(!object.is_a("spatial"));
     assert!(!primitive.is_a("box"));
-    assert!(!object.is_a("primitive"));
     assert!(!cuboid.is_a("unknown"));
-    assert!(BUILTINS.concrete("object3d").is_none());
-    assert!(BUILTINS.concrete("primitive").is_none());
+    for name in ["object", "spatial", "primitive"] {
+        assert!(cuboid.is_a(name), "box inherits {name}");
+        assert!(registry.concrete(name).is_none(), "{name} is abstract");
+    }
+    assert!(cuboid.is_a("box"));
 }
 
 #[test]
@@ -116,18 +120,22 @@ fn defaults_must_be_finite_and_satisfy_dimension_constraints() {
     const POSITIVE: ParameterType = ParameterType::PositiveVec3 {
         message: "Invalid dimension",
     };
-    const INVALID: &[&[Parameter]] = &[
-        &[optional(ParameterType::Vec3, f32::NAN)],
-        &[optional(ParameterType::Vec3, f32::INFINITY)],
-        &[optional(POSITIVE, -1.)],
-        &[optional(POSITIVE, 0.)],
-        &[optional(POSITIVE, f32::from_bits(1))],
+    const INVALID: &[(&str, &[Parameter])] = &[
+        ("NaN", &[optional(ParameterType::Vec3, f32::NAN)]),
+        ("infinite", &[optional(ParameterType::Vec3, f32::INFINITY)]),
+        ("negative", &[optional(POSITIVE, -1.)]),
+        ("zero", &[optional(POSITIVE, 0.)]),
+        (
+            "underflow on halving",
+            &[optional(POSITIVE, f32::from_bits(1))],
+        ),
     ];
-    for &parameters in INVALID {
+    for &(case, parameters) in INVALID {
         let class = Class { parameters, ..BASE };
         assert_eq!(
             ClassRegistry::new(&[class]).err(),
-            Some(RegistryError::InvalidDefault("base", "offset"))
+            Some(RegistryError::InvalidDefault("base", "offset")),
+            "invalid default: {case}"
         );
     }
     const VALID: Class = Class {

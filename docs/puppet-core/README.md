@@ -6,10 +6,11 @@
 ## Built-in classes
 
 The [class declarations](../../crates/puppet-core/src/classes.rs) define a
-single inheritance chain. Abstract `Object3D` declares `position`. Abstract
-`Primitive` inherits it unchanged. Concrete `Box` adds `size`. Only `box` can
-appear in source. A document requires at least one root box. Names are
-optional and must be unique. All built-in child lists are empty.
+single inheritance chain. The abstract root `Object` has no properties.
+`Spatial` introduces `position` and `Primitive` inherits it unchanged. Both
+are abstract. The concrete class `Box` adds `size`. Only `box` can appear in
+source. A document requires at least one root box. Names are optional and
+must be unique. All built-in child lists are empty.
 
 | Parameter | Required | Meaning |
 | --- | --- | --- |
@@ -21,17 +22,24 @@ during parsing or conversion to `f32` produces `P0408`. Half of each dimension m
 positive. Duplicate declarations reference the first occurrence. Name errors
 use code `P0300`. Class and value errors use `P0400` through `P0409`.
 
-## Validation and lowering
+## Class resolution
 
 The [registry](../../crates/puppet-core/src/registry.rs) resolves parents
 before their descendants, regardless of registration order. Each resolved class
-stores its ancestry, ordered parameters and inherited child permissions.
+has a registry-local `ClassId` and stores its ancestry, ordered parameters and
+inherited child permissions. The order assigns each property a numeric slot.
 `is_a` includes the class itself. A child must be concrete and satisfy
 `is_a` for at least one permitted class.
 Duplicate classes, unknown parents or children, cycles, repeated or shadowed
 parameters and invalid defaults produce a `RegistryError`. These are programming
 errors in the built-ins and fail registry initialization independently of
-source diagnostics.
+source diagnostics. During the same initialization, [lowering](../../crates/puppet-core/src/lowering.rs)
+binds each concrete class to a conversion plan. It rejects unsupported classes
+and incompatible box declarations with a `BindingError`. The box plan requires
+a vector position, a required positive size vector and no permitted children.
+It records the two property slots once.
+
+## Object tree and lowering
 
 [Parameter declarations](../../crates/puppet-core/src/parameter.rs) pair a type
 with either a required marker or a typed default. Both `Vec3` and
@@ -41,8 +49,20 @@ counts as present, so it never triggers a missing-property diagnostic.
 
 The [validator](../../crates/puppet-core/src/semantic.rs) checks each block
 against its resolved class. Abstract and unknown top-level classes both
-produce `P0401`. Forbidden children produce `P0402`. After validation succeeds,
-the built-in lowering code converts instances to `Node<Primitive>` values.
+produce `P0401`. Forbidden children produce `P0402`. For known properties the
+validator reuses slot storage across sibling blocks. It tracks unknown names
+separately so repeated misspellings still point to the first occurrence.
+
+The resulting [object tree](../../crates/puppet-core/src/hir.rs) is the
+high-level intermediate representation (HIR). Each instance has a tree-local
+`InstanceId`, its original `ClassId`, an optional name borrowed from the AST,
+and an ordered list of child IDs. Root IDs preserve source order. Each
+instance's arguments occupy a contiguous range in the tree's value array.
+The compiler keeps IDs internal to the registry or tree that assigned them.
+
+Lowering reads the plan for each root's class. Only the box plan reads
+`position` and `size` to construct a `Node<Primitive>`. Classes can share a
+conversion plan while retaining distinct identities in the HIR.
 To add a primitive using existing parameter types, declare and register its
 class, implement lowering and mesh generation for its geometry, and test it.
 The parser and exporter remain independent of the class hierarchy.
