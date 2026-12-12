@@ -1,0 +1,6 @@
+Prism roof {
+    width: 2
+    height: 1
+    depth: 3
+    left_to_right: 0.5
+}

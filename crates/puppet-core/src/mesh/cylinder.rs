@@ -1,18 +1,5 @@
-use super::Mesh;
+use super::{Mesh, Point, face_normal};
 use crate::geometry::{half_extent, ring_point};
-
-type Point = [f32; 3];
-
-/// Start with the edge on one rim. Subtracting two long diagonals can
-/// lose that edge entirely when the radii differ by many orders of magnitude.
-fn side_normal(a: Point, b: Point, c: Point) -> Point {
-    let edge = |p: Point| [0, 1, 2].map(|i| f64::from(p[i]) - f64::from(a[i]));
-    let [x, y, z] = edge(b);
-    let [u, v, w] = edge(c);
-    let normal = [y * w - z * v, z * u - x * w, x * v - y * u];
-    let length = normal[0].hypot(normal[1]).hypot(normal[2]);
-    normal.map(|component| (component / length) as f32)
-}
 
 impl Mesh {
     pub(crate) fn cylinder(
@@ -59,17 +46,19 @@ impl Mesh {
         let uv_a = [if bottom.is_some() { left } else { middle }, 0.5];
         let uv_c = [if top.is_some() { right } else { middle }, 0.];
 
+        // Start each normal with a rim edge. Subtracting long diagonals can
+        // lose that edge when the radii differ by many orders of magnitude.
         // Rounding a tapered side can leave its two triangles noncoplanar.
         let base = self.positions.len() as u32;
         if bottom.is_some() {
-            let normal = side_normal(a, b, c);
+            let normal = face_normal(a, b, c);
             self.vertex(a, normal, uv_a);
             self.vertex(b, normal, [right, 0.5]);
             self.vertex(c, normal, uv_c);
             self.indices.extend([base, base + 1, base + 2]);
         }
         if top.is_some() {
-            let normal = side_normal(c, d, a);
+            let normal = face_normal(c, d, a);
             if bottom.is_some() && self.normals[base as usize] == normal {
                 self.vertex(d, normal, [left, 0.]);
                 self.indices.extend([base + 2, base + 3, base]);

@@ -24,6 +24,7 @@
    constraints in declaration order to each converted value. For each argument that
    passes, the bound class plan runs its geometry checks before HIR insertion.
    Widths, heights and depths must remain positive when halved.
+   A prism accepts a ridge fraction from 0 to 1 and defaults to 0.5.
    Argument errors keep their source order alongside other property errors.
    Omission of a required property produces `P004`.
    An omitted optional slot stays empty and a defaulted slot takes its

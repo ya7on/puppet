@@ -54,6 +54,22 @@ fn has_uv(mesh: &Mesh, point: [f32; 3], uv: [f32; 2]) -> bool {
 }
 
 #[test]
+fn prism_end_maps_mirror_the_ridge_and_slopes_read_upright() {
+    let scene = meshes("Prism {width:4 height:2 depth:6 left_to_right:0.25}");
+    let mesh = &scene.nodes()[0].geometry;
+    for (point, uv) in [
+        ([-1., 1., 3.], [0.25 / 3., 0.]),
+        ([-1., 1., -3.], [2.75 / 3., 0.]),
+        ([-1., 1., 3.], [1. / 3., 0.]),
+        ([-1., 1., -3.], [0., 0.5]),
+        ([2., -1., 3.], [1., 0.5]),
+        ([-2., -1., -3.], [2. / 3., 1.]),
+    ] {
+        assert!(has_uv(mesh, point, uv), "prism at {point:?} needs {uv:?}");
+    }
+}
+
+#[test]
 fn torus_wraps_at_the_back_and_along_the_inside() {
     let scene = meshes("Torus {radius_inner:1 radius_outer:3 segments:16}");
     let ring = &scene.nodes()[0].geometry;
@@ -171,6 +187,7 @@ fn every_triangle_has_finite_in_range_unmirrored_uvs() {
              Cylinder {{radius_top:0 radius_bottom:1 height:4 segments:{n}}}
              Cylinder {{radius_top:1 radius_bottom:0 height:4 segments:{n}}}
              Sphere {{radius:1 segments:{n}}}
+             Prism {{width:2 height:1 depth:3 left_to_right:0.25}}
              Torus {{radius_inner:1 radius_outer:2 segments:{n}}}
              Capsule {{radius:0.5 height:4 segments:{n}}}"
         ));
