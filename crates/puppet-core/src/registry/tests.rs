@@ -53,14 +53,6 @@ fn builtins_have_reflexive_direct_and_transitive_ancestry() {
     assert!(material.is_a("Object"));
     assert!(!material.is_a("Spatial"));
     assert!(spatial.slot("material").is_none());
-    let slot = cuboid.slot("material").unwrap();
-    assert_eq!(cuboid.slot("material"), Some(slot));
-    assert_eq!(cylinder.slot("material"), Some(slot));
-    assert_eq!(cuboid.parameters[slot].kind, Type::Ref(material.name));
-    assert!(matches!(
-        cuboid.parameters[slot].requirement,
-        Requirement::Optional
-    ));
     assert!(spatial.is_a("Object"));
     assert!(!object.is_a("Spatial"));
     assert!(!spatial.is_a("Box"));

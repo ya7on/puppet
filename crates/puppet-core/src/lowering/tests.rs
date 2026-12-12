@@ -718,3 +718,29 @@ fn polygon_binding_requires_nested_numeric_arrays() {
         Some(BindingError::IncompatiblePrimitive("ExtrudedPolygon"))
     );
 }
+
+#[test]
+fn every_builtin_shape_accepts_an_optional_material_and_inherits_spatial_properties() {
+    let lowering = &*crate::BUILTINS;
+    for class in lowering.registry.classes() {
+        let name = class.name;
+        if !lowering.plan(class.id).has_geometry() {
+            assert!(class.slot("material").is_none(), "{name} has no surface");
+            continue;
+        }
+        assert!(class.is_a("Spatial"), "{name} must be spatial");
+        let Some(slot) = class.slot("material") else {
+            panic!("{name} must accept a material");
+        };
+        let parameter = class.parameters[slot];
+        assert_eq!(
+            parameter.kind,
+            Type::Ref("Material"),
+            "{name} material type"
+        );
+        assert!(
+            matches!(parameter.requirement, Requirement::Optional),
+            "{name} material omission"
+        );
+    }
+}
