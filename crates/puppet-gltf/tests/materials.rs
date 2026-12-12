@@ -13,6 +13,26 @@ fn bake(source: &str) -> Gltf {
     Gltf::from_slice(&bytes).unwrap()
 }
 
+#[track_caller]
+fn material_indices(glb: &Gltf) -> Vec<usize> {
+    let mut indices = Vec::new();
+    for mesh in glb.meshes() {
+        let mut primitives = mesh.primitives();
+        assert_eq!(
+            primitives.len(),
+            1,
+            "primitive count on mesh {}",
+            mesh.index()
+        );
+        let material = primitives.next().unwrap().material();
+        let Some(index) = material.index() else {
+            panic!("missing material on mesh {}", mesh.index());
+        };
+        indices.push(index);
+    }
+    indices
+}
+
 #[test]
 fn red_cube_has_one_opaque_nonmetallic_material_and_no_textures() {
     let glb = bake(include_str!("../../../examples/red_cube.puppet"));
@@ -42,11 +62,11 @@ fn shared_colors_are_linearized_once_and_unused_resources_are_omitted() {
     );
     assert_eq!(glb.materials().len(), 3);
     assert_eq!(glb.nodes().len(), 4);
-    let ids: Vec<_> = glb
-        .meshes()
-        .map(|m| m.primitives().next().unwrap().material().index())
-        .collect();
-    assert_eq!(ids, [Some(0), Some(1), Some(0), Some(2)]);
+    assert_eq!(
+        material_indices(&glb),
+        [0, 1, 0, 2],
+        "shared tint and implicit default"
+    );
     let mut materials = glb.materials();
     let tint = materials.next().unwrap();
     assert_eq!(tint.name(), Some("tint"));
@@ -80,19 +100,8 @@ fn omitted_empty_and_explicit_defaults_match_but_keep_distinct_identities() {
          Material empty {}
          Material explicit {roughness:1 albedo_color:#FFFFFF metallic:0}",
     );
-    let ids: Vec<_> = glb
-        .meshes()
-        .map(|mesh| {
-            mesh.primitives()
-                .next()
-                .unwrap()
-                .material()
-                .index()
-                .expect("assigned material")
-        })
-        .collect();
     assert_eq!(
-        ids,
+        material_indices(&glb),
         [0, 0, 0, 0, 0, 1, 2],
         "only implicit materials share an index"
     );

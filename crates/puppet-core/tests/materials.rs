@@ -116,6 +116,12 @@ fn material_factors_reject_invalid_literals_even_on_unused_materials() {
                 detail,
             );
         }
+    }
+}
+
+#[test]
+fn material_and_primitive_properties_are_distinct() {
+    for property in ["metallic", "roughness"] {
         check_error(
             &format!("Sphere {{ radius:1 {property}:1 }}"),
             InvalidStructure,
@@ -123,10 +129,6 @@ fn material_factors_reject_invalid_literals_even_on_unused_materials() {
             "Unknown property",
         );
     }
-}
-
-#[test]
-fn material_and_primitive_properties_are_distinct() {
     for name in ["specular", "position_x", "rotation_y", "scale_z"] {
         check_error(
             &format!("Material {{ {name}:1 }}"),
