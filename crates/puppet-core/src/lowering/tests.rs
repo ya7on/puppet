@@ -610,7 +610,7 @@ fn rejects_incompatible_material_slots_before_lowering() {
 
 #[test]
 fn round_shapes_require_positive_radii_and_compatible_height_and_segments() {
-    use crate::classes::{CAPSULE, RADIUS, SPHERE};
+    use crate::classes::{CAPSULE, RADIUS, RADIUS_INNER, RADIUS_OUTER, SPHERE, TORUS};
     const ZERO_ALLOWED: Parameter = Parameter {
         name: RADIUS.name,
         ..RADIUS_TOP
@@ -627,6 +627,18 @@ fn round_shapes_require_positive_radii_and_compatible_height_and_segments() {
         (SPHERE, &[ZERO_ALLOWED, SEGMENTS][..]),
         (SPHERE, &[RADIUS, UNBOUNDED]),
         (CAPSULE, &[RADIUS, OPTIONAL, SEGMENTS]),
+        (TORUS, &[RADIUS_INNER, RADIUS_OUTER, UNBOUNDED]),
+        (
+            TORUS,
+            &[
+                Parameter {
+                    name: RADIUS_INNER.name,
+                    ..ZERO_ALLOWED
+                },
+                RADIUS_OUTER,
+                SEGMENTS,
+            ],
+        ),
     ] {
         let registry = ClassRegistry::new(&[
             SPATIAL_ROOT,

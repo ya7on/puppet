@@ -242,6 +242,10 @@ includes both ends. For example, `radius: 0.5` requires `height: 1` or more.
 If rounding removes the straight section, increase the height or use
 exactly twice the radius for a sphere.
 
+For a [torus](torus.md), keep both radii positive and make `radius_outer`
+larger than `radius_inner`. If rounding loses detail, increase the gap
+between the radii, enlarge the ring or reduce `segments`.
+
 <a id="check-files-and-paths"></a>
 <a id="P006"></a>
 

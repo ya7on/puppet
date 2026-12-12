@@ -28,6 +28,7 @@ A model needs at least one shape. Materials are optional.
 | [Cylinder](cylinder.md) | A column, cone or prism | [`radius_top`](cylinder.md#radius_top), [`radius_bottom`](cylinder.md#radius_bottom), [`height`](cylinder.md#height) |
 | [Sphere](sphere.md) | A ball | [`radius`](sphere.md#radius) |
 | [Capsule](capsule.md) | A cylinder with rounded ends | [`radius`](capsule.md#radius), [`height`](capsule.md#height) |
+| [Torus](torus.md) | A ring with a round tube | [`radius_inner`](torus.md#radius_inner), [`radius_outer`](torus.md#radius_outer) |
 | [Material](material.md) | Surface color and reflections | None |
 
 [Browse all properties](properties.md) · [Read the class tree](object.md#reading-the-class-tree)

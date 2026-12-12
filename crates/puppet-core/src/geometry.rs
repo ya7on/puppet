@@ -1,5 +1,6 @@
 //! Geometry checks and calculations shared with mesh generation.
 pub(crate) mod round;
+pub(crate) mod torus;
 
 use puppet_parser::{Diagnostic, DiagnosticCode, span::Span};
 
@@ -22,6 +23,11 @@ pub(crate) enum Plan {
         height: Option<usize>,
         segments: usize,
     },
+    Torus {
+        radius_inner: usize,
+        radius_outer: usize,
+        segments: usize,
+    },
     Cylinder {
         radius_top: usize,
         radius_bottom: usize,
@@ -42,6 +48,7 @@ impl Plan {
             Self::Box { dimensions } => dimensions.contains(&slot),
             Self::Plane { dimensions } => dimensions.contains(&slot),
             Self::Round { height, .. } => *height == Some(slot),
+            Self::Torus { .. } => false,
             Self::Cylinder { height, .. } => *height == slot,
         };
         if full_length {
@@ -63,6 +70,18 @@ impl Plan {
         let count = |slot| argument(slot).map(|arg| segment_count(arg.value()));
         match *self {
             Self::Box { .. } | Self::Plane { .. } => {}
+            Self::Torus {
+                radius_inner,
+                radius_outer,
+                segments,
+            } => {
+                if let (Some(inner), Some(outer)) =
+                    (dimension(radius_inner), dimension(radius_outer))
+                    && let Some(error) = torus::validate(inner, outer, count(segments))
+                {
+                    errors.push(error);
+                }
+            }
             Self::Cylinder {
                 radius_top,
                 radius_bottom,
@@ -129,6 +148,13 @@ pub(crate) fn segment_count(value: Value) -> u32 {
         unreachable!("expected an integer segment count")
     };
     u32::try_from(count).expect("bounded segment count")
+}
+
+pub(crate) struct Ring {
+    pub radius: f32,
+    pub y: f32,
+    pub normal_radius: f32,
+    pub normal_y: f32,
 }
 
 /// Sweep from the back (−Z) toward the left (−X). Evaluate one quadrant

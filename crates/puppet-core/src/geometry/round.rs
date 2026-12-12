@@ -3,14 +3,7 @@ use std::f64::consts::FRAC_PI_2;
 
 use puppet_parser::{Diagnostic, DiagnosticCode, span::Span};
 
-use super::{half_extent, ring_survives};
-
-pub(crate) struct Ring {
-    pub radius: f32,
-    pub y: f32,
-    pub normal_radius: f32,
-    pub normal_y: f32,
-}
+use super::{Ring, half_extent, ring_survives};
 
 /// From the equator up to, but excluding, the pole. A quarter turn
 /// takes roughly a quarter of the segments around the circumference.

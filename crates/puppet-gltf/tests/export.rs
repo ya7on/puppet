@@ -17,6 +17,7 @@ fn multiple_meshes_round_trip_through_the_binary_container() {
          Sphere ball { radius:0.25 position_y:7.25 }
          Capsule post { radius:0.5 height:3 segments:12 position_x:1 }
          Plane ground { width:10 depth:6 material:sand }
+         Torus ring { radius_inner:0.5 radius_outer:1 material:sand segments:16 }
          Material sand { albedo_color:#E8CD97 }",
     )
     .unwrap();
@@ -46,6 +47,7 @@ fn multiple_meshes_round_trip_through_the_binary_container() {
         [0.25; 3],
         [0.5, 1.5, 0.5],
         [5., 0., 3.],
+        [1., 0.25, 1.],
     ];
     assert_eq!(glb.nodes().len(), half_extents.len(), "exported nodes");
     assert_eq!(glb.meshes().len(), half_extents.len(), "exported meshes");

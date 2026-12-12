@@ -172,8 +172,19 @@ pub(crate) const CAPSULE: Class = Class {
     children: &[],
 };
 
+pub(crate) const RADIUS_INNER: Parameter = dimension("radius_inner");
+pub(crate) const RADIUS_OUTER: Parameter = dimension("radius_outer");
+
+pub(crate) const TORUS: Class = Class {
+    name: "Torus",
+    parent: Some(PRIMITIVE.name),
+    kind: ClassKind::Concrete,
+    parameters: &[RADIUS_INNER, RADIUS_OUTER, SEGMENTS],
+    children: &[],
+};
+
 pub(crate) const BUILTINS: &[Class] = &[
-    OBJECT, SPATIAL, PRIMITIVE, BOX, PLANE, CYLINDER, SPHERE, CAPSULE, MATERIAL,
+    OBJECT, SPATIAL, PRIMITIVE, BOX, PLANE, CYLINDER, SPHERE, CAPSULE, TORUS, MATERIAL,
 ];
 
 pub(crate) mod box_help {
