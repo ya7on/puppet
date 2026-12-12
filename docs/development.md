@@ -18,6 +18,7 @@ cargo fmt --all --check
 cargo check --workspace --locked
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
+cargo llvm-cov --workspace --locked --fail-under-lines 95 --show-missing-lines
 ```
 
 Use `cargo fmt --all` to fix formatting. Clippy treats warnings as errors.
@@ -45,8 +46,10 @@ Use the code alone as the heading, for example `## P005`. mdBook generates
 printed code in the URL. Give each section a title, an example and a fix.
 Check the matching fragment in `target/book/errors.html` after editing the book.
 
-On pushes to `master`, the [Book workflow](../.github/workflows/book.yml)
-builds the book and publishes it to GitHub Pages using the `book` environment.
+After the checks pass on a push to `master`, CI calls the
+[Book workflow](../.github/workflows/book.yml) to publish the book and
+[coverage report](https://ya7on.github.io/puppet/coverage/) together on
+GitHub Pages using the `book` environment.
 
 ## Tests and coverage
 
@@ -68,6 +71,11 @@ cargo llvm-cov --workspace --fail-under-lines 95 --show-missing-lines
 ```
 
 Run `cargo llvm-cov --workspace --open` to view the HTML report in a browser.
+
+CI saves the HTML report and `badge.json` in the `coverage` artifact for
+seven days. The README badge uses Shields.io to display the workspace line
+coverage from the latest published report. Pull requests produce an artifact
+without updating the public badge.
 
 ## Validating GLB output
 

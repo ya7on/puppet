@@ -5,6 +5,9 @@ on:
   push:
     branches: [master]
 
+permissions:
+  contents: read
+
 jobs:
   rust:
     name: Rust
@@ -26,3 +29,54 @@ jobs:
 
       - name: Run tests
         run: cargo test --workspace --locked
+
+  coverage:
+    name: Line coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install coverage tools
+        env:
+          VERSION: v0.9.4
+          SHA256: d01fe75620737e7319bedcee93cd3a44d312ed0c0702cff6d4ea3e1a1f98b482
+        run: |
+          rustup toolchain install --no-self-update
+          rustup component add llvm-tools-preview
+          curl -fsSL --retry 3 -o llvm-cov.tar.gz "https://github.com/taiki-e/cargo-llvm-cov/releases/download/$VERSION/cargo-llvm-cov-x86_64-unknown-linux-gnu.tar.gz"
+          echo "$SHA256  llvm-cov.tar.gz" | sha256sum --check
+          tar -xzf llvm-cov.tar.gz -C "$RUNNER_TEMP" cargo-llvm-cov
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      - name: Check workspace line coverage
+        run: cargo llvm-cov --workspace --locked --fail-under-lines 95 --show-missing-lines
+
+      - name: Build coverage report and badge
+        shell: bash
+        run: |
+          cargo llvm-cov report --html
+          cargo llvm-cov report --json --summary-only |
+            jq -e '{
+              schemaVersion: 1,
+              label: "coverage",
+              message: ((.data[0].totals.lines.percent * 100 | round / 100 | tostring) + "%"),
+              color: "brightgreen"
+            }' > target/llvm-cov/html/badge.json
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: target/llvm-cov/html
+          if-no-files-found: error
+          retention-days: 7
+
+  pages:
+    if: github.event_name == 'push'
+    needs: [rust, coverage]
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/book.yml

@@ -1,5 +1,10 @@
 # Puppet
 
+[![CI](https://github.com/ya7on/puppet/actions/workflows/ci.yml/badge.svg?branch=master&event=push)](https://github.com/ya7on/puppet/actions/workflows/ci.yml)
+[![Line coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fya7on.github.io%2Fpuppet%2Fcoverage%2Fbadge.json)](https://ya7on.github.io/puppet/coverage/)
+[![The Puppet Book](https://img.shields.io/badge/book-read_online-blue)](https://ya7on.github.io/puppet/)
+[![License: GPL v3](https://img.shields.io/badge/license-GPL_v3-orange)](LICENSE)
+
 Puppet builds a 3D model from a `.puppet` text file and saves it as a binary glTF
 file (`.glb`).
 
