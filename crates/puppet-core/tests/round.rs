@@ -150,9 +150,9 @@ fn rejects_collapsed_latitudes_and_sectors_at_float_limits() {
 
 #[test]
 fn torus_marks_both_radii_when_the_hole_leaves_no_tube() {
-    for body in [
-        "radius_outer:1 radius_inner:1",
-        "radius_inner:2 radius_outer:1 segments:0",
+    for (body, inner) in [
+        ("radius_outer:1 radius_inner: 1.0", "1.0"),
+        ("radius_inner:2 radius_outer: 1 segments:0", "2"),
     ] {
         let source = format!("Torus {{ {body} }}");
         let errors = analyze(&parse(&source).unwrap()).unwrap_err();
@@ -165,14 +165,15 @@ fn torus_marks_both_radii_when_the_hole_leaves_no_tube() {
         assert_eq!(error.code, InvalidValue, "{source}");
         assert!(error.message.contains("greater"), "{source}");
         assert_eq!(
-            error.span.start,
-            source.find("outer:").unwrap() + 6,
-            "{source}"
+            &source[error.span.into_range()],
+            "1",
+            "outer radius in {source}"
         );
+        let related = error.related.as_ref().unwrap();
         assert_eq!(
-            error.related.as_ref().unwrap().span.start,
-            source.find("inner:").unwrap() + 6,
-            "{source}"
+            &source[related.span.into_range()],
+            inner,
+            "inner radius in {source}"
         );
     }
 }
