@@ -8,6 +8,7 @@ on:
 jobs:
   rust:
     name: Rust
+    permissions: { contents: read, id-token: write }
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -42,6 +43,7 @@ jobs:
         if: ${{ !cancelled() && steps.lcov.outcome == 'success' }}
         uses: codecov/codecov-action@v7
         with:
+          use_oidc: true
           files: target/lcov.info
           disable_search: true
           fail_ci_if_error: true
