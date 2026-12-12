@@ -9,13 +9,15 @@
 3. [puppet-core](puppet-core/README.md) collects names and checks each block against
    its schema. A valid document produces a typed scene. The mesh stage converts
    primitives to local-space triangles while preserving names and translations.
-4. [puppet-gltf](puppet-gltf/README.md) builds a typed glTF document and packs
+4. The CLI creates missing output directories, then rejects an output path
+   that resolves to the source file. It creates a temporary file alongside
+   the destination only after this check passes.
+5. [puppet-gltf](puppet-gltf/README.md) builds a typed glTF document and packs
    the mesh data into one aligned binary buffer. It serializes the document,
-   checks the padded GLB size, and writes both chunks to the temporary file
-   the CLI created alongside the destination.
-5. The CLI renames the temporary file to the requested output path and prints
+   checks the padded GLB size, and writes both chunks to the temporary file.
+6. The CLI renames the temporary file to the requested output path and prints
    that path.
-6. With `--open`, the CLI passes the absolute output path to the system's default
+7. With `--open`, the CLI passes the absolute output path to the system's default
    application without waiting for the viewer to close.
 
 ## Failure behavior
