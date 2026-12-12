@@ -1,7 +1,7 @@
 //! Validated Puppet objects. IDs are local to one tree and its class registry.
 use std::ops::{Index, Range};
 
-use puppet_parser::span::Span;
+use puppet_parser::{ast::Block, span::Span};
 
 use crate::{
     ids::{ClassId, InstanceId},
@@ -26,6 +26,8 @@ impl Argument<'_> {
 pub(crate) struct Instance<'doc> {
     pub class_id: ClassId,
     pub name: Option<&'doc str>,
+    /// Name for a named declaration, class keyword for an anonymous one.
+    pub declaration: Span,
     pub children: Box<[InstanceId]>,
     properties: Range<usize>,
 }
@@ -58,11 +60,15 @@ impl<'doc> ObjectTree<'doc> {
     }
 
     /// Allocate identity before checking properties so references can point forward.
-    pub fn declare(&mut self, class_id: ClassId, name: Option<&'doc str>) -> InstanceId {
+    pub fn declare(&mut self, class_id: ClassId, block: &'doc Block) -> InstanceId {
         let id = InstanceId(self.instances.len());
         self.instances.push(Instance {
             class_id,
-            name,
+            name: block.name.as_ref().map(|name| name.inner.as_str()),
+            declaration: block
+                .name
+                .as_ref()
+                .map_or(block.kind.span, |name| name.span),
             children: Box::default(),
             properties: 0..0,
         });
@@ -80,6 +86,10 @@ impl<'doc> ObjectTree<'doc> {
         let instance = &mut self.instances[id.0];
         instance.properties = start..self.properties.len();
         instance.children = children.into_boxed_slice();
+    }
+
+    pub fn arguments(&self) -> impl Iterator<Item = &Argument<'doc>> {
+        self.properties.iter().flatten()
     }
 
     pub fn properties(&self, id: InstanceId) -> &[Option<Argument<'doc>>] {

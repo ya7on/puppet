@@ -16,10 +16,30 @@ pub enum DiagnosticCode {
     InvalidValue,
     FileError,
     ExportError,
+    UnusedMaterial,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Severity {
+    Error,
+    Warning,
 }
 
 impl DiagnosticCode {
-    /// The error catalog in The Puppet Book.
+    pub fn severity(self) -> Severity {
+        match self {
+            Self::UnusedMaterial => Severity::Warning,
+            Self::InvalidSyntax
+            | Self::DuplicateDeclaration
+            | Self::InvalidStructure
+            | Self::MissingDeclaration
+            | Self::InvalidValue
+            | Self::FileError
+            | Self::ExportError => Severity::Error,
+        }
+    }
+
+    /// The diagnostic catalog in The Puppet Book.
     pub const CATALOG_URL: &'static str = "https://ya7on.github.io/puppet/errors.html";
 
     /// mdBook lowercases the diagnostic code when generating the heading ID.
@@ -42,6 +62,7 @@ impl fmt::Display for DiagnosticCode {
             Self::InvalidValue => "P005",
             Self::FileError => "P006",
             Self::ExportError => "P007",
+            Self::UnusedMaterial => "W001",
         })
     }
 }
@@ -108,37 +129,41 @@ pub fn write_error(
     source: &str,
     error: &Diagnostic,
 ) -> io::Result<()> {
-    write_errors(writer, filename, source, std::slice::from_ref(error))
+    write_diagnostics(writer, filename, source, std::slice::from_ref(error))
 }
 
 /// Render diagnostics in order, indexing the original, unmodified source once.
-pub fn write_errors(
+pub fn write_diagnostics(
     mut writer: impl Write,
     filename: &str,
     source: &str,
-    errors: &[Diagnostic],
+    diagnostics: &[Diagnostic],
 ) -> io::Result<()> {
-    if errors.is_empty() {
+    if diagnostics.is_empty() {
         return Ok(());
     }
 
     let source = Source::from(source);
-    for error in errors {
-        let span = (filename, error.span.into_range());
-        let header = format!("error[{}]", error.code);
-        let mut report = Report::build(ReportKind::Custom(&header, Color::Red), span.clone())
+    for diagnostic in diagnostics {
+        let span = (filename, diagnostic.span.into_range());
+        let (level, color) = match diagnostic.code.severity() {
+            Severity::Error => ("error", Color::Red),
+            Severity::Warning => ("warning", Color::Yellow),
+        };
+        let header = format!("{level}[{}]", diagnostic.code);
+        let mut report = Report::build(ReportKind::Custom(&header, color), span.clone())
             .with_config(Config::new().with_index_type(IndexType::Byte))
-            .with_message(&error.message)
-            .with_label(Label::new(span).with_message(&error.label));
-        let url = error.code.documentation_url();
-        report = report.with_help(match error.help.as_deref() {
+            .with_message(&diagnostic.message)
+            .with_label(Label::new(span).with_message(&diagnostic.label));
+        let url = diagnostic.code.documentation_url();
+        report = report.with_help(match diagnostic.help.as_deref() {
             Some(help) => format!("{help}\n{url}"),
             None => url,
         });
-        if let Some(note) = error.note {
+        if let Some(note) = diagnostic.note {
             report = report.with_note(note);
         }
-        if let Some(first) = error.previous {
+        if let Some(first) = diagnostic.previous {
             // Keep both labels in one source excerpt, anchored at the duplicate.
             report = report.with_label(
                 Label::new((filename, first.into_range()))
@@ -146,8 +171,8 @@ pub fn write_errors(
                     .with_message("first declared here"),
             );
         }
-        if let Some(related) = &error.related {
-            let order = if related.span.start < error.span.start {
+        if let Some(related) = &diagnostic.related {
+            let order = if related.span.start < diagnostic.span.start {
                 -1
             } else {
                 1

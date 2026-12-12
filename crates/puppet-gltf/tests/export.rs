@@ -16,7 +16,7 @@ fn multiple_meshes_round_trip_through_the_binary_container() {
          Cylinder spire { radius_top:0 radius_bottom:1 height:6 segments:8 y:4 }",
     )
     .unwrap();
-    let scene = analyze(&ast).unwrap().into_meshes();
+    let scene = analyze(&ast).unwrap().into_scene().into_meshes();
     let mut bytes = Vec::new();
     write_glb(&scene, &mut bytes).unwrap();
 
@@ -81,7 +81,7 @@ fn multiple_meshes_round_trip_through_the_binary_container() {
 #[test]
 fn each_stream_has_its_own_tightly_packed_aligned_view() {
     let ast = parse(include_str!("../../../examples/box.puppet")).unwrap();
-    let scene = analyze(&ast).unwrap().into_meshes();
+    let scene = analyze(&ast).unwrap().into_scene().into_meshes();
     let mut bytes = Vec::new();
     write_glb(&scene, &mut bytes).unwrap();
     let glb = Gltf::from_slice(&bytes).unwrap();
@@ -133,6 +133,7 @@ fn each_stream_has_its_own_tightly_packed_aligned_view() {
 fn propagates_write_failures() {
     let scene = analyze(&parse("Box {width:1 height:1 depth:1}").unwrap())
         .unwrap()
+        .into_scene()
         .into_meshes();
     let mut tiny = [0; 4];
     let error = write_glb(&scene, &mut tiny[..]).unwrap_err();

@@ -6,6 +6,7 @@ mod diagnostics;
 mod geometry;
 mod hir;
 mod ids;
+mod lint;
 mod lowering;
 mod material;
 mod mesh;
@@ -19,6 +20,7 @@ use std::sync::LazyLock;
 
 use puppet_parser::{Diagnostic, Document};
 
+pub use lowering::Analysis;
 use lowering::Lowering;
 pub use material::{Color, Material, MaterialId};
 pub use mesh::Mesh;
@@ -29,8 +31,8 @@ static BUILTINS: LazyLock<Lowering> = LazyLock::new(|| {
     Lowering::bind(registry).expect("incompatible built-in classes")
 });
 
-/// Validate the complete object tree before constructing any scene nodes.
-pub fn analyze(document: &Document) -> Result<Scene, Vec<Diagnostic>> {
+/// Validate and lint the document without constructing a scene.
+pub fn analyze(document: &Document) -> Result<Analysis<'_>, Vec<Diagnostic>> {
     BUILTINS.analyze(document)
 }
 

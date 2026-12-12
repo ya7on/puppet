@@ -10,7 +10,7 @@ fn subnormal_widths_round_to_even_when_placing_opposite_faces() {
     for units in [3, 4, 5] {
         let width = f32::from_bits(units);
         let doc = parse(&format!("Box {{ width:{width} height:1 depth:1 }}")).unwrap();
-        let scene = analyze(&doc).unwrap();
+        let scene = analyze(&doc).unwrap().into_scene();
         let Primitive::Box { size } = scene.nodes()[0].geometry else {
             panic!("expected a box")
         };
@@ -31,7 +31,7 @@ fn subnormal_widths_round_to_even_when_placing_opposite_faces() {
 #[test]
 fn cuboid_has_six_complete_outward_faces_with_flat_normals() {
     let doc = parse("Box tower { width:2 height:4 depth:6 x:4 y:5 z:6 }").unwrap();
-    let scene = analyze(&doc).unwrap().into_meshes();
+    let scene = analyze(&doc).unwrap().into_scene().into_meshes();
     let node = &scene.nodes()[0];
     assert_eq!(node.name.as_deref(), Some("tower"));
     assert_eq!(node.position, [4., 5., 6.]);

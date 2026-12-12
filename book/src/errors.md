@@ -15,6 +15,10 @@ a class of problems. Read the message and the help line for the specific fix.
 | [`P005`](#p005) | Invalid value | Invalid number, color value or material reference |
 | [`P006`](#p006) | File error | Input, output or path conflict |
 | [`P007`](#p007) | Export error | GLB encoding failure or size limit |
+| [`W001`](#w001) | Unused material | No shape references the material |
+
+Codes beginning with `P` indicate errors. Codes beginning with `W` indicate
+warnings. A warning alone lets the command finish successfully.
 
 <a id="P001"></a>
 
@@ -304,3 +308,34 @@ the error with the smallest model that reproduces it.
 A failed bake leaves any previous model intact. If a viewer still shows
 the old model, check the [exit code](bake.md#check-the-result), then reopen
 the exact path printed by a successful bake.
+
+<a id="W001"></a>
+
+## W001
+
+**Unused material**
+
+No shape references this [material](material.md). Puppet checks the
+declaration and omits the material from the exported model.
+
+**Example**
+
+```puppet
+Material red { albedo_color: #FF0000 }
+Box cube { width: 1 height: 1 depth: 1 }
+```
+
+Both commands report `warning[W001]` at `red`. The cube has no assigned
+material. A declaration without a name also triggers this warning, with
+the marker on the `Material` keyword.
+
+**How to fix**
+
+Remove the declaration if you do not need it. To use the color, give the
+material a name and assign it to a shape.
+
+```puppet
+{{#include ../../examples/red_cube.puppet}}
+```
+
+A single reference is enough, even if it comes before the declaration.

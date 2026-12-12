@@ -80,7 +80,7 @@ mod tests {
 
         let mut opened = None;
         run(
-            crate::compile(&input).unwrap(),
+            crate::compile(&input, |analysis| analysis.into_scene()).unwrap(),
             &input,
             &output,
             Some(|path: PathBuf| {
@@ -100,7 +100,7 @@ mod tests {
         let output = input.with_extension("glb");
         fs::write(&input, "Box { width:1 height:2 depth:3 }").unwrap();
         run(
-            crate::compile(&input).unwrap(),
+            crate::compile(&input, |analysis| analysis.into_scene()).unwrap(),
             &input,
             &output,
             Some(|_| Err(io::Error::other("no viewer"))),

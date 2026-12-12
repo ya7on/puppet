@@ -73,6 +73,10 @@ wrong application, set your preferred glTF viewer as the default for `.glb` file
 | `1` | A [source, file or export error](errors.md) prevented the bake. |
 | `2` | Invalid or missing command-line arguments. |
 
+Like `check`, `bake` reports [unused materials](errors.md#w001) on standard
+error. Puppet leaves those materials out of the GLB and continues the bake.
+The output path still goes to standard output on success.
+
 If the receiving program closes its pipe early, Puppet finishes silently.
 Other errors printing the path produce a warning. In either case the saved
 model, the success status and any `--open` request are preserved.
@@ -80,11 +84,11 @@ model, the success status and any `--open` request are preserved.
 On failure, standard output stays empty. Each bake diagnostic on standard
 error has a header such as `error[P006]`. The [code](errors.md#look-up-a-code)
 identifies the class of problem. The help line suggests a fix and links
-directly to the matching section of the error catalog. If the program
+directly to the matching section of the diagnostic catalog. If the program
 reading standard error closes its pipe, the exit code still reflects
 the outcome of the bake.
 
-Both help commands link to the full error catalog. Use `--version` to check
+Both help commands link to the full diagnostic catalog. Use `--version` to check
 the installed version.
 
 ```sh

@@ -10,13 +10,16 @@ use std::{
 };
 
 use clap::{Parser, Subcommand};
-use puppet_core::{Scene, analyze};
-use puppet_parser::{DiagnosticCode, parse, write_errors};
+use puppet_core::{Analysis, analyze};
+use puppet_parser::{Diagnostic, DiagnosticCode, parse, write_diagnostics};
 
 use error::CliError;
 
-fn error_reference() -> String {
-    format!("Look up error codes at {}", DiagnosticCode::CATALOG_URL)
+fn diagnostic_reference() -> String {
+    format!(
+        "Look up error and warning codes at {}",
+        DiagnosticCode::CATALOG_URL
+    )
 }
 
 #[derive(Parser)]
@@ -24,7 +27,7 @@ fn error_reference() -> String {
     name = "puppet",
     version,
     about = "Build 3D models from Puppet source files",
-    after_help = error_reference()
+    after_help = diagnostic_reference()
 )]
 struct Cli {
     #[command(subcommand)]
@@ -33,8 +36,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Check a .puppet file for errors without writing a model.
-    #[command(after_help = error_reference())]
+    /// Check a .puppet file for errors and warnings without writing a model.
+    #[command(after_help = diagnostic_reference())]
     Check {
         /// Path to the .puppet source file.
         #[arg(env = "PUPPET_INPUT")]
@@ -42,7 +45,7 @@ enum Command {
     },
 
     /// Compile a .puppet file into a .glb model.
-    #[command(after_help = error_reference())]
+    #[command(after_help = diagnostic_reference())]
     Bake {
         /// Path to the .puppet source file.
         #[arg(env = "PUPPET_INPUT")]
@@ -68,7 +71,7 @@ fn main() -> ExitCode {
 fn run(command: Command) -> Result<(), ExitCode> {
     match command {
         Command::Check { input } => {
-            compile(&input)?;
+            compile(&input, |_| ())?;
             print_success("check result", "OK");
             Ok(())
         }
@@ -77,26 +80,33 @@ fn run(command: Command) -> Result<(), ExitCode> {
             output,
             open,
         } => {
-            let scene = compile(&input)?;
+            let scene = compile(&input, |analysis| analysis.into_scene())?;
             let output = output.unwrap_or_else(|| input.with_extension("glb"));
             bake::run(scene, &input, &output, open.then_some(open::that_detached)).map_err(report)
         }
     }
 }
 
-fn compile(input: &Path) -> Result<Scene, ExitCode> {
+fn compile<T>(input: &Path, finish: impl FnOnce(Analysis<'_>) -> T) -> Result<T, ExitCode> {
     let source = fs::read_to_string(input).map_err(|error| report(CliError::Read(input, error)))?;
-    parse(&source)
-        .and_then(|doc| analyze(&doc))
-        .map_err(|errors| {
-            let _ = write_errors(
-                io::stderr().lock(),
-                &input.to_string_lossy(),
-                &source,
-                &errors,
-            );
-            ExitCode::FAILURE
-        })
+    let render = |diagnostics: &[Diagnostic]| {
+        let _ = write_diagnostics(
+            io::stderr().lock(),
+            &input.to_string_lossy(),
+            &source,
+            diagnostics,
+        );
+    };
+    let fail = |errors: Vec<Diagnostic>| {
+        render(&errors);
+        ExitCode::FAILURE
+    };
+
+    let document = parse(&source).map_err(fail)?;
+    let analysis = analyze(&document).map_err(fail)?;
+    render(analysis.warnings());
+
+    Ok(finish(analysis))
 }
 
 fn print_success(description: &str, value: impl Display) {

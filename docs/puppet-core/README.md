@@ -1,8 +1,11 @@
 # puppet-core
 
-`analyze(&document)` checks an ordered Puppet AST and returns either a typed
-`Scene<Primitive>` or a list of diagnostics. Inspect `scene.nodes()` and
-`scene.materials()` to see the geometry and referenced resources.
+`analyze(&document)` validates and lints an ordered Puppet AST. It returns
+`Result<Analysis<'_>, Vec<Diagnostic>>`. The analysis borrows the document.
+Inspect `analysis.warnings()` for non-fatal diagnostics. To build a typed
+`Scene<Primitive>`, call `analysis.into_scene()` and inspect `scene.nodes()`
+and `scene.materials()`. Callers that only check a document can stop before
+constructing the scene.
 
 ## Built-in classes
 
@@ -84,6 +87,18 @@ their names. A model needs at least one box or cylinder.
   the wrong class also marks the declaration with its class name. Underflow during conversion
   and during halving have distinct diagnostics.
 
+## Lint rules
+
+After validation confirms at least one primitive root, each rule in
+[`lint::RULES`](../../crates/puppet-core/src/lint/mod.rs) reads the same
+immutable tree and appends warnings. The runner orders warnings by source
+position. To add a rule, implement a `check` function in its own module,
+register it in `RULES` and add its diagnostic code and catalog entry.
+
+`W001` collects resolved reference targets by `InstanceId`. It reports each
+unreferenced material at its name or, for an anonymous material, at the
+class keyword. Forward and shared references count as uses.
+
 ## Class resolution
 
 The [registry](../../crates/puppet-core/src/registry.rs) resolves parents
@@ -158,7 +173,7 @@ declared reference type. Anonymous roots have identities but no symbol.
 
 The resulting [object tree](../../crates/puppet-core/src/hir.rs) is the
 high-level intermediate representation (HIR). Each instance has a tree-local
-`InstanceId`, its original `ClassId`, an optional name borrowed from the AST,
+`InstanceId`, its original `ClassId`, a declaration span, an optional name borrowed from the AST,
 and an ordered list of child IDs. Root IDs preserve source order. Each
 instance's arguments occupy a contiguous range in the tree's value array.
 The tree borrows the registry used for validation. Lowering returns

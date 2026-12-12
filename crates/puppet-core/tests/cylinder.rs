@@ -9,7 +9,7 @@ use puppet_parser::{
 #[test]
 fn mixed_model_keeps_class_order_positions_and_segment_defaults() {
     let doc = parse(include_str!("../../../examples/cylinder.puppet")).unwrap();
-    let scene = analyze(&doc).unwrap();
+    let scene = analyze(&doc).unwrap().into_scene();
     let [foundation, base, tower, roof] = scene.nodes() else {
         panic!("expected four parts")
     };
@@ -169,7 +169,10 @@ fn tiny_dimensions_must_preserve_the_height_and_each_ring_sector() {
     for (height, radius) in [(f32::from_bits(2), tiny), (f32::MAX, f32::MAX)] {
         let source =
             format!("Cylinder {{height:{height} radius_top:{radius} radius_bottom:0 segments:4}}");
-        let scene = analyze(&parse(&source).unwrap()).unwrap().into_meshes();
+        let scene = analyze(&parse(&source).unwrap())
+            .unwrap()
+            .into_scene()
+            .into_meshes();
         let mesh = &scene.nodes()[0].geometry;
         assert!(
             mesh.positions.contains(&[radius, height * 0.5, 0.]),
@@ -204,7 +207,10 @@ fn flat_normals_are_perpendicular_to_the_exported_triangle_edges() {
         let source = format!(
             "Cylinder {{radius_top:{top} radius_bottom:{bottom} height:{height} segments:{n}}}"
         );
-        let scene = analyze(&parse(&source).unwrap()).unwrap().into_meshes();
+        let scene = analyze(&parse(&source).unwrap())
+            .unwrap()
+            .into_scene()
+            .into_meshes();
         let mesh = &scene.nodes()[0].geometry;
         for triangle in mesh.indices.as_chunks::<3>().0 {
             let [a, b, c] = triangle.map(|index| mesh.positions[index as usize].map(f64::from));
@@ -240,7 +246,10 @@ fn closed_flat_faces_follow_both_radii_with_outward_winding() {
         let source = format!(
             "Cylinder part {{x:3 segments:{n} radius_bottom:{bottom} z:-1 height:4 radius_top:{top} y:2}}"
         );
-        let meshes = analyze(&parse(&source).unwrap()).unwrap().into_meshes();
+        let meshes = analyze(&parse(&source).unwrap())
+            .unwrap()
+            .into_scene()
+            .into_meshes();
         let node = &meshes.nodes()[0];
         assert_eq!(node.name.as_deref(), Some("part"), "{source}");
         assert_eq!(node.position, [3., 2., -1.], "{source}");

@@ -41,4 +41,5 @@ material. With `Material ocean {}`, both shapes use white. If you omit the
 `material` property on a shape, the viewer uses the default glTF material.
 
 Names are optional. Only named materials can be referenced. Puppet checks
-every declaration and leaves unused materials out of the GLB.
+every declaration. If no shape references a material, both `check` and `bake`
+report [`W001`](errors.md#w001). Puppet leaves unused materials out of the GLB.
