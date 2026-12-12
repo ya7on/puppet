@@ -179,7 +179,7 @@ fn each_pole_and_cone_tip_samples_the_middle_of_its_sector() {
 
 #[test]
 fn every_triangle_has_finite_in_range_unmirrored_uvs() {
-    for n in [3, 7, 256] {
+    for (n, ridge) in [(3, 0.), (7, 0.25), (256, 1.)] {
         let scene = meshes(&format!(
             "Plane {{width:2 depth:1}} Box {{width:1 height:2 depth:3}}
              Cylinder {{radius_top:1 radius_bottom:1 height:1 segments:{n}}}
@@ -187,22 +187,29 @@ fn every_triangle_has_finite_in_range_unmirrored_uvs() {
              Cylinder {{radius_top:0 radius_bottom:1 height:4 segments:{n}}}
              Cylinder {{radius_top:1 radius_bottom:0 height:4 segments:{n}}}
              Sphere {{radius:1 segments:{n}}}
-             Prism {{width:2 height:1 depth:3 left_to_right:0.25}}
+             Prism {{width:2 height:1 depth:3 left_to_right:{ridge}}}
              Torus {{radius_inner:1 radius_outer:2 segments:{n}}}
              Capsule {{radius:0.5 height:4 segments:{n}}}"
         ));
         for (index, node) in scene.nodes().iter().enumerate() {
             let mesh = &node.geometry;
-            assert_eq!(mesh.uvs.len(), mesh.positions.len(), "node {index}, n={n}");
+            assert_eq!(
+                mesh.uvs.len(),
+                mesh.positions.len(),
+                "node {index}, n={n}, ridge={ridge}"
+            );
             assert!(
                 mesh.uvs.iter().flatten().all(|x| (0.0..=1.).contains(x)),
-                "node {index}, n={n}"
+                "node {index}, n={n}, ridge={ridge}"
             );
             for triangle in mesh.indices.as_chunks::<3>().0 {
                 let [a, b, c] = triangle.map(|i| mesh.uvs[i as usize]);
                 // In texture space V points down, reversing the outward winding.
                 let area = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
-                assert!(area < 0., "node {index}, n={n}, UV {a:?} {b:?} {c:?}");
+                assert!(
+                    area < 0.,
+                    "node {index}, n={n}, ridge={ridge}, UV {a:?} {b:?} {c:?}"
+                );
             }
         }
     }
