@@ -15,8 +15,8 @@ color literals into three sRGB bytes. Arrays retain nested element spans. Identi
 
 The core crate matches block types exactly against the PascalCase names of
 built-in classes. Its immutable class registry resolves single inheritance for
-parameters and child permissions. It checks parameter types, constraints and
-defaults once. The validator dispatches numeric and color literals to
+parameters and checks their types, constraints and defaults once.
+Every class accepts child blocks of any class. The validator dispatches numeric and color literals to
 [conversion functions](../crates/puppet-core/src/types.rs) and references to
 the symbol table. Array elements use the same conversion recursively.
 [Constraints](../crates/puppet-core/src/constraints.rs)
@@ -25,25 +25,28 @@ selects [geometry checks](../crates/puppet-core/src/geometry.rs) by resolved
 slot. These run on each valid argument and then on the instance after
 defaults are applied. Instance checks can compare arguments, such as the
 two radii of a cylinder or torus or the height and diameter of a capsule, before insertion into the object tree.
-The validator allocates root identities before checking bodies. The
+The validator allocates identities at every depth before checking bodies. The
 [symbol table](../crates/puppet-core/src/symbols.rs) resolves typed references
-against named roots in either declaration order. The registry, typed values and
+against named blocks in either declaration order. The registry, typed values and
 object tree share [ID types](../crates/puppet-core/src/ids.rs).
 The validator builds an `ObjectTree`, the
 high-level intermediate representation (HIR). It preserves each object's
 identity, declaration span, class and argument origins without constructing geometry.
-After checking for a primitive root, [lint rules](../crates/puppet-core/src/lint/mod.rs)
+After checking for a shape anywhere in the tree, [lint rules](../crates/puppet-core/src/lint/mod.rs)
 inspect the complete tree. They report warnings before lowering drops unused resources.
 
-Lowering owns the registry and binds a conversion explicitly for each concrete
+Lowering owns the registry and binds a conversion explicitly for each registered
 class. Validation and lowering share the same plan and property slots.
-Lowering assembles the nine inherited scalar properties into a node
+Lowering assembles the nine spatial properties into a node
 `Transform` with position, rotation in degrees and positive scale.
 The HIR borrows that registry so lowering can check its identity before
-reading class IDs or property slots. The resulting `Scene<Primitive>` combines
-placement with geometry in source order. Materials are separate resources.
-Every node has one scene-local `MaterialId`. Lowering assigns IDs in
-first-use order, sharing one default material across nodes with no explicit
+reading class IDs or property slots. The [scene builder](../crates/puppet-core/src/lowering/scene.rs)
+projects this tree onto spatial nodes. Each shape and `Spatial` group attaches
+to its nearest spatial ancestor. `Object` and `Material` preserve grouping in
+the HIR but contribute no nodes. The resulting `Scene<Primitive>` stores an
+ordered root list and a flat node table linked by scene-local `NodeId` values.
+Only geometry nodes carry a `MaterialId`. Lowering assigns IDs in
+first-use order, sharing one default material across shapes with no explicit
 reference and preserving each referenced declaration separately. The registry, HIR and
 lowering stay private to `puppet-core` behind `analyze`.
 
@@ -53,7 +56,7 @@ the resulting scene to meshes. Each primitive generates its own UV layout
 alongside the positions and normals. The exporter writes the resulting
 coordinates as `TEXCOORD_0`.
 The exporter maps `Scene<Mesh>`
-to a typed `gltf::json::Root` and an embedded buffer. It encodes each node's
+to a typed `gltf::json::Root` and an embedded buffer. It preserves root and child links and encodes each node's
 intrinsic YXZ rotation as a unit quaternion. It converts sRGB colors
 to linear factors, copies metallic and roughness unchanged and assigns
 material indices to mesh primitives. It writes the GLB to a
@@ -64,7 +67,7 @@ accesses files.
 seven error codes, the `W001` warning and their severities. Use the most relevant class for a new validation
 rule and describe its specific failure in the message, label and help text.
 The parser and core report source diagnostics through `Diagnostic` with byte spans.
-Core uses the registry to list accepted properties and concrete primitives
+Core uses the registry and bound plans to list accepted properties and shapes
 in diagnostics. It labels reference targets with their declared class.
 The parser renders the labels in source order.
 The exporter returns `ExportError` to distinguish encoding, size and writer

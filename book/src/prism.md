@@ -1,6 +1,6 @@
 # Prism
 
-**Concrete class** · [Object](object.md) → [Spatial](spatial.md) → [Primitive](primitive.md) → **Prism**
+[Object](object.md) → [Spatial](spatial.md) → **Prism**
 
 A solid roof or wedge. The front and back are triangles. The ridge runs
 along Z and the base lies parallel to the XZ plane.
@@ -9,7 +9,7 @@ along Z and the base lies parallel to the XZ plane.
 {{#include ../../examples/prism.puppet}}
 ```
 
-Top level · Optional [name](names.md) · No child blocks
+Optional [name](names.md) · Any [child blocks](syntax.md#nesting)
 
 ## Properties
 
@@ -19,6 +19,7 @@ Top level · Optional [name](names.md) · No child blocks
 | <a id="height"></a>[`height`](properties.md#height) | [Float](types.md#numeric-types) | Positive rise along Y in meters | Required | `Prism` |
 | <a id="depth"></a>[`depth`](properties.md#depth) | [Float](types.md#numeric-types) | Positive ridge length along Z in meters | Required | `Prism` |
 | [`left_to_right`](#left_to_right) | [Float](types.md#numeric-types) | Fraction of the width from the left edge, 0 to 1 inclusive | `0.5` | `Prism` |
+| <a id="material"></a>[`material`](properties.md#material) | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | Shared [default material](material.md#default-material) | `Prism` |
 
 {{#include inherited.md}}
 

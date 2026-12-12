@@ -1,6 +1,6 @@
 # Capsule
 
-**Concrete class** · [Object](object.md) → [Spatial](spatial.md) → [Primitive](primitive.md) → **Capsule**
+[Object](object.md) → [Spatial](spatial.md) → **Capsule**
 
 A straight middle with a hemisphere at each end. The long axis follows local Y.
 The height includes both rounded ends.
@@ -9,7 +9,7 @@ The height includes both rounded ends.
 Capsule { radius: 0.5 height: 1.4 }
 ```
 
-Top level · Optional [name](names.md) · No child blocks
+Optional [name](names.md) · Any [child blocks](syntax.md#nesting)
 
 ## Properties
 
@@ -18,6 +18,7 @@ Top level · Optional [name](names.md) · No child blocks
 | [`radius`](#radius) | [Float](types.md#numeric-types) | Positive radius of each end in meters | Required | `Capsule` |
 | [`height`](#height) | [Float](types.md#numeric-types) | Tip to tip in meters, at least twice the radius | Required | `Capsule` |
 | [`segments`](#segments) | [Int](types.md#numeric-types) | Divisions around each ring, 3 to 256 inclusive | `32` | `Capsule` |
+| <a id="material"></a>[`material`](properties.md#material) | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | Shared [default material](material.md#default-material) | `Capsule` |
 
 {{#include inherited.md}}
 

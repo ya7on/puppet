@@ -1,6 +1,6 @@
 # Cylinder
 
-**Concrete class** · [Object](object.md) → [Spatial](spatial.md) → [Primitive](primitive.md) → **Cylinder**
+[Object](object.md) → [Spatial](spatial.md) → **Cylinder**
 
 A solid shape with flat sides and independently sized ends along local Y.
 Set one radius to zero to make a cone.
@@ -9,7 +9,7 @@ Set one radius to zero to make a cone.
 Cylinder pillar { radius_top: 0.5 radius_bottom: 0.5 height: 2 }
 ```
 
-Top level · Optional [name](names.md) · No child blocks
+Optional [name](names.md) · Any [child blocks](syntax.md#nesting)
 
 ## Properties
 
@@ -21,6 +21,7 @@ Top level · Optional [name](names.md) · No child blocks
 | <a id="segments"></a>[`segments`](properties.md#segments) | [Int](types.md#numeric-types) | Number of sides, 3 to 256 inclusive | `32` | `Cylinder` |
 
 **At least one radius must be positive.** Two zero radii produce [P005](errors.md#p005).
+| <a id="material"></a>[`material`](properties.md#material) | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | Shared [default material](material.md#default-material) | `Cylinder` |
 
 {{#include inherited.md}}
 

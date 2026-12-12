@@ -91,26 +91,26 @@ Use a whole number such as `8`. See [why `8.0` fails](values.md#segments).
 
 ## position_x, position_y, position_z {#position_x}
 
-[Spatial](spatial.md#position) · All shapes · [Float](types.md#numeric-types) · Default `0` per axis.
-Local origin in world coordinates, in meters. See [placing a shape on a surface](transforms.md#placing-a-shape-on-a-surface).
+[Spatial](spatial.md#position) · Spatial groups and shapes · [Float](types.md#numeric-types) · Default `0` per axis.
+Local origin in parent coordinates, in meters (world coordinates for roots). See [placing a shape on a surface](transforms.md#placing-a-shape-on-a-surface).
 
 <a id="rotation_y"></a><a id="rotation_z"></a>
 
 ## rotation_x, rotation_y, rotation_z {#rotation_x}
 
-[Spatial](spatial.md#rotation) · All shapes · [Float](types.md#numeric-types) · Default `0` per axis.
+[Spatial](spatial.md#rotation) · Spatial groups and shapes · [Float](types.md#numeric-types) · Default `0` per axis.
 Turn about the local origin in degrees. Combined rotations follow [local Y, then X, then Z](transforms.md#rotation-order).
 
 <a id="scale_y"></a><a id="scale_z"></a>
 
 ## scale_x, scale_y, scale_z {#scale_x}
 
-[Spatial](spatial.md#scale) · All shapes · [Float](types.md#numeric-types) · Default `1` per axis.
+[Spatial](spatial.md#scale) · Spatial groups and shapes · [Float](types.md#numeric-types) · Default `1` per axis.
 Positive multipliers along local axes. Scaling happens [before rotation](transforms.md#transform-order).
 
 ## material
 
-[Primitive](primitive.md#material) · All shapes · Optional [`Ref<Material>`](types.md#references).
+[Box](box.md#material), [Capsule](capsule.md#material), [Cylinder](cylinder.md#material), [ExtrudedPolygon](extruded-polygon.md#material), [Plane](plane.md#material), [Prism](prism.md#material), [Sphere](sphere.md#material), [Torus](torus.md#material) · Optional [`Ref<Material>`](types.md#references).
 Use the name of a material declared anywhere in the file.
 Omit it to use the shared [default material](material.md#default-material).
 

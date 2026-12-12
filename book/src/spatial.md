@@ -1,10 +1,20 @@
 # Spatial
 
-**Abstract class** · [Object](object.md) → **Spatial**
+[Object](object.md) → **Spatial**
 
-`Spatial` defines a shape's position, rotation and scale. Set these properties
-directly on the shape. A `Spatial` block or a nested child block produces
-[`P003`](errors.md#p003).
+Use a `Spatial` block as a pivot for [child blocks](syntax.md#nesting).
+It exports a named or anonymous GLB node without a mesh. Shapes also
+provide a pivot. See [Turn a character’s head](hierarchy.md).
+
+```puppet
+Spatial pair {
+    position_x: 3
+    Sphere left { radius: 0.5 position_x: -1 }
+    Sphere right { radius: 0.5 position_x: 1 }
+}
+```
+
+The centers lie at X = 2 m and X = 4 m. Moving `pair` moves both spheres.
 
 ## Properties
 
@@ -22,9 +32,9 @@ Each axis has its own [default](values.md#omitted-properties). Puppet always app
 ## Position
 
 `position_x`, `position_y` and `position_z` locate the local origin in meters
-along the [world axes](transforms.md#local-and-world-axes). Positive
-`position_y` places it above Y = 0, even after a turn. Negative coordinates
-are valid. Moving one shape leaves every other shape in place.
+along the [parent axes](transforms.md#local-and-world-axes). The nearest
+enclosing shape or `Spatial` supplies these axes. Roots use the world axes.
+Negative coordinates are valid.
 For [ExtrudedPolygon](extruded-polygon.md), the origin is at `[0 0]`
 halfway between the ends. All other shapes are centered on their origin.
 
@@ -46,7 +56,7 @@ so `450` and `90` have the same effect. Combined turns use
 ## Scale
 
 `scale_x`, `scale_y` and `scale_z` are unitless multipliers along the
-shape's local axes. A factor of `0.5` halves the length along one axis
+object's local axes. A factor of `0.5` halves the length along one axis
 while keeping the local origin fixed. Zero and negative factors produce
 [`P005`](errors.md#p005).
 

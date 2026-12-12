@@ -96,3 +96,10 @@ cargo run -- --help
 cargo run -- bake --help
 cargo run -- --version
 ```
+
+## Scene hierarchy
+
+The GLB preserves each [spatial group](spatial.md) and shape as a node.
+Only shapes have meshes. The nearest enclosing shape or spatial group
+becomes the parent. Nodes keep their local transforms and sibling order.
+See the [character example](hierarchy.md) for a complete scene tree.

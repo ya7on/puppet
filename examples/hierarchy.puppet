@@ -1,0 +1,37 @@
+Object palette {
+    Material jade { albedo_color: #27AE83 }
+    Material ink { albedo_color: #182333 }
+}
+
+Spatial character {
+    position_y: 1
+
+    Box body {
+        width: 1.2
+        height: 2
+        depth: 0.8
+        material: jade
+    }
+
+    Spatial head {
+        position_y: 1.5
+        rotation_y: 30
+
+        Sphere skull { radius: 0.5 material: jade }
+
+        Object eyes {
+            Sphere left_eye {
+                radius: 0.08
+                position_x: -0.18
+                position_z: 0.44
+                material: ink
+            }
+            Sphere right_eye {
+                radius: 0.08
+                position_x: 0.18
+                position_z: 0.44
+                material: ink
+            }
+        }
+    }
+}

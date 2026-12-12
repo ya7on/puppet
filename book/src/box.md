@@ -1,6 +1,6 @@
 # Box
 
-**Concrete class** · [Object](object.md) → [Spatial](spatial.md) → [Primitive](primitive.md) → **Box**
+[Object](object.md) → [Spatial](spatial.md) → **Box**
 
 A solid rectangular shape centered on its local origin. Equal dimensions form a cube.
 
@@ -8,7 +8,7 @@ A solid rectangular shape centered on its local origin. Equal dimensions form a 
 Box cube { width: 1 height: 1 depth: 1 }
 ```
 
-Top level · Optional [name](names.md) · No child blocks
+Optional [name](names.md) · Any [child blocks](syntax.md#nesting)
 
 ## Properties
 
@@ -17,6 +17,7 @@ Top level · Optional [name](names.md) · No child blocks
 | <a id="width"></a>[`width`](properties.md#width) | [Float](types.md#numeric-types) | Positive length along local X in meters | Required | `Box` |
 | <a id="height"></a>[`height`](properties.md#height) | [Float](types.md#numeric-types) | Positive length along local Y in meters | Required | `Box` |
 | <a id="depth"></a>[`depth`](properties.md#depth) | [Float](types.md#numeric-types) | Positive length along local Z in meters | Required | `Box` |
+| <a id="material"></a>[`material`](properties.md#material) | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | Shared [default material](material.md#default-material) | `Box` |
 
 {{#include inherited.md}}
 

@@ -14,9 +14,11 @@ The caller supplies path context and chooses how to report failures.
 The Puppet CLI groups `Encode` and `SizeLimit` under `P007` and reports
 `Write` as a file error (`P006`).
 
-The single default glTF 2.0 scene contains one root node per input mesh, in
-source order. Each node keeps its optional name and transform and references
-one mesh with one indexed triangle primitive. Translation uses meters and scale
+The single default glTF 2.0 scene lists only the root nodes in source order.
+The exporter allocates all nodes before translating child links to glTF
+indices. A node keeps its optional name and local transform. An empty
+group has no mesh or material. Each geometry node references one mesh
+with one indexed triangle primitive. Translation uses meters and scale
 uses positive local factors. The exporter converts XYZ angles in degrees to
 a unit quaternion in XYZW order using the intrinsic product `q_y * q_x * q_z`.
 The node applies scale, rotation and translation in that order. Vertex data,
