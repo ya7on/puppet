@@ -11,5 +11,6 @@ The [CLI](puppet-cli/README.md) and [parser](puppet-parser/README.md) run indepe
 
 ## Parser
 
-The caller passes source text to the parser and receives a document or a list
-of errors. The caller decides where to display diagnostics.
+The lexer attaches byte ranges to tokens. The parser consumes the token stream
+and produces an ordered tree of blocks, properties, and values. On failure the
+caller receives diagnostics and can render them against the original text.

@@ -1,0 +1,101 @@
+use puppet_parser::{
+    ast::{Item, Value},
+    parse, parse_source,
+    span::SourceId,
+    write_error,
+};
+
+#[test]
+fn accepts_empty_documents() {
+    for source in ["", " \n\t", " // nothing here\n // eof"] {
+        assert!(parse(source).unwrap().blocks.is_empty());
+    }
+}
+
+#[test]
+fn preserves_order_nesting_and_byte_spans_without_knowing_the_schema() {
+    let source = "// \u{1f4e6}\nmodel body { x: [2, -3.25, 0,] part { a: ref_name } x: 4 }\nbox {}";
+    let doc = parse_source(SourceId(7), source).unwrap();
+    assert_eq!(doc.blocks.len(), 2);
+    assert!(doc.blocks[1].name.is_none());
+    let model = &doc.blocks[0];
+    assert_eq!(model.kind.inner, "model");
+    assert_eq!(model.name.as_ref().unwrap().inner, "body");
+    assert_eq!(model.body.len(), 3);
+    let Item::Property(prop) = &model.body[0].inner else {
+        panic!()
+    };
+    assert_eq!(prop.name.inner, "x");
+    let Value::Array(values) = &prop.value.inner else {
+        panic!()
+    };
+    assert_eq!(values.len(), 3);
+    assert_eq!(values[1].inner, Value::Number(-3.25));
+    assert_eq!(values[1].span.context, SourceId(7));
+    assert_eq!(&source[values[1].span.into_range()], "-3.25");
+    let Item::Block(child) = &model.body[1].inner else {
+        panic!()
+    };
+    assert_eq!(child.kind.inner, "part");
+    let Item::Property(prop) = &child.body[0].inner else {
+        panic!()
+    };
+    assert_eq!(prop.value.inner, Value::Identifier("ref_name".into()));
+    assert_eq!(&source[model.body[2].span.into_range()], "x: 4");
+}
+
+#[test]
+fn reports_utf8_source_positions() {
+    let source = "\n\u{2003}\u{044f}";
+    let errors = parse(source).unwrap_err();
+    assert_eq!(errors[0].span.into_range(), 4..6);
+    let mut output = Vec::new();
+    write_error(&mut output, "test.puppet", source, &errors[0]).unwrap();
+    let report = String::from_utf8(output).unwrap();
+    assert!(
+        report.contains("P0100") && report.contains("test.puppet:2:2"),
+        "{report}"
+    );
+}
+
+#[test]
+fn syntax_errors_point_to_the_offending_token_or_eof() {
+    for (source, expected) in [
+        ("box { size: [1 2,3] }", "2"),
+        ("box { size: }", "}"),
+        ("box first extra {}", "extra"),
+        ("box { size: [1,2,3]  // missing brace", ""),
+    ] {
+        let errors = parse(source).unwrap_err();
+        let error = &errors[0];
+        assert_eq!(error.code, "P0200", "{error:?}");
+        assert_eq!(&source[error.span.into_range()], expected, "{error:?}");
+        if expected.is_empty() {
+            assert_eq!(error.span.start, source.len());
+        }
+    }
+}
+
+#[test]
+fn rejects_excessive_nesting_before_recursive_parsing() {
+    let source = format!("box {{ size: {}0{} }}", "[".repeat(1000), "]".repeat(1000));
+    let error = &parse(&source).unwrap_err()[0];
+    assert_eq!(error.code, "P0201");
+    assert_eq!(&source[error.span.into_range()], "[");
+}
+
+#[test]
+fn duplicate_diagnostic_marks_both_declarations() {
+    let source = "box a {}\nbox a {}";
+    let doc = parse(source).unwrap();
+    let name_span = |i: usize| doc.blocks[i].name.as_ref().unwrap().span;
+    let error = puppet_parser::Diagnostic::new("P0300", name_span(1), "Duplicate name 'a'")
+        .with_previous(name_span(0));
+    let mut output = Vec::new();
+    write_error(&mut output, "names.puppet", source, &error).unwrap();
+    let report = String::from_utf8(output).unwrap();
+    assert!(
+        report.contains("first declared here") && report.contains("names.puppet:2:5"),
+        "{report}"
+    );
+}

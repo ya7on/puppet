@@ -1,19 +1,31 @@
 # puppet-parser
 
-This library parses Puppet source text with `chumsky` and renders diagnostics
-with `ariadne`. The [public API](../../crates/puppet-parser/src/lib.rs) takes
-in-memory text. The caller loads the file.
+`parse(source)` returns `Result<Document, Vec<Diagnostic>>`. Use
+`parse_source(SourceId(n), source)` to attach a specific source ID. The default ID is zero.
+The caller supplies UTF-8 text and owns all file I/O.
 
-## Parsing source text
+## Syntax
 
-`parse(source)` returns `Result<Document, Vec<ParseError<'_>>>`. The grammar
-accepts empty or whitespace-only input. Any other character triggers a syntax error.
+A Chumsky lexer reads ASCII identifiers, signed decimal numbers, punctuation,
+whitespace and `//` line comments. The parser uses the following grammar.
 
-## Reporting errors
+```text
+document = block*
+block    = identifier identifier? "{" item* "}"
+item     = block | identifier ":" value
+value    = number | identifier | "[" (value ("," value)* ","?)? "]"
+```
 
-`write_error(writer, filename, source, error)` writes one diagnostic to a value
-that implements `std::io::Write`. Error spans use UTF-8 byte offsets. Pass the
-exact text you supplied to `parse`, including all spaces and line breaks.
+The [AST](../../crates/puppet-parser/src/ast.rs) keeps blocks, properties and array
+elements in source order, including duplicates. Names, values and individual array
+elements carry half-open UTF-8 byte spans. Parsing accepts unknown block names,
+nested blocks and empty documents. The semantic stage decides which are valid.
+
+## Diagnostics
+
+`P0100` identifies a lexical error and `P0200` a syntax error. Combined block and
+array nesting is limited to 32 levels (`P0201`). Pass the original
+text to `write_error` so Ariadne can map byte offsets to line and column numbers.
 
 ```rust
 use puppet_parser::{parse, write_error};

@@ -1,0 +1,35 @@
+//! Syntax only. Block and property names acquire meaning in puppet-core.
+use crate::span::{SourceId, Spanned};
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Document {
+    pub source: SourceId,
+    pub blocks: Vec<Spanned<Block>>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Block {
+    pub kind: Spanned<String>,
+    pub name: Option<Spanned<String>>,
+    /// Source order and repeated properties are significant for diagnostics.
+    pub body: Vec<Spanned<Item>>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Item {
+    Block(Block),
+    Property(Property),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Property {
+    pub name: Spanned<String>,
+    pub value: Spanned<Value>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Value {
+    Number(f64),
+    Identifier(String),
+    Array(Vec<Spanned<Value>>),
+}
