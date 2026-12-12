@@ -5,7 +5,7 @@
 `puppet` executable is on your path, replace `cargo run --` with `puppet`.
 
 ```text
-puppet bake <INPUT> [-o <OUTPUT>]
+puppet bake [--open] <INPUT> [-o <OUTPUT>]
 ```
 
 ## Choose the input and output
@@ -41,6 +41,22 @@ PUPPET_INPUT=examples/cube.puppet PUPPET_OUTPUT=output/cube.glb cargo run -- bak
 Puppet creates missing output directories. A successful bake **replaces an
 existing output file**. Puppet refuses to overwrite the source itself.
 If the bake fails, any previous output remains in place.
+
+## Open the model after baking
+
+Use `--open` to open the saved file in the default application for `.glb` files.
+
+```sh
+cargo run -- bake --open examples/cube.puppet
+```
+
+Puppet prints the output path and asks the operating system to open that file.
+It does not wait for you to close the viewer. A failed bake never opens an
+older model.
+
+If the system reports a launch error, Puppet prints a warning to standard error.
+The model is still saved and the exit code is `0`. If the file opens in the
+wrong application, set your preferred glTF viewer as the default for `.glb` files.
 
 ## Check the result
 

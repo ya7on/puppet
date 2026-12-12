@@ -17,6 +17,13 @@ cargo run -- bake examples/box.puppet -o output/box.glb
 ```
 
 Open `output/box.glb` in a glTF viewer. You should see a tower standing on a base.
+To open the model automatically in your default application for `.glb` files,
+add `--open`. If the system reports a launch error, Puppet prints a warning
+and keeps the successful build.
+
+```sh
+cargo run -- bake --open examples/box.puppet -o output/box.glb
+```
 
 ## Describe a box
 
@@ -45,7 +52,7 @@ Both properties use `[x, y, z]` in meters, with Y pointing up.
 
 ## Paths
 
-`puppet bake <INPUT> [-o <OUTPUT>]` accepts relative and absolute paths.
+`puppet bake [--open] <INPUT> [-o <OUTPUT>]` accepts relative and absolute paths.
 Without `-o` or `--output`, Puppet saves the model beside the source with
 the extension changed to `.glb`. It creates missing directories and replaces
 the output on success.
