@@ -1,16 +1,16 @@
-# The box block
+# The Box block
 
-A `box` is a solid rectangular shape with edges parallel to the coordinate
+A `Box` is a solid rectangular shape with edges parallel to the coordinate
 axes. Use one block per part. For a cube, give all three axes the same size.
 
 ```puppet
-box shelf {
+Box shelf {
     size: [1.2, 0.04, 0.3]
     position: [0, 1.4, -0.15]
 }
 ```
 
-The optional [name](syntax.md#names) goes between `box` and `{`. Inside
+The optional [name](syntax.md#names) goes between `Box` and `{`. Inside
 the braces you can set two properties. Boxes cannot contain child blocks.
 
 | Property | Components in meters | Default | Constraints |

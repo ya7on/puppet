@@ -31,7 +31,7 @@ Open `examples/cube.puppet` in a text editor. It contains one block.
 {{#include ../../examples/cube.puppet}}
 ```
 
-The word `box` selects the shape. The name `cube` identifies the part in your
+The class `Box` selects the shape. The name `cube` identifies the part in your
 viewer. The three numbers give its width, height and depth, so each edge is
 one meter long.
 
@@ -48,7 +48,7 @@ its height below the ground plane at Y = 0.
 Save this as `step.puppet` in the repository root.
 
 ```puppet
-box step {
+Box step {
     size: [1, 0.2, 0.4]
     position: [0, 0.1, 0]
 }

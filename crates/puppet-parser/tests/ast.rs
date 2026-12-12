@@ -18,7 +18,7 @@ fn comments_end_at_every_line_break_recognized_by_diagnostics() {
     for end in [
         "\n", "\r", "\r\n", "\x0b", "\x0c", "\u{85}", "\u{2028}", "\u{2029}",
     ] {
-        let source = format!("box a {{}} // ignored\u{2003}text{end}box b {{}}");
+        let source = format!("Box a {{}} // ignored\u{2003}text{end}Box b {{}}");
         let doc = parse(&source).unwrap();
         assert_eq!(doc.blocks.len(), 2, "line break {end:?}");
         let name = doc.blocks[1].name.as_ref().unwrap();
@@ -36,7 +36,7 @@ fn comments_end_at_every_line_break_recognized_by_diagnostics() {
 
 #[test]
 fn preserves_order_nesting_and_byte_spans_without_knowing_the_schema() {
-    let source = "// \u{1f4e6}\nmodel body { x: [2, -3.25, 0,] part { a: ref_name } x: 4 }\nbox {}";
+    let source = "// \u{1f4e6}\nmodel body { x: [2, -3.25, 0,] part { a: ref_name } x: 4 }\nBox {}";
     let doc = parse_source(SourceId(7), source).unwrap();
     assert_eq!(doc.blocks.len(), 2);
     assert!(doc.blocks[1].name.is_none());
@@ -97,10 +97,10 @@ fn syntax_diagnostics_distinguish_stray_characters_and_incomplete_tokens() {
 #[test]
 fn syntax_errors_point_to_the_offending_token_or_eof() {
     for (source, expected) in [
-        ("box { size: [1 2,3] }", "2"),
-        ("box { size: }", "}"),
-        ("box first extra {}", "extra"),
-        ("box { size: [1,2,3]  // missing brace", ""),
+        ("Box { size: [1 2,3] }", "2"),
+        ("Box { size: }", "}"),
+        ("Box first extra {}", "extra"),
+        ("Box { size: [1,2,3]  // missing brace", ""),
     ] {
         let errors = parse(source).unwrap_err();
         let error = &errors[0];
@@ -114,7 +114,7 @@ fn syntax_errors_point_to_the_offending_token_or_eof() {
 
 #[test]
 fn rejects_excessive_nesting_before_recursive_parsing() {
-    let source = format!("box {{ size: {}0{} }}", "[".repeat(1000), "]".repeat(1000));
+    let source = format!("Box {{ size: {}0{} }}", "[".repeat(1000), "]".repeat(1000));
     let error = &parse(&source).unwrap_err()[0];
     assert_eq!(error.code, DiagnosticCode::InvalidSyntax);
     assert_eq!(&source[error.span.into_range()], "[");
@@ -122,7 +122,7 @@ fn rejects_excessive_nesting_before_recursive_parsing() {
 
 #[test]
 fn duplicate_diagnostic_marks_both_declarations() {
-    let source = "box a {}\n  box a {}";
+    let source = "Box a {}\n  Box a {}";
     let doc = parse(source).unwrap();
     let name_span = |i: usize| doc.blocks[i].name.as_ref().unwrap().span;
     let error = puppet_parser::Diagnostic::new(
@@ -147,7 +147,7 @@ fn duplicate_diagnostic_marks_both_declarations() {
 
 #[test]
 fn batch_preserves_report_order_and_labels_across_utf8_lines() {
-    let source = "// \u{1f4e6}\nbox a {}\nbox a {}";
+    let source = "// \u{1f4e6}\nBox a {}\nBox a {}";
     let doc = parse(source).unwrap();
     let first = doc.blocks[0].name.as_ref().unwrap().span;
     let second = doc.blocks[1].name.as_ref().unwrap().span;

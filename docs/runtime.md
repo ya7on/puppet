@@ -6,9 +6,17 @@
    source as UTF-8. Explicit arguments override environment variables.
 2. [puppet-parser](puppet-parser/README.md) tokenizes the text, attaches byte ranges,
    and builds an ordered AST of blocks, properties and values.
-3. [puppet-core](puppet-core/README.md) collects names and checks each block against
-   its schema. A valid document produces a typed scene. The mesh stage converts
-   primitives to local-space triangles while preserving names and translations.
+3. [puppet-core](puppet-core/README.md) resolves built-in inheritance on first
+   use and checks that each concrete class has a conversion that handles all
+   its properties. Later compilations reuse the registry and conversions.
+   Validation rejects empty documents, collects top-level names, and checks
+   each block's class, properties and child permissions in source order.
+   Lookup is case-sensitive. An unrecognized spelling such as `box` produces
+   `P003`. The validator reports missing required properties and applies
+   defaults to omitted optional properties. Only a valid object tree proceeds
+   to lowering. Each root box becomes a scene node.
+   The mesh stage converts primitives to local-space triangles while preserving
+   names and translations.
 4. The CLI creates missing output directories, then rejects an output path
    that resolves to the source file. It creates a temporary file alongside
    the destination only after this check passes.
@@ -25,7 +33,9 @@
 
 Invalid arguments stop processing before file access. Lexical and syntax errors
 stop processing before semantic analysis. The semantic stage collects independent
-errors and returns no partial scene. The CLI passes all source diagnostics to
+errors and returns no partial scene. Duplicate name diagnostics come first.
+An invalid child produces one containment diagnostic and its body is skipped.
+The CLI passes all source diagnostics to
 `puppet_parser::write_errors`, which indexes the original text once and renders
 each report in order with Ariadne. The header identifies the class
 (`P001` through `P005`). Labels, help and optional notes explain the failure.

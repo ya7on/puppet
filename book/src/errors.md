@@ -27,7 +27,7 @@ unfinished statement, or counted more than 32 levels of nesting.
 **Example**
 
 ```text
-box { size: [1 2, 3] }
+Box { size: [1 2, 3] }
 ```
 
 The second number follows the first without a comma.
@@ -37,7 +37,7 @@ The second number follows the first without a comma.
 Separate vector components with commas.
 
 ```puppet
-box { size: [1, 2, 3] }
+Box { size: [1, 2, 3] }
 ```
 
 For other syntax errors, check the marked character and the text just
@@ -59,8 +59,8 @@ with `first declared here`.
 **Example**
 
 ```text
-box post { size: [1, 2, 1] }
-box post { size: [1, 3, 1] }
+Box post { size: [1, 2, 1] }
+Box post { size: [1, 3, 1] }
 ```
 
 **How to fix**
@@ -68,8 +68,8 @@ box post { size: [1, 3, 1] }
 Give the boxes distinct names or leave them unnamed.
 
 ```puppet
-box short_post { size: [1, 2, 1] }
-box tall_post { size: [1, 3, 1] }
+Box short_post { size: [1, 2, 1] }
+Box tall_post { size: [1, 3, 1] }
 ```
 
 If the duplicate is a property, keep one value in that box. Different boxes
@@ -86,9 +86,9 @@ Puppet found an unknown block, a nested block or an unknown property.
 **Example**
 
 ```text
-box base {
+Box base {
     size: [4, 1, 4]
-    box tower { size: [1, 2, 1] }
+    Box tower { size: [1, 2, 1] }
 }
 ```
 
@@ -98,12 +98,12 @@ Move the inner box outside the closing brace. Each [box](box.md) belongs
 at the top level.
 
 ```puppet
-box base { size: [4, 1, 4] }
-box tower { size: [1, 2, 1] }
+Box base { size: [4, 1, 4] }
+Box tower { size: [1, 2, 1] }
 ```
 
-For an unknown block or property, check the spelling and capitalization
-of `box`, `size` and `position`.
+Class and property names are case-sensitive. Write `Box` with a capital B
+and use lowercase for `size` and `position`.
 
 <a id="P004"></a>
 
@@ -117,7 +117,7 @@ model empty.
 **Example**
 
 ```text
-box shelf { position: [0, 1, 0] }
+Box shelf { position: [0, 1, 0] }
 ```
 
 **How to fix**
@@ -125,10 +125,10 @@ box shelf { position: [0, 1, 0] }
 Add a `size` to give the shelf a width, height and depth.
 
 ```puppet
-box shelf { size: [3, 0.1, 1] position: [0, 1, 0] }
+Box shelf { size: [3, 0.1, 1] position: [0, 1, 0] }
 ```
 
-For an empty model, start with `box { size: [1, 1, 1] }`. You can omit
+For an empty model, start with `Box { size: [1, 1, 1] }`. You can omit
 `position` to center the box at the origin.
 
 <a id="read-a-source-error"></a>
@@ -147,7 +147,7 @@ stay positive when halved.
 In `post.puppet`, the height is negative.
 
 ```text
-box post {
+Box post {
     size: [1, -2, 1]
 }
 ```
@@ -173,7 +173,7 @@ Line 2, column 15 points to the minus sign. To place the post below ground,
 give it a positive height and move its center down by half that height.
 
 ```puppet
-box post {
+Box post {
     size: [1, 2, 1]
     position: [0, -1, 0]
 }

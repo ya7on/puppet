@@ -1,11 +1,34 @@
 //! Validate Puppet syntax, build a typed scene, and generate triangle meshes.
 
+mod classes;
+mod diagnostics;
+mod hir;
+mod lowering;
 mod mesh;
-mod schema;
+mod parameter;
+mod registry;
 mod semantic;
 
+use std::sync::LazyLock;
+
+use puppet_parser::{Diagnostic, Document};
+
+use lowering::Lowering;
 pub use mesh::Mesh;
-pub use semantic::analyze;
+use registry::ClassRegistry;
+
+static BUILTINS: LazyLock<Lowering> = LazyLock::new(|| {
+    let registry = ClassRegistry::new(classes::BUILTINS).expect("invalid built-in classes");
+    Lowering::bind(registry).expect("incompatible built-in classes")
+});
+
+/// Validate the complete object tree before constructing any scene nodes.
+pub fn analyze(document: &Document) -> Result<Scene, Vec<Diagnostic>> {
+    let tree = semantic::validate(document, BUILTINS.registry())?;
+    Ok(BUILTINS
+        .lower(&tree)
+        .expect("tree validated with the built-in registry"))
+}
 
 #[derive(Debug, PartialEq)]
 pub struct Scene<T = Primitive> {
