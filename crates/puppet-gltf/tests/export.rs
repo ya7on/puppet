@@ -5,7 +5,7 @@ use gltf::{
     mesh::Mode,
 };
 use puppet_core::analyze;
-use puppet_gltf::write_glb;
+use puppet_gltf::{ExportError, write_glb};
 use puppet_parser::parse;
 
 #[test]
@@ -135,8 +135,11 @@ fn propagates_write_failures() {
         .unwrap()
         .into_meshes();
     let mut tiny = [0; 4];
-    assert!(matches!(
-        write_glb(&scene, &mut tiny[..]),
-        Err(gltf::Error::Io(_))
-    ));
+    let error = write_glb(&scene, &mut tiny[..]).unwrap_err();
+    assert!(matches!(error, ExportError::Write(_)));
+    let cause = std::error::Error::source(&error).unwrap();
+    assert_eq!(
+        cause.downcast_ref::<std::io::Error>().unwrap().kind(),
+        std::io::ErrorKind::WriteZero
+    );
 }

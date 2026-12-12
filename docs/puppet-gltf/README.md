@@ -1,7 +1,16 @@
 # puppet-gltf
 
 `write_glb(&scene, writer)` takes a validated `Scene<Mesh>` and any
-`std::io::Write` destination. It returns `Result<(), gltf::Error>`.
+`std::io::Write` destination. It returns `Result<(), puppet_gltf::ExportError>`.
+
+| Variant | Meaning |
+| --- | --- |
+| `Encode(gltf::Error)` | The glTF library failed to encode the model. |
+| `SizeLimit` | The padded GLB length exceeds `u32::MAX`. |
+| `Write(std::io::Error)` | The supplied writer failed. It may have received partial data. |
+
+`Error::source` exposes the underlying library or writer error when present.
+The caller supplies path context and chooses how to report failures.
 
 The single default glTF 2.0 scene contains one root node per input mesh, in
 source order. Each node keeps its optional name and translation and references

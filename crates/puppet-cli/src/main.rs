@@ -1,6 +1,11 @@
 mod bake;
+mod error;
 
-use std::{path::PathBuf, process::ExitCode};
+use std::{
+    io::{self, Write},
+    path::PathBuf,
+    process::ExitCode,
+};
 
 use clap::{Parser, Subcommand};
 
@@ -44,7 +49,7 @@ fn main() -> ExitCode {
             match bake::run(&input, &output, open.then_some(open::that_detached)) {
                 Ok(status) => status,
                 Err(error) => {
-                    eprintln!("error: {error}");
+                    let _ = writeln!(io::stderr().lock(), "{error}");
                     ExitCode::FAILURE
                 }
             }

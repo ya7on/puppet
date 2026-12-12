@@ -62,6 +62,27 @@ fn closed_stdout_pipe_keeps_the_model_and_success_status() {
 }
 
 #[test]
+fn closed_stderr_pipe_preserves_the_bake_failure_status() {
+    let tmp = tempdir().unwrap();
+    let dir = tmp.path();
+    fs::write(dir.join("invalid.puppet"), "box {}").unwrap();
+    fs::write(dir.join("old.glb"), "previous").unwrap();
+
+    for input in ["missing.puppet", "invalid.puppet"] {
+        let (reader, writer) = std::io::pipe().unwrap();
+        drop(reader);
+        let output = bake(dir)
+            .args([input, "-o", "old.glb"])
+            .stderr(writer)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(1), "{input}");
+        assert!(output.stdout.is_empty());
+        assert_eq!(fs::read(dir.join("old.glb")).unwrap(), b"previous");
+    }
+}
+
+#[test]
 fn uses_both_environment_variables_and_creates_directories() {
     let tmp = tempdir().unwrap();
     let dir = tmp.path();
@@ -120,8 +141,17 @@ fn missing_launcher_warns_only_after_a_successful_bake() {
         String::from_utf8_lossy(&output.stderr).contains("warning: Could not open 'my model.glb'")
     );
 
+    let (reader, writer) = std::io::pipe().unwrap();
+    drop(reader);
+    let closed = command.stderr(writer).output().unwrap();
+    assert_eq!(closed.status.code(), Some(0));
+    Gltf::open(dir.join("my model.glb")).unwrap();
+
     fs::write(dir.join("input.puppet"), "box {}").unwrap();
-    let failed = command.output().unwrap();
+    let failed = command
+        .stderr(std::process::Stdio::piped())
+        .output()
+        .unwrap();
     assert_eq!(failed.status.code(), Some(1));
     assert!(failed.stdout.is_empty());
     assert!(!String::from_utf8_lossy(&failed.stderr).contains("warning:"));
@@ -191,7 +221,10 @@ fn refuses_to_overwrite_source_through_a_missing_directory() {
 
     assert_eq!(output.status.code(), Some(1));
     assert!(output.stdout.is_empty());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("different files"));
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.starts_with("error[P0502]: "), "{stderr}");
+    assert!(stderr.contains("input: input.puppet"));
+    assert!(stderr.contains("output: new/../input.puppet"));
     assert_eq!(fs::read(input).unwrap(), source);
 }
 
@@ -201,20 +234,54 @@ fn reports_file_errors_and_refuses_to_overwrite_source() {
     let dir = tmp.path();
     let source = "box {size:[1,1,1]}";
     fs::write(dir.join("input.puppet"), source).unwrap();
-    for (input, destination, expected) in [
-        ("missing.puppet", "out.glb", "Cannot read 'missing.puppet'"),
-        ("input.puppet", "./input.puppet", "different files"),
-        ("input.puppet", "input.puppet/out.glb", "Cannot write"),
-        ("input.puppet", ".", "Cannot write"),
+    for (input, destination, code, context) in [
+        ("missing.puppet", "out.glb", "P0500", "path: missing.puppet"),
+        (
+            "input.puppet",
+            "./input.puppet",
+            "P0502",
+            "output: ./input.puppet",
+        ),
+        (
+            "input.puppet",
+            "input.puppet/out.glb",
+            "P0501",
+            "path: input.puppet",
+        ),
+        ("input.puppet", ".", "P0503", "path: ."),
     ] {
         let output = bake(dir).args([input, "-o", destination]).output().unwrap();
         assert_eq!(output.status.code(), Some(1));
+        assert!(output.stdout.is_empty());
         let stderr = String::from_utf8_lossy(&output.stderr);
-        assert!(stderr.contains(expected), "{stderr}");
+        assert!(stderr.starts_with(&format!("error[{code}]: ")), "{stderr}");
+        assert!(stderr.contains(context), "{stderr}");
+        assert_eq!(stderr.contains("cause: "), code != "P0502");
         assert_eq!(
             fs::read_to_string(dir.join("input.puppet")).unwrap(),
             source
         );
         assert_eq!(fs::read_dir(dir).unwrap().count(), 1);
     }
+}
+
+#[cfg(unix)]
+#[test]
+fn reports_an_unresolvable_output_without_replacing_the_link() {
+    let tmp = tempdir().unwrap();
+    let dir = tmp.path();
+    fs::write(dir.join("input.puppet"), "box {size:[1,1,1]}").unwrap();
+    let link = dir.join("loop.glb");
+    std::os::unix::fs::symlink("loop.glb", &link).unwrap();
+    let output = bake(dir)
+        .args(["input.puppet", "-o", "loop.glb"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    assert!(output.stdout.is_empty());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.starts_with("error[P0504]: "), "{stderr}");
+    assert!(stderr.contains("path: loop.glb"));
+    assert!(stderr.contains("cause: "));
+    assert_eq!(fs::read_link(link).unwrap(), Path::new("loop.glb"));
 }

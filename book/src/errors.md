@@ -47,9 +47,38 @@ marks the original with `first declared here`.
 
 ## Check files and paths
 
-- **Cannot read** — Check the input path, read permissions and UTF-8 encoding.
-- **Cannot write** — Use a writable directory and include a filename. Check
-  that the input and output paths point to different files.
-- **The viewer still shows the old model** — A failed bake leaves the old
-  file intact. Check the [exit code](bake.md#check-the-result), then reopen
-  the exact path printed by the successful bake.
+File errors identify the affected path. When the system supplies a cause,
+Puppet prints it below the path. The wording can vary by operating system.
+
+```text
+error[P0500]: Cannot read input file
+  path: missing.puppet
+  cause: No such file or directory (os error 2)
+```
+
+Two paths can lead to the same file. In this case Puppet shows both paths.
+
+```text
+error[P0502]: Input and output must be different files
+  input: input.puppet
+  output: new/../input.puppet
+```
+
+| Code | Problem | How to fix it |
+| --- | --- | --- |
+| `P0500` | Cannot read the input | Check the filename, read permissions and UTF-8 encoding. |
+| `P0501` | Cannot create the output directory | Check that each parent is a directory and that you can create the missing directories. |
+| `P0502` | Output points to the source | Choose a separate file such as `-o model.glb`. Check `PUPPET_OUTPUT` if you omitted `-o`. |
+| `P0503` | Cannot write or replace the output | Include a filename, check free space and verify write permissions in the destination directory. |
+| `P0504` | Cannot resolve a path | Check directory access and look for circular symbolic links. |
+
+## Check GLB export
+
+| Code | Problem | How to fix it |
+| --- | --- | --- |
+| `P0600` | GLB encoding failed | Read the reported cause. If the error persists, report it with the smallest model that reproduces it. |
+| `P0601` | The complete GLB exceeds the 32-bit file length limit | Reduce the number of boxes or split the scene into smaller files. |
+
+A failed bake leaves any previous model intact. If a viewer still shows
+the old model, check the [exit code](bake.md#check-the-result), then reopen
+the exact path printed by a successful bake.

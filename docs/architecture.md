@@ -16,4 +16,9 @@ to a typed `gltf::json::Root` and an embedded buffer. It writes the GLB to a
 caller-supplied stream without interpreting Puppet block types. Only the CLI
 accesses files.
 
+The parser and core report source errors through `Diagnostic` with byte spans.
+The exporter returns `ExportError` to distinguish encoding, size and writer
+failures. The CLI maps these and filesystem errors to diagnostic codes in
+[`BakeError`](../crates/puppet-cli/src/error.rs) and adds the relevant paths.
+
 See [runtime behavior](runtime.md) for the execution order.

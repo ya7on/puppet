@@ -36,4 +36,17 @@ a warning on stderr and leaves the successful exit code unchanged.
 | `1` | Source, file I/O, or export error. Diagnostics go to stderr. |
 | `2` | Invalid command-line arguments. |
 
+## Diagnostics
+
+[`BakeError`](../../crates/puppet-cli/src/error.rs) assigns stable codes to
+file and export failures. The first line starts with `error[Pxxxx]:`. The
+following lines show `path` and an optional `cause`, or both `input` and
+`output` for a path conflict. The CLI preserves the original errors through
+`Error::source`. The [error catalog](../../book/src/errors.md) lists the
+codes and suggested fixes.
+
+Source errors retain their Ariadne reports. Argument errors use clap's
+usage messages. Viewer launch warnings have no diagnostic code. A failure
+to write a diagnostic or warning to stderr leaves the bake status unchanged.
+
 Run `cargo test -p puppet-cli` to execute the [integration tests](../../crates/puppet-cli/tests/bake.rs).

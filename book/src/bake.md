@@ -40,8 +40,9 @@ PUPPET_INPUT=examples/cube.puppet PUPPET_OUTPUT=output/cube.glb cargo run -- bak
 
 Puppet creates missing output directories before checking whether the output
 path points to the source. For example, if the input is `input.puppet` and
-the output is `new/../input.puppet`, Puppet exits with code `1` and leaves
-the source unchanged. The `new` directory may remain on disk.
+the output is `new/../input.puppet`, Puppet reports [`P0502`](errors.md#check-files-and-paths)
+and exits with code `1`. The source stays unchanged. The `new` directory may
+remain on disk.
 
 A successful bake **replaces an existing output file**. If the bake fails,
 any previous output remains in place.
@@ -74,7 +75,13 @@ If the receiving program closes its pipe early, Puppet finishes silently.
 Other errors printing the path produce a warning. In either case the saved
 model, the success status and any `--open` request are preserved.
 
-Errors go to standard error. For command help or the installed version, run
+On failure, standard output stays empty. File and export diagnostics on
+standard error start with a code such as `error[P0500]`. Use the
+[error catalog](errors.md) to find the cause and a suggested fix. If the
+program reading standard error closes its pipe, the exit code still reflects
+the outcome of the bake.
+
+For command help or the installed version, run
 one of the following commands.
 
 ```sh
