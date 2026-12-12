@@ -1,37 +1,144 @@
-use std::process::Command;
+use std::{fs, path::Path, process::Command};
 
-fn bake() -> Command {
+use gltf::Gltf;
+use tempfile::tempdir;
+
+fn bake(directory: &Path) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_puppet"));
-    command.arg("bake").env_remove("PUPPET_INPUT");
+    command
+        .current_dir(directory)
+        .arg("bake")
+        .env_remove("PUPPET_INPUT")
+        .env_remove("PUPPET_OUTPUT");
     command
 }
 
 #[test]
-fn uses_input_from_environment() {
-    let output = bake().env("PUPPET_INPUT", "env.puppet").output().unwrap();
-
+fn bakes_example_beside_source_and_replaces_an_older_output() {
+    let tmp = tempdir().unwrap();
+    let dir = tmp.path();
+    fs::write(
+        dir.join("box.puppet"),
+        include_str!("../../../examples/box.puppet"),
+    )
+    .unwrap();
+    fs::write(dir.join("box.glb"), "old model").unwrap();
+    let output = bake(dir).arg("box.puppet").output().unwrap();
     assert!(output.status.success(), "{output:?}");
-    assert!(String::from_utf8_lossy(&output.stderr).contains("env.puppet"));
+    assert_eq!(String::from_utf8(output.stdout).unwrap().trim(), "box.glb");
+
+    let model = Gltf::open(dir.join("box.glb")).unwrap();
+    let nodes: Vec<_> = model.default_scene().unwrap().nodes().collect();
+    assert_eq!(nodes.len(), 2);
+    assert_eq!(nodes[0].name(), Some("base"));
+    assert_eq!(nodes[1].name(), Some("tower"));
+    assert_eq!(nodes[0].transform().decomposed().0, [0., 0.25, 0.]);
+    assert_eq!(nodes[1].transform().decomposed().0, [0., 1.5, 0.]);
+    let primitive = nodes[0].mesh().unwrap().primitives().next().unwrap();
+    assert_eq!(primitive.bounding_box().max, [2., 0.25, 1.5]);
+    let reader = primitive.reader(|_| model.blob.as_deref());
+    assert_eq!(reader.read_positions().unwrap().len(), 24);
+    assert_eq!(reader.read_normals().unwrap().len(), 24);
+    assert_eq!(reader.read_indices().unwrap().into_u32().len(), 36);
 }
 
 #[test]
-fn positional_input_overrides_environment() {
-    let output = bake()
-        .arg("cli.puppet")
+fn uses_both_environment_variables_and_creates_directories() {
+    let tmp = tempdir().unwrap();
+    let dir = tmp.path();
+    fs::write(dir.join("env.puppet"), "box {size:[1,1,1]}").unwrap();
+    let output = bake(dir)
         .env("PUPPET_INPUT", "env.puppet")
+        .env("PUPPET_OUTPUT", "out/env.glb")
         .output()
         .unwrap();
-
     assert!(output.status.success(), "{output:?}");
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("cli.puppet"), "{stderr}");
-    assert!(!stderr.contains("env.puppet"), "{stderr}");
+    let model = Gltf::open(dir.join("out/env.glb")).unwrap();
+    let node = model.nodes().next().unwrap();
+    assert_eq!(node.name(), None);
+    assert_eq!(node.transform().decomposed().0, [0.; 3]);
+    assert!(!dir.join("env.glb").exists());
+}
+
+#[test]
+fn explicit_paths_override_environment() {
+    let tmp = tempdir().unwrap();
+    let dir = tmp.path();
+    fs::write(
+        dir.join("cli.puppet"),
+        include_str!("../../../examples/cube.puppet"),
+    )
+    .unwrap();
+    let destination = dir.join("absolute path.glb");
+    let output = bake(dir)
+        .args(["cli.puppet", "-o"])
+        .arg(&destination)
+        .env("PUPPET_INPUT", "missing.puppet")
+        .env("PUPPET_OUTPUT", "env.glb")
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    assert!(!dir.join("env.glb").exists());
+    let model = Gltf::open(destination).unwrap();
+    assert_eq!(model.nodes().next().unwrap().name(), Some("cube"));
 }
 
 #[test]
 fn rejects_missing_input() {
-    let output = bake().output().unwrap();
-
+    let tmp = tempdir().unwrap();
+    let output = bake(tmp.path()).output().unwrap();
     assert_eq!(output.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&output.stderr).contains("<INPUT>"));
+}
+
+#[test]
+fn invalid_sources_never_replace_the_previous_model() {
+    let tmp = tempdir().unwrap();
+    let dir = tmp.path();
+    fs::write(dir.join("old.glb"), "previous").unwrap();
+    for (source, code, position) in [
+        ("", "P0400", "1:1"),
+        ("box {}", "P0405", "1:1"),
+        ("box {size:[1,2,3]\n box {}}", "P0402", "2:2"),
+        ("box {\n size:[1,-2,3]}", "P0409", "2:10"),
+        ("box {size:[1,2,3}", "P0200", "1:17"),
+        ("// hello\n@", "P0100", "2:1"),
+    ] {
+        fs::write(dir.join("bad.puppet"), source).unwrap();
+        let output = bake(dir)
+            .args(["bad.puppet", "--output", "old.glb"])
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(1));
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            stderr.contains(code) && stderr.contains(&format!("bad.puppet:{position}")),
+            "{stderr}"
+        );
+        assert_eq!(fs::read(dir.join("old.glb")).unwrap(), b"previous");
+    }
+}
+
+#[test]
+fn reports_file_errors_and_refuses_to_overwrite_source() {
+    let tmp = tempdir().unwrap();
+    let dir = tmp.path();
+    let source = "box {size:[1,1,1]}";
+    fs::write(dir.join("input.puppet"), source).unwrap();
+    for (input, destination, expected) in [
+        ("missing.puppet", "out.glb", "Cannot read 'missing.puppet'"),
+        ("input.puppet", "./input.puppet", "different files"),
+        ("input.puppet", "input.puppet/out.glb", "Cannot write"),
+        ("input.puppet", ".", "Cannot write"),
+    ] {
+        let output = bake(dir).args([input, "-o", destination]).output().unwrap();
+        assert_eq!(output.status.code(), Some(1));
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(stderr.contains(expected), "{stderr}");
+        assert_eq!(
+            fs::read_to_string(dir.join("input.puppet")).unwrap(),
+            source
+        );
+        assert_eq!(fs::read_dir(dir).unwrap().count(), 1);
+    }
 }

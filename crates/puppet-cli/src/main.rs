@@ -1,4 +1,6 @@
-use std::path::PathBuf;
+mod bake;
+
+use std::{path::PathBuf, process::ExitCode};
 
 use clap::{Parser, Subcommand};
 
@@ -15,18 +17,29 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Compile a .puppet file into a .glb model (not implemented yet).
+    /// Compile a .puppet file into a .glb model.
     Bake {
         /// Path to the .puppet source file.
         #[arg(env = "PUPPET_INPUT")]
         input: PathBuf,
+
+        /// Output path. Defaults to the input path with a .glb extension.
+        #[arg(short, long, env = "PUPPET_OUTPUT")]
+        output: Option<PathBuf>,
     },
 }
 
-fn main() {
+fn main() -> ExitCode {
     match Cli::parse().command {
-        Command::Bake { input } => {
-            eprintln!("bake is not implemented yet. Input: {}", input.display());
+        Command::Bake { input, output } => {
+            let output = output.unwrap_or_else(|| input.with_extension("glb"));
+            match bake::run(&input, &output) {
+                Ok(status) => status,
+                Err(error) => {
+                    eprintln!("error: {error}");
+                    ExitCode::FAILURE
+                }
+            }
         }
     }
 }

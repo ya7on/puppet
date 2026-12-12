@@ -9,3 +9,10 @@ path = "src/main.rs"
 
 [dependencies]
 clap.workspace = true
+puppet-parser.workspace = true
+puppet-core.workspace = true
+puppet-gltf.workspace = true
+tempfile.workspace = true
+
+[dev-dependencies]
+gltf = { workspace = true, features = ["names", "utils"] }
