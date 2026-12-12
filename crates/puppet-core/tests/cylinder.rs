@@ -257,8 +257,8 @@ fn closed_flat_faces_follow_both_radii_with_outward_winding() {
         let caps = usize::from(top > 0.) + usize::from(bottom > 0.);
         assert_eq!(mesh.indices.len(), 6 * n * caps, "{source}");
         assert_eq!(mesh.positions.len(), mesh.normals.len(), "{source}");
-        assert!(mesh.positions.contains(&[top, 2., 0.]), "{source}");
-        assert!(mesh.positions.contains(&[bottom, -2., 0.]), "{source}");
+        assert!(mesh.positions.contains(&[0., 2., -top]), "{source}");
+        assert!(mesh.positions.contains(&[0., -2., -bottom]), "{source}");
         for &[x, y, z] in &mesh.positions {
             assert_eq!(y.abs(), 2., "{source}");
             let radius = if y > 0. { top } else { bottom };

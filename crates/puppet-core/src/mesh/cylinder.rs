@@ -47,10 +47,10 @@ impl Mesh {
                     mesh.positions[(start + index) as usize]
                 })
             };
-            let a = point(bottom, next, -half);
-            let b = point(bottom, i, -half);
-            let c = point(top, i, half);
-            let d = point(top, next, half);
+            let a = point(bottom, i, -half);
+            let b = point(bottom, next, -half);
+            let c = point(top, next, half);
+            let d = point(top, i, half);
 
             // Each nonzero rim contributes a triangle. Rounding to f32 can
             // make the two triangles noncoplanar even on a regular frustum.
@@ -96,9 +96,9 @@ impl Mesh {
             let current = start + i;
             let next = start + (i + 1) % segments;
             self.indices.extend(if y > 0. {
-                [center, next, current]
-            } else {
                 [center, current, next]
+            } else {
+                [center, next, current]
             });
         }
         Some(start)

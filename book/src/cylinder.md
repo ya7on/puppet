@@ -24,7 +24,7 @@ goes between `Cylinder` and `{`. Cylinders cannot contain child blocks.
 Set both radii, even when they are equal. At least one must be positive.
 A zero radius makes that end a point. Each positive radius measures the
 distance from the local Y axis to a corner of the end polygon. The first
-corner points along positive X.
+corner points toward the [back](coordinates.md#round-shapes) (local −Z).
 
 | Shape | `radius_top` | `radius_bottom` | `segments` |
 | --- | ---: | ---: | ---: |

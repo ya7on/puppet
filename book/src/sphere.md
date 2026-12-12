@@ -24,7 +24,8 @@ With default scale, the sphere extends from `position_y - radius` to
 on the ground. Try `scale_x: 2` to make it twice as wide.
 
 Increasing `segments` rounds the outline and automatically adds detail
-along Y. The surface uses smooth shading.
+along Y. Each horizontal [ring](coordinates.md#round-shapes) starts at the
+back (local −Z). The surface uses smooth shading.
 
 ## Example
 

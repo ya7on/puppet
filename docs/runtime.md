@@ -53,6 +53,7 @@
    for scale. A material defaults to white. Each referenced material enters the scene once.
    The mesh stage converts primitives to
    local-space triangles while preserving names, transforms and material IDs.
+   Circular rings start at local −Z and advance toward −X.
    The CLI creates missing output directories, then rejects an output path
    that resolves to the source file. It creates a temporary file alongside
    the destination only after this check passes.

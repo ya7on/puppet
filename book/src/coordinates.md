@@ -1,0 +1,36 @@
+# Coordinates and orientation
+
+Imagine looking straight at a model from the front. Puppet uses a right-handed
+coordinate system with distances in meters.
+
+| Axis | Positive | Negative |
+| --- | --- | --- |
+| X | Right | Left |
+| Y | Up | Down |
+| Z | Front, toward you | Back, away from you |
+
+Each shape starts at its own local origin. A [box](box.md) has its front
+face on +Z. A [plane](plane.md) lies flat with its visible side facing +Y.
+Set `rotation_x: 90` to turn it into a wall facing +Z. The local axes turn
+with the shape. [Position](spatial.md) always uses the world axes.
+
+## Round shapes
+
+On a [cylinder](cylinder.md), [sphere](sphere.md) or [capsule](capsule.md),
+each horizontal ring starts at the back and advances toward the left.
+With four segments the corners lie on −Z, −X, +Z and +X, in that order.
+
+Try a triangular prism to see which way a corner points.
+
+```puppet
+Cylinder prism {
+    radius_top: 1
+    radius_bottom: 1
+    height: 2
+    segments: 3
+}
+```
+
+Viewed from above, the back corner lies at Z = −1 and the opposite edge
+runs parallel to X at Z = 0.5. Set `rotation_y: 180` to point the corner
+toward the front.
