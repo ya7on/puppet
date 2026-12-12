@@ -36,7 +36,7 @@ fn comments_end_at_every_line_break_recognized_by_diagnostics() {
 
 #[test]
 fn preserves_order_nesting_and_byte_spans_without_knowing_the_schema() {
-    let source = "// \u{1f4e6}\nmodel body { x: [2, -3.25, 0,] part { a: ref_name } x: 4 }\nBox {}";
+    let source = "// \u{1f4e6}\nmodel body { x: -3.25 part { a: ref_name } x: 4 }\nBox {}";
     let doc = parse_source(SourceId(7), source).unwrap();
     assert_eq!(doc.blocks.len(), 2);
     assert!(doc.blocks[1].name.is_none());
@@ -48,13 +48,9 @@ fn preserves_order_nesting_and_byte_spans_without_knowing_the_schema() {
         panic!()
     };
     assert_eq!(prop.name.inner, "x");
-    let Value::Array(values) = &prop.value.inner else {
-        panic!()
-    };
-    assert_eq!(values.len(), 3);
-    assert_eq!(values[1].inner, Value::Float("-3.25".into()));
-    assert_eq!(values[1].span.context, SourceId(7));
-    assert_eq!(&source[values[1].span.into_range()], "-3.25");
+    assert_eq!(prop.value.inner, Value::Float("-3.25".into()));
+    assert_eq!(prop.value.span.context, SourceId(7));
+    assert_eq!(&source[prop.value.span.into_range()], "-3.25");
     let Item::Block(child) = &model.body[1].inner else {
         panic!()
     };
@@ -97,15 +93,20 @@ fn syntax_diagnostics_distinguish_stray_characters_and_incomplete_tokens() {
 #[test]
 fn syntax_errors_point_to_the_offending_token_or_eof() {
     for (source, expected) in [
-        ("Box { position: [1 2,3] }", "2"),
+        ("Box { position: [1,2,3] }", "["),
+        ("Box { x: 1, y: 2 }", ","),
+        ("Box { x: 1] }", "]"),
         ("Box { width: }", "}"),
         ("Box first extra {}", "extra"),
-        ("Box { position: [1,2,3]  // missing brace", ""),
+        ("Box { x: 1  // missing brace", ""),
     ] {
         let errors = parse(source).unwrap_err();
         let error = &errors[0];
         assert_eq!(error.code, DiagnosticCode::InvalidSyntax, "{error:?}");
         assert_eq!(&source[error.span.into_range()], expected, "{error:?}");
+        if matches!(expected, "[" | "]" | ",") {
+            assert!(error.help.unwrap().contains("one value per property"));
+        }
         if expected.is_empty() {
             assert_eq!(error.span.start, source.len());
         }
@@ -114,14 +115,13 @@ fn syntax_errors_point_to_the_offending_token_or_eof() {
 
 #[test]
 fn rejects_excessive_nesting_before_recursive_parsing() {
-    let source = format!(
-        "Box {{ position: {}0{} }}",
-        "[".repeat(1000),
-        "]".repeat(1000)
-    );
+    let nested = |levels| format!("{}{}", "Box {".repeat(levels), "}".repeat(levels));
+    parse(&nested(32)).unwrap();
+    let source = nested(1000);
     let error = &parse(&source).unwrap_err()[0];
     assert_eq!(error.code, DiagnosticCode::InvalidSyntax);
-    assert_eq!(&source[error.span.into_range()], "[");
+    assert_eq!(error.span.start, "Box {".len() * 32 + 4);
+    assert_eq!(&source[error.span.into_range()], "{");
 }
 
 #[test]
@@ -195,16 +195,20 @@ fn batch_propagates_write_failures() {
 fn preserves_literal_kinds_and_exact_spellings_beyond_machine_ranges() {
     let huge = "9".repeat(400);
     let small = format!("-0.{}1", "0".repeat(400));
-    let source = format!("Box{{a:[-0001,1,1.0,-0.00,{huge},{small}]}}");
+    let source = format!("Box{{a:-0001 b:1 c:1.0 d:-0.00 e:{huge} f:{small}}}");
     let doc = parse(&source).unwrap();
-    let Item::Property(prop) = &doc.blocks[0].body[0].inner else {
-        panic!()
-    };
-    let Value::Array(items) = &prop.value.inner else {
-        panic!()
-    };
+    let values: Vec<_> = doc.blocks[0]
+        .body
+        .iter()
+        .map(|item| {
+            let Item::Property(prop) = &item.inner else {
+                panic!()
+            };
+            prop.value.inner.clone()
+        })
+        .collect();
     assert_eq!(
-        items.iter().map(|v| v.inner.clone()).collect::<Vec<_>>(),
+        values,
         [
             Value::Integer("-0001".into()),
             Value::Integer("1".into()),
@@ -221,10 +225,10 @@ fn malformed_numbers_have_independent_literal_spans() {
     for (body, literals) in [
         ("width:1height:2depth:3", &["1height", "2depth"][..]),
         (
-            "position:[10cm,1e3,12abc,1.2.3]",
+            "x:10cm y:1e3 z:12abc width:1.2.3",
             &["10cm", "1e3", "12abc", "1.2.3"],
         ),
-        ("position:[1e-3,1e+3,1.5E-10]", &["1e-3", "1e+3", "1.5E-10"]),
+        ("x:1e-3 y:1e+3 z:1.5E-10", &["1e-3", "1e+3", "1.5E-10"]),
         ("width:-2.0_name height:3..4", &["-2.0_name", "3..4"]),
     ] {
         let source = format!("// 📦\nBox{{{body}}}");
@@ -243,7 +247,7 @@ fn malformed_numbers_have_independent_literal_spans() {
 
 #[test]
 fn numbers_can_touch_comments_and_delimiters() {
-    let source = "Box{position:[1,-2.5,0,]width:1// hi\nheight:2\u{2003}depth:3}Box{}";
+    let source = "Box{y:-2.5 width:1// hi\nheight:2\u{2003}depth:3}Box{}";
     let doc = parse(source).unwrap();
     assert_eq!(doc.blocks.len(), 2);
     assert_eq!(doc.blocks[0].body.len(), 4);

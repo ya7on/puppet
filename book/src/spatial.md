@@ -2,35 +2,25 @@
 
 **Abstract class** · Extends [`Object`](object.md) · Extended by [`Primitive`](primitive.md)
 
-`Spatial` gives an object a location in the model. Set `position` on a
-concrete class such as [`Box`](box.md). All objects share the same origin
-and axes.
+`Spatial` gives an object a location. Set the inherited coordinates directly
+on a [`Box`](box.md). All boxes share the same origin and axes.
 
 ## Properties
 
-| Property | Value in meters | Default | Defined by |
-| --- | --- | --- | --- |
-| [`position`](#position) | `[x, y, z]` | `[0, 0, 0]` | `Spatial` |
+| Property | Type | Meaning in meters | Default | Defined by |
+| --- | --- | --- | --- | --- |
+| `x` | [Float](types.md) | Center along X | `0` | `Spatial` |
+| `y` | [Float](types.md) | Center along Y (up) | `0` | `Spatial` |
+| `z` | [Float](types.md) | Center along Z | `0` | `Spatial` |
 
-`Spatial` allows no child blocks.
+Each coordinate accepts negative, zero and positive values. Omitting all
+three centers the object at the origin. `Spatial` allows no child blocks.
 
 ## Example
 
 ```puppet
-Box post {
-    width: 0.2
-    height: 2
-    depth: 0.2
-    position: [-1, 1, 0]
-}
+Box post { width: 0.2 height: 2 depth: 0.2 x: -1 y: 1 }
 ```
 
-## position
-
-Supply [three numbers](syntax.md#numbers-and-vectors) in X, Y, Z order.
-Y points up. Each coordinate can be positive, negative or zero. If you
-omit `position`, the object sits at the origin.
-
-For a [`Box`](box.md#position), the position marks its center. Here the
-center is at X = −1, one meter above the ground. The two-meter post
-extends from Y = 0 to Y = 2.
+The post is centered at X = −1, Y = 1 and Z = 0. Its bottom is at Y = 0
+and its top is at Y = 2. To move it along Z, add `z: 0.5` inside the braces.

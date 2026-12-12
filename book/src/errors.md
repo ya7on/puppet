@@ -11,7 +11,7 @@ a class of problems. Read the message and the help line for the specific fix.
 | [`P002`](#p002) | Duplicate declaration | Repeated name or property |
 | [`P003`](#p003) | Invalid structure | Unknown or abstract class, nested block, unknown property |
 | [`P004`](#p004) | Missing declaration | Empty model or missing dimension |
-| [`P005`](#p005) | Invalid value | Wrong vector length, invalid coordinate or dimension |
+| [`P005`](#p005) | Invalid value | Invalid coordinate or dimension |
 | [`P006`](#p006) | File error | Input, output or path conflict |
 | [`P007`](#p007) | Export error | GLB encoding failure or size limit |
 
@@ -27,17 +27,17 @@ unfinished statement, or counted more than 32 levels of nesting.
 **Example**
 
 ```text
-Box { width: 1 height: 2 depth: 3 position: [1 2, 3] }
+Box { width: 1 height: 2 depth: 3 position: [1, 2, 0] }
 ```
 
-The first two coordinates in `position` need a comma between them.
+The opening bracket starts an array. Puppet accepts one number per property.
 
 **How to fix**
 
-Separate vector components with commas.
+Replace `position` with separate coordinates. Here `z` defaults to zero.
 
 ```puppet
-Box { width: 1 height: 2 depth: 3 position: [1, 2, 3] }
+Box { width: 1 height: 2 depth: 3 x: 1 y: 2 }
 ```
 
 If Puppet marks a malformed number, check where it ends. Change
@@ -47,10 +47,9 @@ For example, write `0.1` for `10cm`, `1000` for `1e+3` and `0.001` for
 sign. A number can contain at most one decimal point.
 
 For other syntax errors, check the marked character and the text just
-before it. Match braces and brackets, put a colon after each property
-name and use [decimal numbers](syntax.md#numbers-and-vectors) such as
-`0.5`. Start comments with `//`. Braces and brackets count toward the
-same nesting limit.
+before it. Match opening and closing braces, put a colon after each
+property name and use [decimal numbers](types.md#numeric-types) such as
+`0.5`. Start comments with `//`.
 
 <a id="P002"></a>
 
@@ -79,7 +78,7 @@ Box tall_post { width: 1 height: 3 depth: 1 }
 ```
 
 If the duplicate is a property, keep one value in that box. Different boxes
-can each declare their own dimensions and `position`.
+can each declare their own dimensions and coordinates.
 
 <a id="P003"></a>
 
@@ -96,7 +95,8 @@ Box base {
     width: 4
     height: 1
     depth: 4
-    Box tower { width: 1 height: 2 depth: 1 }
+    y: 0.5
+    Box tower { width: 1 height: 2 depth: 1 y: 1.5 }
 }
 ```
 
@@ -106,16 +106,16 @@ Move the inner box outside the closing brace. Each [box](box.md) belongs
 at the top level.
 
 ```puppet
-Box base { width: 4 height: 1 depth: 4 }
-Box tower { width: 1 height: 2 depth: 1 }
+Box base { width: 4 height: 1 depth: 4 y: 0.5 }
+Box tower { width: 1 height: 2 depth: 1 y: 1.5 }
 ```
 
 Class and property names are case-sensitive. Write `Box` with a capital B
-and use lowercase for `width`, `height`, `depth` and `position`.
+and use lowercase for `width`, `height`, `depth`, `x`, `y` and `z`.
 
 Puppet reports [abstract classes](object.md#reading-the-class-tree) as
-unknown block types. For example, to move a box, put `position` inside
-the `Box` block. You don't need a separate `Spatial` block.
+unknown block types. To raise a box by one meter from the origin,
+write `y: 1` inside `Box`. A separate `Spatial` block is invalid.
 
 <a id="P004"></a>
 
@@ -129,7 +129,7 @@ reports each missing dimension separately. Comments alone leave a model empty.
 **Example**
 
 ```text
-Box shelf { width: 3 height: 0.1 position: [0, 1, 0] }
+Box shelf { width: 3 height: 0.1 y: 1 }
 ```
 
 **How to fix**
@@ -137,11 +137,11 @@ Box shelf { width: 3 height: 0.1 position: [0, 1, 0] }
 Add `depth` to specify how far the shelf extends along Z.
 
 ```puppet
-Box shelf { width: 3 height: 0.1 depth: 1 position: [0, 1, 0] }
+Box shelf { width: 3 height: 0.1 depth: 1 y: 1 }
 ```
 
 For an empty model, start with `Box { width: 1 height: 1 depth: 1 }`. You can omit
-`position` to center the box at the origin.
+`x`, `y` and `z` to center the box at the origin.
 
 <a id="read-a-source-error"></a>
 <a id="P005"></a>
@@ -151,8 +151,8 @@ For an empty model, start with `Box { width: 1 height: 1 depth: 1 }`. You can om
 **Invalid value**
 
 Each dimension takes a single positive number and must stay positive when
-halved. The position takes three numbers. All values must fall within the
-[allowed range](box.md#limits-and-export).
+halved. Each coordinate takes one number. All values must fall within the
+[allowed range](types.md#bounds-and-precision).
 
 **Example**
 
@@ -191,14 +191,12 @@ Box post {
     width: 1
     height: 2
     depth: 1
-    position: [0, -1, 0]
+    y: -1
 }
 ```
 
-A two-component position such as `[1, 2]` also produces `P005`. In that case the
-label says `expected 3 components, found 2`. Supply the missing Z coordinate.
-If one component is invalid, the diagnostic points to that component and
-counts from 1 for X through 3 for Z.
+If a coordinate contains a name such as `y: low`, replace the name with
+a number or omit the property to use zero.
 
 An overflow means the magnitude is too large. An underflow means a nonzero
 value rounds to zero. If a dimension is zero or negative, give it a positive

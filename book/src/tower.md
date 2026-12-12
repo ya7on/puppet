@@ -7,14 +7,14 @@ surface, add half its height to the height of that surface.
 center Y = surface Y + height / 2
 ```
 
-Do the arithmetic before writing the file. Puppet accepts numbers in a
-[vector](syntax.md#numbers-and-vectors), so enter the result directly.
+Do the arithmetic before writing the file. Enter the result as
+a [number](types.md#numeric-types) in the `y` property.
 
 ## Place the base and tower
 
 Open `examples/box.puppet`. The two blocks share the same coordinate system.
-Both have X and Z set to zero, which lines up their centers when viewed
-from above.
+Both omit `x` and `z`. The two coordinates default to zero, so the centers
+line up when viewed from above.
 
 ```puppet
 {{#include ../../examples/box.puppet}}
@@ -44,7 +44,7 @@ Box cap {
     width: 1.5
     height: 0.2
     depth: 1.5
-    position: [0, 2.6, 0]
+    y: 2.6
 }
 ```
 
@@ -61,7 +61,6 @@ base fixed. What else has to move?
 <details>
 <summary>Check your coordinates</summary>
 
-Set the tower's <code>position</code> to <code>[0, 2, 0]</code>. The top now
-reaches Y = 3.5, so move the cap to <code>[0, 3.6, 0]</code>. Bake the file
-again to see the result.
+Set <code>y: 2</code> on the tower. Its top now reaches Y = 3.5, so set
+<code>y: 3.6</code> on the cap. Bake the file again to see the result.
 </details>

@@ -1,5 +1,5 @@
 use super::*;
-use Constraint::{Maximum, Minimum, Positive};
+use Constraint::{Gt, Gte, Lt, Lte};
 use Value::{Float, Int};
 
 fn numeric_registry() -> ClassRegistry {
@@ -16,13 +16,13 @@ fn numeric_registry() -> ClassRegistry {
                 name: "segments",
                 kind: Type::Int,
                 requirement: Requirement::Default(Int(32)),
-                constraints: &[Positive, Minimum(Int(3)), Maximum(Int(64))],
+                constraints: &[Gte(Int(3)), Lte(Int(64))],
             },
             Parameter {
                 name: "weight",
                 kind: Type::Float,
                 requirement: Requirement::Required,
-                constraints: &[Maximum(Float(1.25)), Minimum(Float(-0.5))],
+                constraints: &[Lte(Float(1.25)), Gte(Float(-0.5))],
             },
         ],
         ..ITEM
@@ -86,7 +86,6 @@ fn integer_conversion_is_exact_across_the_signed_range() {
         ("-0.0", "integer literal"),
         ("1.5", "integer literal"),
         ("x", "integer literal"),
-        ("[1]", "integer literal"),
     ] {
         let source = format!("Leaf {{ count:{literal} weight:0 }}");
         let errors = validate(&parse(&source).unwrap(), &registry).err().unwrap();
@@ -109,7 +108,7 @@ fn inherited_bounds_include_both_endpoints_and_compose_without_cascades() {
     let doc = parse_source(SourceId(8), source).unwrap();
     let errors = validate(&doc, &registry).err().unwrap();
     let expected = [
-        ("0", "segments", "positive"),
+        ("0", "segments", "at least 3"),
         ("-0.51", "weight", "at least -0.5"),
         ("2", "segments", "at least 3"),
         ("1.26", "weight", "at most 1.25"),
@@ -138,35 +137,44 @@ fn ordinary_positive_floats_can_be_too_small_to_halve() {
 }
 
 #[test]
-fn box_dimension_diagnostics_are_independent_of_constraint_order() {
-    use crate::classes::{BOX, DEPTH, HEIGHT, WIDTH};
-    const REVERSED: Parameter = Parameter {
-        constraints: &[Constraint::BoxHalfExtent, Positive],
-        ..WIDTH
-    };
+fn strict_bounds_exclude_endpoints_and_preserve_integer_precision() {
+    // The only integer inside the interval cannot be represented by f64.
+    const LIMIT: i64 = 1 << 53;
     let registry = ClassRegistry::new(&[Class {
         parent: None,
-        parameters: &[REVERSED, HEIGHT, DEPTH],
-        ..BOX
+        parameters: &[
+            Parameter {
+                name: "count",
+                kind: Type::Int,
+                requirement: Requirement::Required,
+                constraints: &[Gt(Int(LIMIT)), Lt(Int(LIMIT + 2))],
+            },
+            Parameter {
+                name: "weight",
+                kind: Type::Float,
+                requirement: Requirement::Required,
+                constraints: &[Lt(Float(0.5)), Gt(Float(-0.5))],
+            },
+        ],
+        ..LEAF
     }])
     .unwrap();
-    let tiny = format!("0.{}1", "0".repeat(44));
-    for (width, reason) in [
-        ("-2", "must be positive"),
-        ("0", "must be positive"),
-        ("-0.0", "must be positive"),
-        (tiny.as_str(), "too small to halve"),
-    ] {
-        let source = format!("Box {{width:{width} height:1 depth:1}}");
-        let doc = parse(&source).unwrap();
-        let expected = crate::analyze(&doc).unwrap_err();
-        let actual = validate(&doc, &registry).err().unwrap();
-        assert_eq!(actual, expected, "width {width}");
-        assert_eq!(actual.len(), 1, "width {width}");
-        assert!(
-            actual[0].message.contains(reason),
-            "width {width}: {actual:?}"
-        );
-        assert_eq!(&source[actual[0].span.into_range()], width);
-    }
+    let valid = parse("Leaf { count:9007199254740993 weight:0 }").unwrap();
+    validate(&valid, &registry).unwrap();
+    let doc = parse(
+        "Leaf {count:9007199254740992 weight:0.5}
+         Leaf {count:9007199254740994 weight:-0.5}",
+    )
+    .unwrap();
+    let errors = validate(&doc, &registry).err().unwrap();
+    let messages: Vec<_> = errors.iter().map(|e| e.message.as_str()).collect();
+    assert_eq!(
+        messages,
+        [
+            "'count' must be greater than 9007199254740992",
+            "'weight' must be less than 0.5",
+            "'count' must be less than 9007199254740994",
+            "'weight' must be greater than -0.5",
+        ]
+    );
 }

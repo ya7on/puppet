@@ -132,7 +132,7 @@ impl ClassRegistry {
             if resolved.slot(parameter.name).is_some() {
                 return Err(RegistryError::DuplicateParameter(name, parameter.name));
             }
-            if !constraints::compatible(parameter.kind, parameter.constraints) {
+            if constraints::maximum(parameter.kind, parameter.constraints).is_none() {
                 return Err(RegistryError::InvalidConstraints(name, parameter.name));
             }
             if !parameter.has_valid_default() {

@@ -14,18 +14,24 @@ const OBJECT: Class = Class {
     children: &[],
 };
 
-pub(crate) const POSITION: Parameter = Parameter {
-    name: "position",
-    kind: Type::Vec3,
-    requirement: Requirement::Default(Value::Vec3([0.; 3])),
-    constraints: &[],
-};
+const fn coordinate(name: &'static str) -> Parameter {
+    Parameter {
+        name,
+        kind: Type::Float,
+        requirement: Requirement::Default(Value::Float(0.)),
+        constraints: &[],
+    }
+}
+
+pub(crate) const X: Parameter = coordinate("x");
+pub(crate) const Y: Parameter = coordinate("y");
+pub(crate) const Z: Parameter = coordinate("z");
 
 const SPATIAL: Class = Class {
     name: "Spatial",
     parent: Some(OBJECT.name),
     kind: ClassKind::Abstract,
-    parameters: &[POSITION],
+    parameters: &[X, Y, Z],
     children: &[],
 };
 
@@ -41,7 +47,7 @@ const fn dimension(name: &'static str) -> Parameter {
     Parameter {
         name,
         kind: Type::Float,
-        constraints: &[Constraint::Positive, Constraint::BoxHalfExtent],
+        constraints: &[Constraint::Gt(Value::Float(0.))],
         requirement: Requirement::Required,
     }
 }
@@ -65,6 +71,6 @@ pub(crate) mod box_help {
     pub const RENAME: &str = "Rename this box or omit its name.";
     pub const DUPLICATE: &str = "Keep only one declaration of this property in the box.";
     pub const NESTED: &str = "Move the inner block outside the box.";
-    pub const PROPERTY: &str = "Use 'width', 'height', 'depth' or 'position' for a box.";
+    pub const PROPERTY: &str = "Use 'width', 'height', 'depth', 'x', 'y' or 'z' for a box.";
     pub const MISSING_DIMENSION: &str = "Give the missing dimension a positive value in meters.";
 }

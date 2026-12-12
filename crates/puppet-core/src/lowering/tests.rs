@@ -19,95 +19,82 @@ fn rejects_unmapped_objects_before_lowering() {
 
 #[test]
 fn rejects_incompatible_box_declarations_at_binding_time() {
+    const fn with_width(width: Parameter) -> [Parameter; 6] {
+        [X, Y, Z, width, HEIGHT, DEPTH]
+    }
+    const fn with_x(x: Parameter) -> [Parameter; 6] {
+        [x, Y, Z, WIDTH, HEIGHT, DEPTH]
+    }
     const INVALID: &[(&str, &[Parameter])] = &[
-        ("missing position", &[WIDTH, HEIGHT, DEPTH]),
-        ("missing width", &[POSITION, HEIGHT, DEPTH]),
-        ("missing height", &[POSITION, WIDTH, DEPTH]),
-        ("missing depth", &[POSITION, WIDTH, HEIGHT]),
+        ("missing x", &[Y, Z, WIDTH, HEIGHT, DEPTH]),
+        ("missing y", &[X, Z, WIDTH, HEIGHT, DEPTH]),
+        ("missing z", &[X, Y, WIDTH, HEIGHT, DEPTH]),
+        ("missing width", &[X, Y, Z, HEIGHT, DEPTH]),
+        ("missing height", &[X, Y, Z, WIDTH, DEPTH]),
+        ("missing depth", &[X, Y, Z, WIDTH, HEIGHT]),
         (
-            "optional height",
-            &[
-                POSITION,
-                WIDTH,
-                Parameter {
-                    requirement: Requirement::Optional,
-                    ..HEIGHT
-                },
-                DEPTH,
-            ],
+            "optional width",
+            &with_width(Parameter {
+                requirement: Requirement::Optional,
+                ..WIDTH
+            }),
         ),
         (
-            "optional position",
-            &[
-                Parameter {
-                    requirement: Requirement::Optional,
-                    ..POSITION
-                },
-                WIDTH,
-                HEIGHT,
-                DEPTH,
-            ],
+            "optional x",
+            &with_x(Parameter {
+                requirement: Requirement::Optional,
+                ..X
+            }),
         ),
         (
-            "missing half-extent check",
-            &[
-                POSITION,
-                Parameter {
-                    constraints: &[Constraint::Positive],
-                    ..WIDTH
-                },
-                HEIGHT,
-                DEPTH,
-            ],
+            "integer x",
+            &with_x(Parameter {
+                kind: Type::Int,
+                requirement: Requirement::Required,
+                ..X
+            }),
         ),
         (
-            "missing positivity",
-            &[
-                POSITION,
-                WIDTH,
-                HEIGHT,
-                Parameter {
-                    constraints: &[Constraint::BoxHalfExtent],
-                    ..DEPTH
-                },
-            ],
+            "inclusive maximum leaves no usable half-extent",
+            &with_width(Parameter {
+                constraints: &[
+                    Constraint::Gt(Value::Float(0.)),
+                    Constraint::Lte(Value::Float(f32::from_bits(1))),
+                ],
+                ..WIDTH
+            }),
         ),
         (
-            "vector width",
-            &[
-                POSITION,
-                Parameter {
-                    kind: Type::Vec3,
-                    constraints: &[],
-                    ..WIDTH
-                },
-                HEIGHT,
-                DEPTH,
-            ],
+            "exclusive maximum leaves no usable half-extent",
+            &with_width(Parameter {
+                constraints: &[
+                    Constraint::Gt(Value::Float(0.)),
+                    Constraint::Lt(Value::Float(f32::from_bits(2))),
+                ],
+                ..WIDTH
+            }),
         ),
         (
-            "defaulted height",
-            &[
-                POSITION,
-                WIDTH,
-                Parameter {
-                    requirement: Requirement::Default(Value::Float(1.)),
-                    ..HEIGHT
-                },
-                DEPTH,
-            ],
+            "zero allowed",
+            &with_width(Parameter {
+                constraints: &[Constraint::Gte(Value::Float(0.))],
+                ..WIDTH
+            }),
         ),
         (
-            "scalar position",
-            &[
-                Parameter {
-                    name: POSITION.name,
-                    ..WIDTH
-                },
-                WIDTH,
-                HEIGHT,
-                DEPTH,
-            ],
+            "integer width",
+            &with_width(Parameter {
+                kind: Type::Int,
+                constraints: &[Constraint::Gt(Value::Int(0))],
+                ..WIDTH
+            }),
+        ),
+        (
+            "defaulted width",
+            &with_width(Parameter {
+                requirement: Requirement::Default(Value::Float(1.)),
+                ..WIDTH
+            }),
         ),
     ];
     for &(reason, parameters) in INVALID {
@@ -125,7 +112,7 @@ fn rejects_incompatible_box_declarations_at_binding_time() {
     }
     let registry = ClassRegistry::new(&[Class {
         parent: None,
-        parameters: &[POSITION, WIDTH, HEIGHT, DEPTH],
+        parameters: &[X, Y, Z, WIDTH, HEIGHT, DEPTH],
         children: &["Box"],
         ..BOX
     }])
@@ -155,7 +142,7 @@ fn distinct_class_ids_can_share_box_lowering_with_reordered_properties() {
         },
         Class {
             parent: Some("Object"),
-            parameters: &[DEPTH, HEIGHT, WIDTH, POSITION],
+            parameters: &[Z, DEPTH, Y, HEIGHT, WIDTH, X],
             ..BOX
         },
     ])
@@ -165,13 +152,13 @@ fn distinct_class_ids_can_share_box_lowering_with_reordered_properties() {
         _ => Plan::bind(class),
     })
     .unwrap();
-    let registry = lowering.registry();
+    let registry = &lowering.registry;
     let doc = puppet_parser::parse(
-        "Derived a {position:[-2,0,1] width:1 height:2 depth:3}
+        "Derived a {z:1 x:-2 width:1 height:2 depth:3}
          Box {width:3 height:2 depth:1}",
     )
     .unwrap();
-    let tree = crate::semantic::validate(&doc, registry).unwrap();
+    let tree = lowering.validate(&doc).unwrap();
     let a = tree[tree.roots[0]].class_id;
     let b = tree[tree.roots[1]].class_id;
     assert_ne!(a, b);
@@ -195,24 +182,24 @@ fn each_root_uses_its_own_class_property_order() {
     let registry = ClassRegistry::new(&[
         Class {
             parent: None,
-            parameters: &[POSITION, WIDTH, HEIGHT, DEPTH],
+            parameters: &[X, Y, Z, WIDTH, HEIGHT, DEPTH],
             ..BOX
         },
         Class {
             name: "Panel",
             parent: None,
-            parameters: &[DEPTH, HEIGHT, WIDTH, POSITION],
+            parameters: &[Z, DEPTH, Y, HEIGHT, WIDTH, X],
             ..BOX
         },
     ])
     .unwrap();
     let lowering = Lowering::bind_with(registry, Plan::bind_box).unwrap();
     let doc = puppet_parser::parse(
-        "Box   { width:1 height:2 depth:3 position:[0,1,0] }
-         Panel { width:3 height:2 depth:1 position:[-4,0,5] }",
+        "Box   { width:1 height:2 depth:3 y:1 }
+         Panel { width:3 height:2 depth:1 x:-4 z:5 }",
     )
     .unwrap();
-    let tree = crate::semantic::validate(&doc, lowering.registry()).unwrap();
+    let tree = lowering.validate(&doc).unwrap();
     let scene = lowering.lower(&tree).unwrap();
     let [cuboid, panel] = scene.nodes() else {
         panic!("expected a box followed by a panel");
@@ -233,7 +220,7 @@ fn descendants_must_choose_a_conversion_and_account_for_all_properties() {
     };
     const ROOT: Class = Class {
         parent: None,
-        parameters: &[POSITION, WIDTH, HEIGHT, DEPTH],
+        parameters: &[X, Y, Z, WIDTH, HEIGHT, DEPTH],
         ..BOX
     };
     let registry = ClassRegistry::new(&[ROOT, DERIVED]).unwrap();
@@ -249,7 +236,7 @@ fn descendants_must_choose_a_conversion_and_account_for_all_properties() {
     const OPTIONAL: Parameter = Parameter {
         name: "bevel",
         requirement: Requirement::Optional,
-        ..POSITION
+        ..X
     };
     for (case, parameters) in [("required", &[REQUIRED][..]), ("optional", &[OPTIONAL][..])] {
         let registry = ClassRegistry::new(&[
@@ -282,10 +269,10 @@ fn rejects_a_tree_from_another_registry_before_reading_property_slots() {
         .unwrap();
         Lowering::bind(registry).unwrap()
     }
-    let a = bind(&[DEPTH, HEIGHT, WIDTH, POSITION]);
-    let b = bind(&[POSITION, WIDTH, HEIGHT, DEPTH]);
-    let doc = puppet_parser::parse("Box { width:1 height:2 depth:3 position:[-4,0,5] }").unwrap();
-    let tree = crate::semantic::validate(&doc, a.registry()).unwrap();
+    let a = bind(&[Z, DEPTH, Y, HEIGHT, WIDTH, X]);
+    let b = bind(&[X, Y, Z, WIDTH, HEIGHT, DEPTH]);
+    let doc = puppet_parser::parse("Box { width:1 height:2 depth:3 x:-4 z:5 }").unwrap();
+    let tree = a.validate(&doc).unwrap();
     assert_eq!(b.lower(&tree), Err(RegistryMismatch));
     let scene = a.lower(&tree).unwrap();
     assert_eq!(scene.nodes()[0].position, [-4., 0., 5.]);
@@ -293,4 +280,75 @@ fn rejects_a_tree_from_another_registry_before_reading_property_slots() {
         scene.nodes()[0].geometry,
         Primitive::Box { size: [1., 2., 3.] }
     );
+}
+
+#[test]
+fn box_geometry_checks_follow_inherited_slots_and_preserve_error_order() {
+    let registry = ClassRegistry::new(&[
+        Class {
+            parent: None,
+            parameters: &[DEPTH, X, Y, Z, WIDTH, HEIGHT],
+            ..BOX
+        },
+        Class {
+            name: "Panel",
+            parent: Some(BOX.name),
+            parameters: &[],
+            ..BOX
+        },
+    ])
+    .unwrap();
+    let lowering = Lowering::bind_with(registry, Plan::bind_box).unwrap();
+    let tiny = format!("0.{}1", "0".repeat(44));
+    let source = format!(
+        "Panel {{width:{tiny} x:{tiny} height:-2 depth:{tiny}}}
+                          Panel {{depth:0 width:{tiny}}}"
+    );
+    let doc = puppet_parser::parse(&source).unwrap();
+    let errors = lowering.analyze(&doc).unwrap_err();
+    let expected = [
+        ("width", tiny.as_str(), "too small to halve"),
+        ("height", "-2", "must be positive"),
+        ("depth", tiny.as_str(), "too small to halve"),
+        ("depth", "0", "must be positive"),
+        ("width", tiny.as_str(), "too small to halve"),
+        ("height", "Panel", "Missing required property"),
+    ];
+    assert_eq!(errors.len(), expected.len(), "{errors:?}");
+    for (error, (name, literal, reason)) in errors.iter().zip(expected) {
+        assert_eq!(&source[error.span.into_range()], literal, "{name}");
+        assert!(
+            error.message.contains(name) && error.message.contains(reason),
+            "{error:?}"
+        );
+    }
+}
+
+#[test]
+fn box_dimensions_pass_generic_checks_before_geometry_validation() {
+    const BOUNDED_WIDTH: Parameter = Parameter {
+        constraints: &[
+            Constraint::Gt(Value::Float(0.)),
+            Constraint::Lte(Value::Float(f32::from_bits(2))),
+        ],
+        ..WIDTH
+    };
+    let registry = ClassRegistry::new(&[Class {
+        parent: None,
+        parameters: &[X, Y, Z, BOUNDED_WIDTH, HEIGHT, DEPTH],
+        ..BOX
+    }])
+    .unwrap();
+    let lowering = Lowering::bind(registry).unwrap();
+    let tiny = format!("0.{}1", "0".repeat(44));
+    let doc = puppet_parser::parse(&format!("Box {{width:{tiny} height:1 depth:1}}")).unwrap();
+    let tree = crate::semantic::validate(&doc, &lowering.registry, |_, _, _, _| None).unwrap();
+    let width = lowering.registry.get("Box").unwrap().slot("width").unwrap();
+    assert_eq!(
+        tree.properties(tree.roots[0])[width].unwrap().value(),
+        Value::Float(f32::from_bits(1))
+    );
+    let errors = lowering.analyze(&doc).unwrap_err();
+    assert_eq!(errors.len(), 1);
+    assert!(errors[0].label.contains("half"));
 }

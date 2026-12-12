@@ -6,7 +6,8 @@
    source as UTF-8. Explicit arguments override environment variables.
 2. [puppet-parser](puppet-parser/README.md) tokenizes the text, attaches byte ranges,
    rejects malformed numbers such as `1height` and builds an ordered AST of
-   blocks, properties and values. Numeric literals retain their exact spelling.
+   blocks and scalar properties. Numeric literals retain their exact spelling.
+   Brackets and commas produce `P001`.
 3. [puppet-core](puppet-core/README.md) resolves built-in inheritance on first
    use, validates constraints and typed defaults, and checks that each concrete
    class has a conversion that handles all its properties. Later compilations
@@ -15,11 +16,16 @@
    each block's class, properties and child permissions in source order.
    Lookup is case-sensitive. An unrecognized spelling such as `box` produces
    `P003`. The validator converts explicit values to the declared type, then
-   applies constraints in declaration order. Box dimensions must remain
-   positive when halved. Omission of a required property produces `P004`.
+   applies general constraints in declaration order. For each argument that
+   passes, the bound class plan runs its geometry checks before HIR insertion.
+   A Box dimension must remain positive when halved. Geometry errors keep
+   their source order alongside other property errors.
+   Omission of a required property produces `P004`.
    An omitted optional slot stays empty and a defaulted slot takes its
    declared value. Invalid explicit values produce `P005` and count as present.
    Only a valid object tree proceeds to lowering. Each root box becomes a scene node.
+   Lowering reads `x`, `y` and `z` independently, using zero for each omitted
+   coordinate, and assembles the translation in axis order.
    The mesh stage converts primitives to local-space triangles while preserving
    names and translations.
 4. The CLI creates missing output directories, then rejects an output path

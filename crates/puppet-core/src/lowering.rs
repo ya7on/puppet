@@ -1,11 +1,14 @@
 //! Bind geometry requirements once, then lower object trees using property slots.
+use puppet_parser::{Diagnostic, Document};
+
 use crate::{
     Node, Primitive, Scene,
-    classes::{BOX, DEPTH, HEIGHT, POSITION, WIDTH},
-    constraints::Constraint,
+    classes::{BOX, DEPTH, HEIGHT, WIDTH, X, Y, Z},
+    geometry::{self, Plan},
     hir::ObjectTree,
     parameter::Requirement,
-    registry::{ClassKind, ClassRegistry, ResolvedClass},
+    registry::{ClassId, ClassKind, ClassRegistry, ResolvedClass},
+    semantic,
     types::Type,
 };
 
@@ -19,13 +22,6 @@ pub(crate) enum BindingError {
     IncompatibleBox(&'static str),
 }
 
-enum Plan {
-    Box {
-        position: usize,
-        dimensions: [usize; 3],
-    },
-}
-
 impl Plan {
     fn bind(class: &ResolvedClass) -> Result<Self, BindingError> {
         // Sharing a base class does not imply sharing its geometry.
@@ -37,23 +33,29 @@ impl Plan {
 
     fn bind_box(class: &ResolvedClass) -> Result<Self, BindingError> {
         let invalid = BindingError::IncompatibleBox(class.name);
-        let position = class.slot(POSITION.name).ok_or(invalid)?;
-        if class.allows_children()
-            || class.parameters[position].kind != Type::Vec3
-            || matches!(
-                class.parameters[position].requirement,
-                Requirement::Optional
-            )
-        {
+        if class.allows_children() {
             return Err(invalid);
         }
-        let dimension = |name| {
+        let float_slot = |name| {
             let index = class.slot(name).ok_or(invalid)?;
             let parameter = &class.parameters[index];
             if parameter.kind != Type::Float
-                || !parameter.constraints.contains(&Constraint::Positive)
-                || !parameter.constraints.contains(&Constraint::BoxHalfExtent)
-                || !matches!(parameter.requirement, Requirement::Required)
+                || matches!(parameter.requirement, Requirement::Optional)
+            {
+                return Err(invalid);
+            }
+            Ok(index)
+        };
+        let coordinates = [
+            float_slot(X.name)?,
+            float_slot(Y.name)?,
+            float_slot(Z.name)?,
+        ];
+        let dimension = |name| {
+            let index = float_slot(name)?;
+            let parameter = &class.parameters[index];
+            if !matches!(parameter.requirement, Requirement::Required)
+                || !geometry::allows_box_extent(parameter.constraints)
             {
                 return Err(invalid);
             }
@@ -65,7 +67,7 @@ impl Plan {
             dimension(DEPTH.name)?,
         ];
         for (index, parameter) in class.parameters.iter().enumerate() {
-            if index != position && !dimensions.contains(&index) {
+            if !coordinates.contains(&index) && !dimensions.contains(&index) {
                 return Err(BindingError::UnhandledProperty {
                     class: class.name,
                     property: parameter.name,
@@ -73,14 +75,14 @@ impl Plan {
             }
         }
         Ok(Self::Box {
-            position,
+            coordinates,
             dimensions,
         })
     }
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) struct RegistryMismatch;
+struct RegistryMismatch;
 
 pub(crate) struct Lowering {
     registry: ClassRegistry,
@@ -107,11 +109,28 @@ impl Lowering {
         Ok(Self { registry, plans })
     }
 
-    pub fn registry(&self) -> &ClassRegistry {
-        &self.registry
+    fn plan(&self, id: ClassId) -> &Plan {
+        self.plans[id.0].as_ref().expect("concrete class")
     }
 
-    pub fn lower(&self, tree: &ObjectTree) -> Result<Scene, RegistryMismatch> {
+    pub fn analyze(&self, document: &Document) -> Result<Scene, Vec<Diagnostic>> {
+        let tree = self.validate(document)?;
+        Ok(self
+            .lower(&tree)
+            .expect("tree validated with this registry"))
+    }
+
+    fn validate<'doc>(
+        &'doc self,
+        document: &'doc Document,
+    ) -> Result<ObjectTree<'doc>, Vec<Diagnostic>> {
+        semantic::validate(document, &self.registry, |class, index, value, span| {
+            self.plan(class.id)
+                .validate_argument(index, class.parameters[index].name, value, span)
+        })
+    }
+
+    fn lower(&self, tree: &ObjectTree) -> Result<Scene, RegistryMismatch> {
         // Class IDs and property slots are meaningful only in the original registry.
         if !std::ptr::eq(tree.registry(), &self.registry) {
             return Err(RegistryMismatch);
@@ -122,18 +141,15 @@ impl Lowering {
             let properties = tree.properties(id);
             let value = |index: usize| properties[index].expect("bound property").value();
             // Validation admits only concrete classes from the bound registry.
-            match self.plans[instance.class_id.0]
-                .as_ref()
-                .expect("concrete class")
-            {
+            match self.plan(instance.class_id) {
                 Plan::Box {
-                    position,
+                    coordinates,
                     dimensions,
                 } => {
                     debug_assert!(instance.children.is_empty());
                     nodes.push(Node {
                         name: instance.name.map(str::to_owned),
-                        position: value(*position).vec3(),
+                        position: coordinates.map(|index| value(index).float()),
                         geometry: Primitive::Box {
                             size: dimensions.map(|index| value(index).float()),
                         },

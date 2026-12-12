@@ -7,7 +7,7 @@
 
 The [class declarations](../../crates/puppet-core/src/classes.rs) define a
 single inheritance chain. The abstract root `Object` has no properties.
-`Spatial` introduces `position` and `Primitive` inherits it unchanged. Both
+`Spatial` introduces `x`, `y` and `z`. `Primitive` inherits all three. Both
 are abstract. The concrete class `Box` adds `width`, `height` and `depth`.
 Built-in class names use PascalCase and lookup is case-sensitive. Only `Box`
 can appear in source. A document requires at least one root box. Instance
@@ -18,7 +18,7 @@ names are optional and must be unique. All built-in child lists are empty.
 | `width` | Float | Required | Positive length along X in meters |
 | `height` | Float | Required | Positive length along Y in meters |
 | `depth` | Float | Required | Positive length along Z in meters |
-| `position` | Vec3 | Default `[0, 0, 0]` | Center in meters |
+| `x`, `y`, `z` | Float | Default `0` per axis | Center in meters |
 
 ## Parameter types and constraints
 
@@ -31,31 +31,21 @@ to construct a separate runtime `Value`.
 | --- | --- | --- |
 | Float | Integer or decimal literal | Finite IEEE 754 binary32 (`f32`) |
 | Int | Integer literal only, so `1.0` is invalid | Exact signed `i64`, −9223372036854775808 through 9223372036854775807 |
-| Vec3 | Array of exactly three Float inputs | `[f32; 3]` |
 
 Float conversion rounds once to the nearest representable value, breaking
 ties toward an even significand. It accepts signed zero and subnormal results.
 The smallest positive result is 2⁻¹⁴⁹ and the largest magnitude is
 (2 − 2⁻²³) × 2¹²⁷. A non-finite result or a nonzero literal rounded to zero
 is an error. Integer spellings for Float go directly to `f32` without an
-intermediate `i64` or `f64`. Each Vec3 component follows the same rules.
+intermediate `i64` or `f64`.
 
 [Constraints](../../crates/puppet-core/src/constraints.rs) run on converted
-values. `Positive` checks only that a Float or Int exceeds zero. `Minimum`
-and `Maximum` are inclusive and require finite bounds of the declared scalar
-type. All constraints must hold. The first violation explains the failure.
-The Float-only `BoxHalfExtent` rule checks that multiplying by 0.5 still
-gives a positive length before mesh construction. In either order, these
-two checks report a positivity error for zero or negative dimensions.
-Only a positive dimension can produce a half-extent underflow diagnostic.
-
-**Compatibility at the Box size limit.** The smallest usable stored dimension
-is 2 × 2⁻¹⁴⁹. An input exactly at the midpoint 3 × 2⁻¹⁵⁰ rounds up to that
-value by the ties-to-even rule. A decimal just below the midpoint can round
-to the midpoint in `f64`, then up in `f32`. Earlier builds accepted such
-dimensions. Direct conversion rounds them down to 2⁻¹⁴⁹, whose half rounds
-to zero, so validation reports `P005`. This also explains why the same input
-remains valid as a position component.
+values. Each bound must be finite and match the parameter type exactly.
+`Gt` and `Lt` exclude their endpoint. `Gte` and `Lte` include it. All constraints
+must hold. The first violation explains the failure. The registry checks that
+at least one value is representable by testing the greatest permitted value
+against all bounds. For a strict upper bound it uses the preceding integer
+or the next lower Float. For example, no Int satisfies both `Gt(3)` and `Lt(4)`.
 
 A required parameter must be supplied. An omitted optional parameter has no
 value. A defaulted parameter uses its declared value on omission. Defaults
@@ -63,7 +53,7 @@ already have a runtime type and must match it exactly, contain only finite
 numbers and pass every constraint. For example, the synthetic classes in
 [the numeric tests](../../crates/puppet-core/src/semantic/tests/numeric.rs)
 exercise an Int with a default of 32 and inclusive bounds of 3 and 64.
-Only Float and Vec3 appear in built-in classes.
+All built-in properties use Float.
 
 ## Diagnostics
 
@@ -77,9 +67,8 @@ their names. Empty documents and duplicate names get box-specific help when
 - `P003` covers unknown blocks, nested blocks and unknown properties.
 - `P004` covers an empty document or a missing required property.
 - `P005` covers type mismatches, numeric range errors and constraint failures.
-  Invalid vector lengths point to the array. Component errors identify the
-  individual element. Underflow during conversion and during halving have
-  distinct diagnostics.
+  Each failing property points to its own literal. Underflow during conversion
+  and during halving have distinct diagnostics.
 
 ## Class resolution
 
@@ -96,11 +85,30 @@ errors in the built-ins and fail registry initialization independently of
 source diagnostics. During the same initialization, [lowering](../../crates/puppet-core/src/lowering.rs)
 binds each concrete class explicitly to a conversion plan. A subclass must
 select a conversion even if its parent already has one. The box plan requires
-a guaranteed Vec3 position, three required Float dimensions with both
-positivity and half-extent checks, and no permitted children.
-It records all four property slots and rejects any additional property, including
+three guaranteed Float coordinates, three required Float dimensions whose
+bounds imply positive values, and no permitted children. Binding rejects
+any dimension whose maximum leaves no representable positive half-extent.
+It records all six property slots and rejects additional properties, including
 inherited and optional ones. An unsupported class or an incompatible layout
 produces a `BindingError` during initialization.
+
+## Class-specific validation
+
+After conversion and general constraints succeed, the validator passes the
+argument and its source span to the bound class plan. The Box plan selects
+the three dimension slots, including inherited slots, and invokes
+[geometry validation](../../crates/puppet-core/src/geometry.rs). It shares
+the half-extent calculation with mesh generation. Zero and negative lengths
+fail `Gt(Float(0))` first. A positive length whose half rounds to zero produces
+one `P005` on the literal. Coordinates skip this check.
+
+**Compatibility at the Box size limit.** The smallest usable stored dimension
+is 2 × 2⁻¹⁴⁹. An input exactly at the midpoint 3 × 2⁻¹⁵⁰ rounds up to that
+value by the ties-to-even rule. A decimal just below the midpoint can round
+to the midpoint in `f64`, then up in `f32`. Earlier builds accepted such
+dimensions. Direct conversion rounds them down to 2⁻¹⁴⁹, whose half rounds
+to zero, so validation reports `P005`. This also explains why the same input
+remains valid as a coordinate.
 
 ## Object tree and lowering
 
@@ -125,9 +133,9 @@ The tree borrows the registry used for validation. Lowering returns
 `RegistryMismatch` if the tree came from another registry, before reading any
 class ID or property slot. This is an internal error independent of source diagnostics.
 
-Lowering reads the plan for each root's class. The box plan reads
-`position` and assembles `Primitive::Box::size` in `[width, height, depth]`
-order regardless of source or registry order. Classes can share a
+Lowering reads the plan for each root's class. The box plan assembles
+`Node::position` from `[x, y, z]` and `Primitive::Box::size` from
+`[width, height, depth]` regardless of source or registry order. Classes can share a
 conversion plan while retaining distinct identities in the HIR.
 To add a primitive using existing parameter types, declare and register its
 class, implement lowering and mesh generation for its geometry, and test it.
@@ -139,5 +147,9 @@ The parser and exporter remain independent of the class hierarchy.
 Each box is centered on its local origin. Its six faces have four independent
 vertices each, flat outward normals, and two counterclockwise triangles as
 viewed from outside. Translation stays on the node.
+
+The primitive retains the converted length. The mesh stores signed half-lengths
+as `f32`. Near zero, rounding can move both faces. For example, stored lengths
+of 3, 4 and 5 multiples of 2⁻¹⁴⁹ all produce a mesh spanning 4 such units.
 
 Run `cargo test -p puppet-core` for registry, validation, lowering and mesh tests.
