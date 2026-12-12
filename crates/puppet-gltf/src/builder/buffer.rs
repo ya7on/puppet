@@ -28,10 +28,20 @@ impl GltfBuilder {
         self.root.push(accessor)
     }
 
-    fn vectors(&mut self, vectors: &[[f32; 3]]) -> Accessor {
+    pub(super) fn uvs(&mut self, uvs: &[[f32; 2]]) -> Index<Accessor> {
+        let accessor = self.vectors(uvs);
+        self.root.push(accessor)
+    }
+
+    fn vectors<const N: usize>(&mut self, vectors: &[[f32; N]]) -> Accessor {
+        let kind = match N {
+            2 => Type::Vec2,
+            3 => Type::Vec3,
+            _ => unreachable!("only UVs, positions and normals use float vectors"),
+        };
         let bytes = vectors.iter().flatten().copied().flat_map(f32::to_le_bytes);
         let view = self.view(Target::ArrayBuffer, bytes);
-        accessor(view, vectors.len(), ComponentType::F32, Type::Vec3)
+        accessor(view, vectors.len(), ComponentType::F32, kind)
     }
 
     pub(super) fn indices(&mut self, indices: &[u32]) -> Index<Accessor> {

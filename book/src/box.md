@@ -5,6 +5,8 @@
 A `Box` is a solid rectangular shape with edges parallel to its local
 axes. Use one block per part. For a cube, set all three dimensions equal.
 
+See the [UV layout](uv.md#plane-and-box) for placing an image on this shape.
+
 ## Properties
 
 | Property | Type | Meaning (lengths in meters) | Default | Defined by |

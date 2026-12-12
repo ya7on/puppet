@@ -95,6 +95,15 @@ fn multiple_meshes_round_trip_through_the_binary_container() {
                 .into_u32()
                 .eq(data.indices.iter().copied())
         );
+        assert!(
+            reader
+                .read_tex_coords(0)
+                .unwrap()
+                .into_f32()
+                .eq(data.uvs.iter().copied()),
+            "UV stream on node {}",
+            node.index()
+        );
         let bounds = primitive.bounding_box();
         let half = half_extents[node.index()];
         assert_eq!(bounds.min, half.map(|x| -x));
@@ -109,7 +118,7 @@ fn each_stream_has_its_own_tightly_packed_aligned_view() {
     let mut bytes = Vec::new();
     write_glb(&scene, &mut bytes).unwrap();
     let glb = Gltf::from_slice(&bytes).unwrap();
-    assert_eq!(glb.views().len(), 3 * scene.nodes().len());
+    assert_eq!(glb.views().len(), 4 * scene.nodes().len());
     assert_eq!(glb.accessors().len(), glb.views().len());
 
     let mut offset = 0;
@@ -117,6 +126,8 @@ fn each_stream_has_its_own_tightly_packed_aligned_view() {
         let primitive = mesh.primitives().next().unwrap();
         let positions = primitive.get(&Semantic::Positions).unwrap();
         let normals = primitive.get(&Semantic::Normals).unwrap();
+        let uvs = primitive.get(&Semantic::TexCoords(0)).unwrap();
+        assert_eq!(uvs.count(), positions.count(), "one UV per vertex");
         let indices = primitive.indices().unwrap();
         for (accessor, component, dimensions, target) in [
             (
@@ -131,6 +142,7 @@ fn each_stream_has_its_own_tightly_packed_aligned_view() {
                 Dimensions::Vec3,
                 Target::ArrayBuffer,
             ),
+            (uvs, DataType::F32, Dimensions::Vec2, Target::ArrayBuffer),
             (
                 indices,
                 DataType::U32,

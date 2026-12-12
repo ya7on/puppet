@@ -5,6 +5,8 @@
 Use a `Cylinder` for round columns, tapered supports, cones and polygonal
 prisms. Choose a radius for each end and a count of flat sides.
 
+See the [UV layout](uv.md#cylinder) for placing an image on this shape.
+
 ## Properties
 
 | Property | Type | Meaning | Default | Defined by |

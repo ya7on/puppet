@@ -207,6 +207,14 @@ exit code at `0` on success. Unused materials stay out of the GLB.
 cargo run -- bake examples/red_cube.puppet -o output/red_cube.glb
 ```
 
+## Apply an image in a 3D editor
+
+Every exported shape includes [UV coordinates](https://ya7on.github.io/puppet/uv.html)
+in `TEXCOORD_0`. A plane uses the full image and a box uses a 3 × 2 grid.
+The seam on round shapes runs along the back (−Z). Assign an image in
+your editor. Puppet supports solid colors in source files and generates
+the UV layout automatically. Stretching the model can stretch the image.
+
 ## Paths
 
 `puppet bake [--open] <INPUT> [-o <OUTPUT>]` accepts relative and absolute paths.

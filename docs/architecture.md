@@ -47,7 +47,9 @@ lowering stay private to `puppet-core` behind `analyze`.
 
 Both commands call `analyze` and print `Analysis::warnings()`. The `check`
 command stops there. Only `bake` calls `Analysis::into_scene()` and converts
-the resulting scene to meshes.
+the resulting scene to meshes. Each primitive generates its own UV layout
+alongside the positions and normals. The exporter writes the resulting
+coordinates as `TEXCOORD_0`.
 The exporter maps `Scene<Mesh>`
 to a typed `gltf::json::Root` and an embedded buffer. It encodes each node's
 intrinsic YXZ rotation as a unit quaternion. It converts sRGB colors

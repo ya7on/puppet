@@ -35,15 +35,17 @@ converts each sRGB channel to a linear value for `baseColorFactor`. It sets
 alpha to one and `metallicFactor` to zero. Roughness defaults to one.
 The builder preserves material names and maps scene IDs to typed glTF
 indices. Multiple primitives can share an index. An unpainted primitive
-omits `material`. Solid colors need no UVs, textures or extra binary data.
+omits `material`. All primitives carry `TEXCOORD_0`, even without a material.
+The exporter embeds no images or samplers.
 
-Each mesh contributes three tightly packed, little-endian streams in order.
+Each mesh contributes four tightly packed, little-endian streams in order.
 Each stream has a separate buffer view with a four-byte-aligned offset.
 
 | Stream | Accessor | Buffer target |
 | --- | --- | --- |
 | Local positions | `VEC3` of `f32` | `ARRAY_BUFFER` |
 | Normals | `VEC3` of `f32` | `ARRAY_BUFFER` |
+| Texture coordinates (`TEXCOORD_0`) | `VEC2` of `f32` | `ARRAY_BUFFER` |
 | Triangle indices | `SCALAR` of `u32` | `ELEMENT_ARRAY_BUFFER` |
 
 `write_glb` serializes the root and checks the padded GLB length against the

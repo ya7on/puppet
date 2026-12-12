@@ -4,6 +4,8 @@
 
 Use a sphere for a ball, a joint or the head of a figure.
 
+See the [UV layout](uv.md#sphere-and-capsule) for placing an image on this shape.
+
 ## Properties
 
 | Property | Type | Meaning | Default | Defined by |
