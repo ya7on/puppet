@@ -22,6 +22,16 @@ fn output_paths_and_model_references_are_validated_without_a_filesystem() {
         ("Resource {}", "Missing required property 'output'"),
         (r#"Resource { output:" " }"#, "Invalid output"),
         (r#"Resource { output:"/invalid" }"#, "Invalid output"),
+        #[cfg(windows)]
+        (
+            r#"Model {input:ball output:"C:model.glb"}"#,
+            "Invalid output",
+        ),
+        #[cfg(windows)]
+        (
+            r#"Texture {input:grain output:"d:map.png"} Noise grain {}"#,
+            "Invalid output",
+        ),
         ("Model { input:ball }", "Missing required property 'output'"),
         (
             r#"Model {output:"a.glb"}"#,

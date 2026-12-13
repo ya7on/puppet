@@ -77,7 +77,8 @@
    input and checks both references. Mix defaults to equal shares.
    Model inputs must contain geometry. Every selected animation is unique
    within its list and targets only nodes inside the selected subtree.
-   Both commands validate source-relative output paths. Check resolves
+   Both commands validate source-relative output paths. On Windows this
+   excludes drive-relative paths such as `C:part.glb`. Check resolves
    existing path prefixes without creating missing directories or files.
    It then prints `OK` to stdout and exits successfully.
 4. Only `bake` continues. The CLI creates all output directories and
