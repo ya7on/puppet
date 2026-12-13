@@ -97,6 +97,11 @@ Declaration order does not matter. You can combine a generated map with
 an external one. Use the same spelling and capitalization as the output
 to ensure a match on a clean checkout.
 
+A material can also use a symbolic link to a declared PNG. For example,
+if `alias.png` points to `speckle.png`, you can use
+`albedo_texture: "alias.png"` before the first bake. A relative link
+target starts in the directory containing the link.
+
 ### Albedo texture {#albedo_texture}
 
 Use an sRGB image. White `albedo_color` keeps the original colors. A tint

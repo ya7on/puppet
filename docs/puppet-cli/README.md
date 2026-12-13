@@ -10,9 +10,12 @@ Both commands call [assets.rs](../../crates/puppet-cli/src/assets.rs) to
 resolve material paths relative to the source directory. A matching PNG
 output takes precedence over stale data. The lookup resolves existing
 parent aliases, retains the leaf name for a symlink being replaced, and
-can follow an input link to an existing output. Use identical spellings
-for missing names, including case. Only external inputs are read and
-protected by canonical path. Missing external files, invalid PNG
+follows material links one at a time. Each entry is matched against
+declared destinations before following the next link, even if the final
+PNG is missing. Cycles and unmatched links go through the external image
+loader. Use identical spellings for missing names, including case.
+Only external inputs are read and protected by canonical path.
+Missing external files, invalid PNG
 or JPEG data and mismatched scalar map dimensions give `P006`.
 `puppet_gltf::Textures::prepare` uses the declared dimensions for generated maps.
 After each PNG is staged, `Maps::supply` shares its RGB buffer across all

@@ -83,12 +83,18 @@ fn generated_input<'a, T>(outputs: &'a HashMap<PathBuf, T>, path: &Path) -> Opti
     if outputs.is_empty() {
         return None;
     }
-    let entry = output::publication_path(path).ok()?;
-    outputs.get(&entry).or_else(|| {
-        if entry.is_symlink() {
-            outputs.get(&entry.canonicalize().ok()?)
-        } else {
-            None
+    let mut entry = output::publication_path(path).ok()?;
+    let mut visited = HashSet::new();
+    loop {
+        // Publication replaces this entry even if it currently points elsewhere.
+        if let Some(input) = outputs.get(&entry) {
+            return Some(input);
         }
-    })
+        let target = fs::read_link(&entry).ok()?;
+        let next = entry.parent()?.join(target);
+        if !visited.insert(entry) {
+            return None;
+        }
+        entry = output::publication_path(&next).ok()?;
+    }
 }
