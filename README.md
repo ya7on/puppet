@@ -69,6 +69,7 @@ Use `input` to name a shape or a `Spatial` group. Puppet exports that
 node and its descendants with their local transforms. Select animations
 explicitly with `animations: [jump]`. Omit the list for a static model.
 Set `output` to a unique path relative to the UTF-8 `.puppet` file.
+On Windows, omit the drive letter.
 For example, add this block to `stand.puppet` to also save the ball alone.
 
 ```text

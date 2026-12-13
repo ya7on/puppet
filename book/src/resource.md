@@ -27,6 +27,10 @@ neither reserves `draft.glb` nor creates a directory.
 
 Quote a nonempty filename relative to the directory containing the
 `.puppet` file. [Bake](bake.md) creates missing directories.
-Choose a separate output for each Model and Texture. An absolute or empty
-path, or a path repeated across exports, gives [P005](errors.md#p005). Two different paths resolving
-to the same destination or a protected input give [P006](errors.md#p006).
+Choose a separate output for each Model and Texture. Empty, rooted or
+repeated output paths give [P005](errors.md#p005). On Windows, a drive
+prefix such as `C:ornament.glb` also gives P005. Use `parts/ornament.glb`
+to save the model under the source directory.
+
+Two different paths resolving to the same destination or a protected input
+give [P006](errors.md#p006).
