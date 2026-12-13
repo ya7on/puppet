@@ -138,8 +138,9 @@ segment counts at their boundaries, so equivalent constraints bind regardless
 of declaration order. All shapes bind the shared material reference.
 The material plan binds the color and both factor slots by name, checking
 their types, defaults and constraints. Binding records the
-property slots and rejects additional properties, including inherited and
-optional ones. An unsupported class or an incompatible layout
+property slots. Every plan checks each resolved slot against the ones it
+consumes. An unhandled property reports its class and name, even when
+inherited, optional or defaulted. An unsupported class or an incompatible layout
 produces a `BindingError` during initialization.
 
 ## Class-specific validation

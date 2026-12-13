@@ -66,13 +66,12 @@ impl Plan {
 
     pub(super) fn bind(class: &ResolvedClass) -> Result<Self, BindingError> {
         let invalid = BindingError::IncompatibleAnimation(class.name);
-        if class.name == ANIMATION.name && class.parameters.len() == ANIMATION.parameters.len() {
-            let [tracks] = bind_parameters(class, [TRACKS], invalid)?;
+        if class.name == ANIMATION.name {
+            let [tracks] = bind_exact(class, [TRACKS], invalid)?;
             return Ok(Self::Animation { tracks });
         }
-        if class.name == TRACK.name && class.parameters.len() == TRACK.parameters.len() {
-            let [target, parameter, keys] =
-                bind_parameters(class, [TARGET, PARAMETER, KEYS], invalid)?;
+        if class.name == TRACK.name {
+            let [target, parameter, keys] = bind_exact(class, [TARGET, PARAMETER, KEYS], invalid)?;
             return Ok(Self::Track {
                 target,
                 parameter,
@@ -80,18 +79,14 @@ impl Plan {
             });
         }
         if class.name == OBJECT.name {
-            return if class.parameters.is_empty() {
-                Ok(Self::Object)
-            } else {
-                Err(BindingError::IncompatibleGroup(class.name))
-            };
+            ensure_handled(class, |_| false)?;
+            return Ok(Self::Object);
         }
         if class.name == SPATIAL.name {
-            let invalid = BindingError::IncompatibleGroup(class.name);
-            if class.parameters.len() != SPATIAL.parameters.len() {
-                return Err(invalid);
-            }
-            return TransformSlots::bind(class, invalid).map(Self::Spatial);
+            let transform =
+                TransformSlots::bind(class, BindingError::IncompatibleGroup(class.name))?;
+            ensure_handled(class, |index| transform.contains(index))?;
+            return Ok(Self::Spatial(transform));
         }
         // Sharing a base class does not imply sharing its geometry.
         if class.name == BOX.name {
@@ -143,10 +138,7 @@ impl Plan {
     fn bind_material(class: &ResolvedClass) -> Result<Self, BindingError> {
         let invalid = BindingError::IncompatibleMaterial;
         let parameters = [ALBEDO_COLOR, METALLIC, ROUGHNESS];
-        if class.parameters.len() != parameters.len() {
-            return Err(invalid);
-        }
-        let [albedo, metallic, roughness] = bind_parameters(class, parameters, invalid)?;
+        let [albedo, metallic, roughness] = bind_exact(class, parameters, invalid)?;
         Ok(Self::Material {
             albedo,
             metallic,
@@ -311,16 +303,15 @@ impl PrimitiveSlots {
             material,
         })
     }
-
-    fn contains(&self, index: usize) -> bool {
-        self.material == Some(index)
-            || self.transform.position.contains(&index)
-            || self.transform.rotation.contains(&index)
-            || self.transform.scale.contains(&index)
-    }
 }
 
 impl TransformSlots {
+    fn contains(&self, index: usize) -> bool {
+        self.position.contains(&index)
+            || self.rotation.contains(&index)
+            || self.scale.contains(&index)
+    }
+
     fn bind(class: &ResolvedClass, invalid: BindingError) -> Result<Self, BindingError> {
         Ok(Self {
             position: bind_parameters(class, POSITION, invalid)?,
@@ -356,13 +347,35 @@ fn bind_slots<const N: usize>(
     for (slot, name) in geometry.iter_mut().zip(names) {
         *slot = class.slot(name).ok_or(invalid)?;
     }
+    ensure_handled(class, |index| {
+        common.material == Some(index)
+            || common.transform.contains(index)
+            || geometry.contains(&index)
+    })?;
+    Ok((common, geometry))
+}
+
+fn bind_exact<const N: usize>(
+    class: &ResolvedClass,
+    parameters: [Parameter; N],
+    invalid: BindingError,
+) -> Result<[usize; N], BindingError> {
+    let indices = bind_parameters(class, parameters, invalid)?;
+    ensure_handled(class, |index| indices.contains(&index))?;
+    Ok(indices)
+}
+
+fn ensure_handled(
+    class: &ResolvedClass,
+    handles: impl Fn(usize) -> bool,
+) -> Result<(), BindingError> {
     for (index, parameter) in class.parameters.iter().enumerate() {
-        if !common.contains(index) && !geometry.contains(&index) {
+        if !handles(index) {
             return Err(BindingError::UnhandledProperty {
                 class: class.name,
                 property: parameter.name,
             });
         }
     }
-    Ok((common, geometry))
+    Ok(())
 }
