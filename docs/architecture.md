@@ -8,6 +8,7 @@ The root [Cargo.toml](../Cargo.toml) defines the Rust workspace and dependency v
 | [puppet-parser](puppet-parser/README.md) | Tokenizes source text, builds a generic AST, and renders source diagnostics. |
 | [puppet-core](puppet-core/README.md) | Resolves built-in classes, validates and lints the object tree, builds a typed scene, and generates triangle meshes. |
 | [puppet-gltf](puppet-gltf/README.md) | Encodes meshed scenes as self-contained GLB files. |
+| [puppet-texture](puppet-texture/README.md) | Samples deterministic CPU textures into RGB images and writes PNG streams. |
 
 The CLI calls each stage through its typed API. The parser owns source spans,
 keeps duplicate properties, decodes quoted strings, preserves numeric spellings and decodes six-digit

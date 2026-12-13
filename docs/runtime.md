@@ -149,3 +149,12 @@ writing to stderr fails.
 
 If the system reports a launch error, the CLI warns on stderr and still exits
 with code `0`. It cannot detect viewer errors after the system accepts the request.
+
+## CPU texture library
+
+[puppet-texture](puppet-texture/README.md) can also run independently.
+Construct a size and noise source before allocating pixels. Rendering
+samples normalized pixel centers on the CPU, then quantizes the result
+to RGB8. Encoding borrows that buffer and writes the PNG header, image
+data and end marker. It returns errors from all three stages and the
+final flush. The caller owns the stream.
