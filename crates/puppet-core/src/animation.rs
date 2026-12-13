@@ -30,7 +30,34 @@ pub struct Keyframe {
     pub value: [f64; 3],
 }
 
-pub(crate) type Axis = Vec<(f32, f32)>;
+pub(crate) type Axis = Vec<AxisKey>;
+
+#[derive(Clone, Copy)]
+pub(crate) struct AxisKey {
+    pub time: f32,
+    pub value: f32,
+    pub outgoing: Interpolation,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Interpolation {
+    Linear,
+    EaseIn,
+    EaseOut,
+    EaseInOut,
+}
+
+impl Interpolation {
+    fn progress(self, t: f64) -> f64 {
+        match self {
+            Self::Linear => t,
+            Self::EaseIn => t * t,
+            Self::EaseOut => t * (2. - t),
+            Self::EaseInOut if t < 0.5 => 2. * t * t,
+            Self::EaseInOut => 1. - 2. * (1. - t).powi(2),
+        }
+    }
+}
 
 fn lerp(a: f64, b: f64, t: f64) -> f64 {
     // Preserve a constant component even at the largest Float magnitudes.
@@ -38,17 +65,40 @@ fn lerp(a: f64, b: f64, t: f64) -> f64 {
 }
 
 fn at(keys: &Axis, time: f32) -> f64 {
-    let i = keys.partition_point(|&(t, _)| t < time);
+    let i = keys.partition_point(|key| key.time < time);
     if i == keys.len() {
-        return f64::from(keys[i - 1].1);
+        return f64::from(keys[i - 1].value);
     }
-    let (end, b) = keys[i];
-    if i == 0 || end == time {
-        return f64::from(b);
+    let b = keys[i];
+    if i == 0 || b.time == time {
+        return f64::from(b.value);
     }
-    let (start, a) = keys[i - 1];
-    let t = (f64::from(time) - f64::from(start)) / (f64::from(end) - f64::from(start));
-    lerp(f64::from(a), f64::from(b), t)
+    let a = keys[i - 1];
+    let t = duration(a.time, time) / duration(a.time, b.time);
+    lerp(
+        f64::from(a.value),
+        f64::from(b.value),
+        a.outgoing.progress(t),
+    )
+}
+
+fn duration(start: f32, end: f32) -> f64 {
+    f64::from(end) - f64::from(start)
+}
+
+// A merged interval lies inside one original segment per axis. Limit each
+// chord to 1/32 of that segment for at most 1/2048 normalized quadratic error.
+fn easing_steps(keys: &Axis, start: f32, end: f32) -> usize {
+    const STEPS_PER_CURVE: f64 = 32.;
+    let i = keys.partition_point(|key| key.time <= start);
+    if i == 0 || i == keys.len() {
+        return 1;
+    }
+    let (a, b) = (keys[i - 1], keys[i]);
+    if a.outgoing == Interpolation::Linear || a.value == b.value {
+        return 1;
+    }
+    (STEPS_PER_CURVE * duration(start, end) / duration(a.time, b.time)).ceil() as usize
 }
 
 pub(crate) fn combine(
@@ -58,29 +108,61 @@ pub(crate) fn combine(
     let mut times: Vec<_> = axes
         .iter()
         .flatten()
-        .flat_map(|axis| axis.iter().map(|k| k.0))
+        .flat_map(|axis| axis.iter().map(|k| k.time))
         .collect();
     times.sort_unstable_by(f32::total_cmp);
     times.dedup();
     let mut keys = Vec::with_capacity(times.len());
-    for time in times {
-        let key = Keyframe {
-            time,
-            value: axes.map(|axis| axis.map_or(0., |keys| at(keys, time))),
-        };
-        if property == TransformProperty::Rotation
-            && let Some(&prev) = keys.last()
-        {
-            subdivide(&mut keys, prev, key)?;
+    keys.push(sample(axes, times[0]));
+    for &[start, end] in times.array_windows() {
+        let steps = axes
+            .iter()
+            .flatten()
+            .map(|axis| easing_steps(axis, start, end))
+            .max()
+            .expect("a channel has an animated axis");
+        let interval_start = keys.len();
+        for step in 1..=steps {
+            let prev = keys[keys.len() - 1];
+            let time = if step == steps {
+                end
+            } else {
+                intermediate_time(start, end, step as f64 / steps as f64, prev.time)?
+            };
+            let key = sample(axes, time);
+            if property == TransformProperty::Rotation {
+                let used = keys.len() - interval_start;
+                subdivide(&mut keys, prev, key, used)?;
+            }
+            keys.push(key);
         }
-        keys.push(key);
     }
     Ok(keys)
 }
 
+fn sample(axes: [Option<&Axis>; 3], time: f32) -> Keyframe {
+    Keyframe {
+        time,
+        value: axes.map(|axis| axis.map_or(0., |keys| at(keys, time))),
+    }
+}
+
+fn intermediate_time(start: f32, end: f32, t: f64, last: f32) -> Result<f32, &'static str> {
+    let time = lerp(f64::from(start), f64::from(end), t) as f32;
+    if time <= last || time >= end {
+        return Err("Animation keys are too close for intermediate times");
+    }
+    Ok(time)
+}
+
 // Quaternion interpolation takes the shortest arc. Split long turns, and
 // approximate simultaneous Euler motion with a finer angular step.
-fn subdivide(keys: &mut Vec<Keyframe>, a: Keyframe, b: Keyframe) -> Result<(), &'static str> {
+fn subdivide(
+    keys: &mut Vec<Keyframe>,
+    a: Keyframe,
+    b: Keyframe,
+    used: usize,
+) -> Result<(), &'static str> {
     const SINGLE_AXIS_STEP: f64 = 120.;
     const COMPOUND_STEP: f64 = 4.;
     const MAX_STEPS: usize = 4096;
@@ -92,16 +174,13 @@ fn subdivide(keys: &mut Vec<Keyframe>, a: Keyframe, b: Keyframe) -> Result<(), &
         SINGLE_AXIS_STEP
     };
     let steps = (changes.iter().sum::<f64>() / limit).ceil() as usize;
-    if steps > MAX_STEPS {
+    if steps.max(1) > MAX_STEPS - used {
         return Err("Rotation interval needs more than 4096 steps");
     }
     let mut last = a.time;
     for i in 1..steps {
         let t = i as f64 / steps as f64;
-        let time = lerp(f64::from(a.time), f64::from(b.time), t) as f32;
-        if time <= last || time >= b.time {
-            return Err("Rotation keys are too close for intermediate times");
-        }
+        let time = intermediate_time(a.time, b.time, t, last)?;
         let value = std::array::from_fn(|j| lerp(a.value[j], b.value[j], t));
         keys.push(Keyframe { time, value });
         last = time;

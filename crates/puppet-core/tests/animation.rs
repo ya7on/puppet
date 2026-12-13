@@ -91,7 +91,20 @@ fn invalid_times_values_and_container_shapes_mark_the_offending_literal() {
         ("[]", "Empty", "[]"),
         ("[1]", "array", "1"),
         ("[[0]]", "pair", "[0]"),
-        ("[[0 1 2]]", "pair", "[0 1 2]"),
+        ("[[0 1 2][1 2]]", "string", "2"),
+        ("[[0 1 2 3]]", "pair", "[0 1 2 3]"),
+        (
+            r#"[[0 1 "step"][1 2]]"#,
+            "Unknown interpolation",
+            r#""step""#,
+        ),
+        (
+            r#"[[0 1 "Linear"][1 2]]"#,
+            "Unknown interpolation",
+            r#""Linear""#,
+        ),
+        (r#"[[0 1 "linear"]]"#, "last key", r#""linear""#),
+        (r#"[[0 1][1 2 "ease_in"]]"#, "last key", r#""ease_in""#),
         ("[[-1 0]]", "Negative", "-1"),
         ("[[1 2][0 3]]", "increase", "0"),
         ("[[1 2][1.00000001 3]]", "increase", "1.00000001"),
@@ -157,6 +170,7 @@ fn target_schema_and_animation_membership_are_checked() {
 fn rejects_unrepresentable_rotation_subdivisions_before_export() {
     for (keys, reason) in [
         ("[[0 0][1 10000000]]", "4096"),
+        (r#"[[0 0 "ease_out"][1 500000]]"#, "4096"),
         ("[[1 0][1.0000001 360]]", "close"),
     ] {
         reject(
@@ -167,6 +181,66 @@ fn rejects_unrepresentable_rotation_subdivisions_before_export() {
             "[turn]",
         );
     }
+}
+
+#[test]
+fn mixed_axes_keep_their_own_outgoing_curves_and_linear_defaults() {
+    let doc = parse(
+        r#"Sphere ball { radius:1 position_z:7 }
+        Animation { tracks:[x y] }
+        Track x { target:ball parameter:"position_x" keys:[[0 0 "ease_in"][4 16][8 0]] }
+        Track y { target:ball parameter:"position_y" keys:[[1 8 "ease_out"][3 0 "linear"][7 8]] }
+    "#,
+    )
+    .unwrap();
+    let scene = analyze(&doc).unwrap().into_scene();
+    let keys = &scene.animations()[0].channels[0].keys;
+    for (time, expected) in [
+        (0., [0., 8., 7.]),
+        (1., [1., 8., 7.]),
+        (2., [4., 2., 7.]),
+        (3., [9., 0., 7.]),
+        (4., [16., 2., 7.]),
+        (7., [4., 8., 7.]),
+        (8., [0., 8., 7.]),
+    ] {
+        let key = keys.iter().find(|k| k.time == time).unwrap();
+        assert_eq!(key.value, expected, "local position at {time}s");
+    }
+}
+
+#[test]
+fn eased_scale_slows_at_both_ends_and_preserves_constant_spans() {
+    let doc = parse(
+        r#"Sphere ball {radius:1}
+        Animation {tracks:[size]}
+        Track size {target:ball parameter:"scale_y"
+            keys:[[0 1 "ease_in_out"][4 9 "ease_in"][5 9]]}
+    "#,
+    )
+    .unwrap();
+    let scene = analyze(&doc).unwrap().into_scene();
+    let keys = &scene.animations()[0].channels[0].keys;
+    let whole_seconds: Vec<_> = keys
+        .iter()
+        .filter(|k| k.time.fract() == 0.)
+        .map(|k| k.value[1])
+        .collect();
+    assert_eq!(whole_seconds, [1., 2., 5., 8., 9., 9.], "scale by second");
+    assert!(
+        keys.iter().all(|k| (1.0..=9.).contains(&k.value[1])),
+        "no overshoot"
+    );
+}
+
+#[test]
+fn changing_curve_requires_distinct_float_sample_times() {
+    reject(
+        r#"Animation {tracks:[lift]}
+        Track lift {target:ball parameter:"position_y" keys:[[1 0 "ease_in"][1.0000001 1]]}"#,
+        "too close",
+        "[lift]",
+    );
 }
 
 #[test]

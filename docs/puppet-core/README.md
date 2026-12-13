@@ -26,7 +26,7 @@ at any depth. Optional instance names are unique across the document.
 | `tracks` | `Array<Ref<Track>>` | Required | Nonempty explicit membership |
 | `target` | `Ref<Object>` | Required | Object whose local transform changes |
 | `parameter` | String | Required | Case-sensitive component name |
-| `keys` | `Array<Array<Any>>` | Required | Nonempty list of time and value pairs |
+| `keys` | `Array<Array<Any>>` | Required | Nonempty list of times and values with optional outgoing modes |
 | `points` | `Array<Array<Float>>` | Required | One simple contour of local XZ pairs in meters |
 | `width` | Float | Required | Positive box, prism or plane length along X in meters |
 | `height` | Float | Required | Positive length along Y in meters |
@@ -252,7 +252,14 @@ Only inherited or direct Spatial components are eligible.
 Each `Animation.tracks` list selects its own set of axes. The
 [sampler](../../crates/puppet-core/src/animation.rs) groups by object ID
 and property in first-reference order, merges timestamps and interpolates
-each axis linearly with endpoint holds. Rotation intervals use at most 120°
+each axis with endpoint holds. An optional third string on a non-final
+key selects `linear` (the default), `ease_in`, `ease_out` or `ease_in_out`
+for the outgoing interval. Each changing quadratic segment is sampled at
+32 steps per span, rounding the count up on each subinterval formed by
+another axis. The sampler measures progress from the original key times.
+The exporter receives ordinary linear samples.
+
+Rotation intervals use at most 120°
 per step on a single changing axis or 4° of combined absolute changes for
 simultaneous axes. An interval requiring over 4096 steps or indistinguishable
 intermediate times fails with P005. This bounds subdivision and preserves

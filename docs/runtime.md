@@ -50,9 +50,10 @@
    All tracks are checked against their targets after reference resolution.
    Any-valued key elements retain concrete types. Only numeric components of
    local transforms can be animated. The motion compiler rejects empty lists,
-   invalid pairs, non-increasing or negative times, conflicting axes and
-   rotations that cannot be sampled within the supported limits. It combines
-   time grids for each explicitly referenced transform channel.
+   malformed keys, non-increasing or negative times, conflicting axes and
+   intervals that cannot be sampled within the supported limits. It validates
+   the optional outgoing mode on each non-final key. It merges the time grids
+   of selected axes and samples eased intervals before subdividing rotations.
    Lint rules run only after validation succeeds. Each material at any depth without a
    resolved reference produces one `W001`, including anonymous materials.
    Both commands print warnings in source order to stderr. Warnings leave

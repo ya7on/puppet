@@ -2,7 +2,7 @@
 use super::invalid;
 use crate::{
     TransformProperty,
-    animation::Axis,
+    animation::{Axis, AxisKey, Interpolation},
     classes::{POSITION, ROTATION, SCALE, SPATIAL},
     hir::ObjectTree,
     ids::InstanceId,
@@ -95,27 +95,66 @@ fn read_keys(
     if items.is_empty() {
         return Err(Box::new(
             invalid(input.span, "Empty key list")
-                .with_help("Supply at least one [time value] pair."),
+                .with_help("Supply at least one [time value] key."),
         ));
     }
     let mut keys = Vec::with_capacity(items.len());
     let mut previous: Option<(f32, Span)> = None;
-    for pair in items {
-        let [time, value] = tree.elements(pair.inner) else {
-            return Err(Box::new(
-                invalid(pair.span, "Expected a [time value] pair")
-                    .with_help("Write exactly two numbers inside each key."),
-            ));
+    for (index, item) in items.iter().enumerate() {
+        let (time, value, outgoing) = match tree.elements(item.inner) {
+            [time, value] => (time, value, Interpolation::Linear),
+            [_, _, mode] if index + 1 == items.len() => {
+                return Err(Box::new(
+                    invalid(mode.span, "Interpolation on the last key")
+                        .with_help("Remove the mode. The last key has no outgoing interval."),
+                ));
+            }
+            [time, value, mode] => (time, value, interpolation(tree, mode)?),
+            _ => {
+                return Err(Box::new(
+                    invalid(
+                        item.span,
+                        "Expected a time and value pair with an optional mode",
+                    )
+                    .with_help(r#"Write [time value] or [time value "mode"]."#),
+                ));
+            }
         };
         let seconds = key_time(time, previous)?;
         let sample = number(value, parameter.name)?;
         if let Some(rule) = parameter.violation(Value::Float(sample)) {
             return Err(Box::new(rule.diagnostic(parameter.name, value.span)));
         }
-        keys.push((seconds, sample));
+        keys.push(AxisKey {
+            time: seconds,
+            value: sample,
+            outgoing,
+        });
         previous = Some((seconds, time.span));
     }
     Ok(keys)
+}
+
+fn interpolation(
+    tree: &ObjectTree,
+    name: &Spanned<Value>,
+) -> Result<Interpolation, Box<Diagnostic>> {
+    let Value::String(_) = name.inner else {
+        return Err(Box::new(
+            invalid(name.span, "Expected an interpolation string")
+                .with_help("Quote the mode, for example \"ease_in\"."),
+        ));
+    };
+    match tree.string(name.inner) {
+        "linear" => Ok(Interpolation::Linear),
+        "ease_in" => Ok(Interpolation::EaseIn),
+        "ease_out" => Ok(Interpolation::EaseOut),
+        "ease_in_out" => Ok(Interpolation::EaseInOut),
+        mode => Err(Box::new(
+            invalid(name.span, format!("Unknown interpolation '{mode}'"))
+                .with_help("Use \"linear\", \"ease_in\", \"ease_out\" or \"ease_in_out\"."),
+        )),
+    }
 }
 
 fn key_time(time: &Spanned<Value>, previous: Option<(f32, Span)>) -> Result<f32, Box<Diagnostic>> {
