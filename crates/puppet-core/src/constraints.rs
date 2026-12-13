@@ -66,7 +66,7 @@ pub(crate) fn maximum(kind: Type, rules: &[Constraint]) -> Option<Value> {
     let mut max = match kind {
         Type::Float => Value::Float(f32::MAX),
         Type::Int => Value::Int(i64::MAX),
-        Type::Color | Type::Ref(_) | Type::Array(_) => return None,
+        Type::String | Type::Any | Type::Color | Type::Ref(_) | Type::Array(_) => return None,
     };
     for &rule in rules {
         if !rule.bound().valid_constant_for(kind) {

@@ -12,7 +12,7 @@ a class of problems. Read the message and the help line for the specific fix.
 | [`P002`](#p002) | Duplicate declaration | Repeated name or property |
 | [`P003`](#p003) | Invalid structure | Unknown class or property |
 | [`P004`](#p004) | Missing declaration | Empty model or missing dimension |
-| [`P005`](#p005) | Invalid value | Invalid number, contour, color value or material reference |
+| [`P005`](#p005) | Invalid value | Invalid number, contour, color, reference or animation data |
 | [`P006`](#p006) | File error | Input, output or path conflict |
 | [`P007`](#p007) | Export error | GLB encoding failure or size limit |
 | [`W001`](#w001) | Unused material | No shape references the material |
@@ -58,6 +58,8 @@ For other syntax errors, check the marked character and the text just
 before it. Match opening and closing braces, put a colon after each
 property name and use [decimal numbers](types.md#numeric-types) such as
 `0.5`. Start comments with `//`.
+
+An unterminated [string](types.md#strings) or invalid escape also gives P001.
 
 <a id="P002"></a>
 
@@ -207,6 +209,11 @@ Box post {
 
 If a coordinate contains a name such as `position_y: low`, replace the name with
 a number or omit the property to use zero.
+
+For [tracks](track.md), quote the property name and use one or more
+`[time value]` pairs. For example, replace `[[0 1] [0 2]]` with
+`[[0 1] [0.5 2]]` to separate the key times. Check that each animation
+references a component at most once per object.
 
 For `material: red`, check that a [material](material.md) named `red`
 exists. If Puppet marks `red` with `Box declared here`, that name belongs to

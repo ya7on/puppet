@@ -1,3 +1,4 @@
+mod animation;
 mod buffer;
 mod material;
 
@@ -49,6 +50,9 @@ impl GltfBuilder {
             if !source.children.is_empty() {
                 self.root.nodes[index.value()].children = Some(indices(&source.children));
             }
+        }
+        for animation in scene.animations() {
+            self.animation(animation, &nodes);
         }
         self.root.scene = Some(self.root.push(json::Scene {
             nodes: indices(scene.roots()),

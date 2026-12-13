@@ -178,6 +178,31 @@ pub(crate) const EXTRUDED_POLYGON: Class = Class {
     parameters: &[MATERIAL_REF, POINTS, HEIGHT],
 };
 
+const fn required(name: &'static str, kind: Type) -> Parameter {
+    Parameter {
+        name,
+        kind,
+        requirement: Requirement::Required,
+        constraints: &[],
+    }
+}
+
+pub(crate) const TARGET: Parameter = required("target", Type::Ref(OBJECT.name));
+pub(crate) const PARAMETER: Parameter = required("parameter", Type::String);
+pub(crate) const KEYS: Parameter = required("keys", Type::Array(&Type::Array(&Type::Any)));
+pub(crate) const TRACK: Class = Class {
+    name: "Track",
+    parent: Some(OBJECT.name),
+    parameters: &[TARGET, PARAMETER, KEYS],
+};
+
+pub(crate) const TRACKS: Parameter = required("tracks", Type::Array(&Type::Ref(TRACK.name)));
+pub(crate) const ANIMATION: Class = Class {
+    name: "Animation",
+    parent: Some(OBJECT.name),
+    parameters: &[TRACKS],
+};
+
 pub(crate) const BUILTINS: &[Class] = &[
     OBJECT,
     SPATIAL,
@@ -190,6 +215,8 @@ pub(crate) const BUILTINS: &[Class] = &[
     PRISM,
     EXTRUDED_POLYGON,
     MATERIAL,
+    ANIMATION,
+    TRACK,
 ];
 
 pub(crate) mod box_help {

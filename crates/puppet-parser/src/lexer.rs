@@ -11,6 +11,7 @@ use crate::{
 pub(crate) enum Token<'src> {
     Ident(&'src str),
     Number(&'src str),
+    String(&'src str),
     Color(&'src str),
     Punct(char),
 }
@@ -18,7 +19,9 @@ pub(crate) enum Token<'src> {
 impl fmt::Display for Token<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Ident(text) | Self::Number(text) | Self::Color(text) => f.write_str(text),
+            Self::Ident(text) | Self::Number(text) | Self::String(text) | Self::Color(text) => {
+                f.write_str(text)
+            }
             Self::Punct(c) => c.fmt(f),
         }
     }
@@ -72,7 +75,21 @@ pub(crate) fn lex(id: SourceId, source: &str) -> Result<Vec<(Token<'_>, Span)>, 
             }
             Token::Color(literal)
         });
+    let string = just('"')
+        .ignore_then(
+            choice((
+                none_of(['"', '\\'])
+                    .filter(|c: &char| !text::Char::is_newline(c))
+                    .ignored(),
+                just('\\').then(one_of(['"', '\\'])).ignored(),
+            ))
+            .repeated(),
+        )
+        .then_ignore(just('"'))
+        .to_slice()
+        .map(Token::String);
     let token = choice((
+        string,
         text::ascii::ident().map(Token::Ident),
         number,
         color,
@@ -132,7 +149,7 @@ pub(crate) fn lex(id: SourceId, source: &str) -> Result<Vec<(Token<'_>, Span)>, 
                     }
                     Diagnostic::new(DiagnosticCode::InvalidSyntax, span, error.to_string())
                         .with_label("incomplete token")
-                        .with_help("Check the preceding number or // comment marker.")
+                        .with_help("Check the preceding number, quoted string or // comment marker.")
                 })
                 .collect()
         })
