@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+mod common;
 
 use puppet_core::{Primitive, analyze};
 use puppet_parser::{
@@ -271,7 +271,7 @@ fn closed_flat_faces_follow_both_radii_with_outward_winding() {
             );
         }
 
-        let mut edges = HashSet::new();
+        common::topology::assert_closed(mesh, &source);
         let mut cap_triangles = [0, 0];
         for triangle in mesh.indices.as_chunks::<3>().0 {
             let [a, b, c] = triangle.map(|i| mesh.positions[i as usize]);
@@ -298,25 +298,11 @@ fn closed_flat_faces_follow_both_radii_with_outward_winding() {
                 assert_eq!(normal, [0., a[1].signum(), 0.], "{source}: {triangle:?}");
                 cap_triangles[usize::from(a[1] > 0.)] += 1;
             }
-            // Hard edges have separate indices. Compare endpoints geometrically.
-            let [p, q, r] = [a, b, c].map(|point| point.map(|v| (v + 0.).to_bits()));
-            for edge in [(p, q), (q, r), (r, p)] {
-                assert!(
-                    edges.insert(edge),
-                    "{source}: repeated edge {edge:?} on {triangle:?}"
-                );
-            }
         }
         assert_eq!(
             cap_triangles,
             [n * usize::from(bottom > 0.), n * usize::from(top > 0.)],
             "{source}"
         );
-        for &(p, q) in &edges {
-            assert!(
-                edges.contains(&(q, p)),
-                "{source}: open edge {p:?} -> {q:?}"
-            );
-        }
     }
 }

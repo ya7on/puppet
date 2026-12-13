@@ -1,3 +1,5 @@
+mod common;
+
 use puppet_core::{Primitive, analyze};
 use puppet_parser::parse;
 
@@ -43,7 +45,7 @@ fn cuboid_has_six_complete_outward_faces_with_flat_normals() {
     assert_eq!(mesh.indices.len(), 36);
 
     let mut faces = [const { Vec::new() }; 6];
-    let mut edges = Vec::new();
+    common::topology::assert_closed(mesh, "box");
     for triangle in mesh.indices.as_chunks::<3>().0 {
         let [a, b, c] = triangle.map(|idx| idx as usize);
         let n = mesh.normals[a];
@@ -68,18 +70,10 @@ fn cuboid_has_six_complete_outward_faces_with_flat_normals() {
         // Adjacent faces have separate indices for the same geometric corners.
         let [p, q, r] = [a, b, c].map(|i| mesh.positions[i]);
         faces[axis * 2 + usize::from(n[axis] > 0.)].push([p, q, r]);
-        edges.extend([(p, q), (q, r), (r, p)]);
     }
 
     for (face, triangles) in faces.iter().enumerate() {
         assert_complete_face(triangles, face / 2);
-    }
-    for &(from, to) in &edges {
-        assert_eq!(
-            edges.iter().filter(|&&edge| edge == (to, from)).count(),
-            1,
-            "edge {from:?} -> {to:?} must have exactly one reverse edge"
-        );
     }
 }
 
