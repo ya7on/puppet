@@ -5,7 +5,7 @@
 1. [puppet-cli](puppet-cli/README.md) resolves the input path, then reads the
    source as UTF-8. Explicit arguments override environment variables.
 2. [puppet-parser](puppet-parser/README.md) tokenizes the text, attaches byte ranges,
-   rejects malformed numbers such as `1height` and malformed colors such as
+   decodes quoted strings, rejects malformed numbers such as `1height` and malformed colors such as
    `#FFF` with `P001`, then builds an ordered AST of
    blocks and properties. Numeric literals retain their exact spelling.
    Square brackets delimit arrays. Commas and combined array and block
@@ -47,6 +47,12 @@
    geometry fails with `P004` at the first block's class keyword, or at
    the start of the file if empty. Both diagnostics list the available
    shapes in registry order.
+   All tracks are checked against their targets after reference resolution.
+   Any-valued key elements retain concrete types. Only numeric components of
+   local transforms can be animated. The motion compiler rejects empty lists,
+   invalid pairs, non-increasing or negative times, conflicting axes and
+   rotations that cannot be sampled within the supported limits. It combines
+   time grids for each explicitly referenced transform channel.
    Lint rules run only after validation succeeds. Each material at any depth without a
    resolved reference produces one `W001`, including anonymous materials.
    Both commands print warnings in source order to stderr. Warnings leave
@@ -58,6 +64,8 @@
    becomes a meshless node. Both use the nearest enclosing spatial node as
    their parent. Other declarations pass that parent on to their children.
    Lowering groups position, rotation and scale into XYZ triples on the node.
+   The scene builder resolves pending channel targets to node IDs after
+   traversal and fills unanimated axes from their local defaults or overrides.
    Omitted components default to zero for position and rotation and one
    for scale. Material defaults are white, metallic 0 and roughness 1.
    Each referenced declaration enters the scene once. The first shape
@@ -77,6 +85,8 @@
    a rotation quaternion converted from intrinsic YXZ degrees and scale.
    Each mesh primitive references its material by index. The exporter
    converts opaque albedo to linear RGB and copies both surface factors.
+   It writes each animation's LINEAR samplers after the meshes, using
+   scalar seconds and local XYZ vectors or XYZW quaternions.
    The exporter serializes the document, checks the padded GLB size, and
    writes both chunks to the temporary file.
 6. The CLI renames the temporary file to the requested output path and tries

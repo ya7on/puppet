@@ -1,5 +1,6 @@
 //! Validate Puppet syntax, build a typed scene, and generate triangle meshes.
 
+mod animation;
 mod classes;
 mod constraints;
 mod diagnostics;
@@ -20,6 +21,7 @@ use std::sync::LazyLock;
 
 use puppet_parser::{Diagnostic, Document};
 
+pub use animation::{Animation, Channel, Keyframe, TransformProperty};
 pub use lowering::Analysis;
 use lowering::Lowering;
 pub use material::{Color, Material, MaterialId};
@@ -41,6 +43,7 @@ pub struct Scene<T = Primitive> {
     roots: Vec<NodeId>,
     nodes: Vec<Node<T>>,
     materials: Vec<Material>,
+    animations: Vec<Animation>,
 }
 
 impl<T> Scene<T> {
@@ -52,6 +55,11 @@ impl<T> Scene<T> {
     /// All spatial nodes in depth-first declaration order.
     pub fn nodes(&self) -> &[Node<T>] {
         &self.nodes
+    }
+
+    /// Animations in declaration order, targeting local node transforms.
+    pub fn animations(&self) -> &[Animation] {
+        &self.animations
     }
 
     pub fn materials(&self) -> &[Material] {
@@ -172,6 +180,7 @@ impl Scene {
             roots: self.roots,
             nodes,
             materials: self.materials,
+            animations: self.animations,
         }
     }
 }

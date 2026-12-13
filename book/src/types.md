@@ -2,9 +2,8 @@
 
 <a id="types-and-values"></a>
 
-Write one number, color, object name or array after the colon. The property
-selects the type automatically. Puppet has no type annotations, quoted
-strings or arithmetic expressions.
+Write one value after the colon. The property selects the type automatically.
+Puppet has no type annotations or arithmetic expressions.
 
 | Type | Example | Where to use it |
 | --- | --- | --- |
@@ -12,7 +11,24 @@ strings or arithmetic expressions.
 | [`Int`](#numeric-types) | `segments: 8` | [Segment counts](properties.md#segments) |
 | [`Color`](#colors) | `albedo_color: #16876D` | The color of a [material](material.md) |
 | [`Ref<Material>`](#references) | `material: jade` | A shape's [material reference](names.md#references) |
-| [`Array<T>`](#arrays) | `points: [[0 0] [1 0] [0 1]]` | [Polygon outlines](extruded-polygon.md#points) |
+| [`String`](#strings) | `parameter: "position_y"` | [Property name](track.md#parameter) |
+| [`Any`](#any) | `[0 1.5]` contains an integer and a decimal | Elements of a [key](track.md#keys) |
+| [`Ref<Object>`](#references) | `target: ball` | [Track target](track.md#target) |
+| [`Array<T>`](#arrays) | `points: [[0 0] [1 0] [0 1]]` | [Polygon outlines](extruded-polygon.md#points), track lists and keys |
+
+## Strings
+
+Use double quotes around one line of UTF-8 text. Write `\"` for a quote
+and `\\` for a backslash. Other escapes or a missing closing quote
+give [P001](errors.md#p001). Inside a string, `//` is part of the text.
+
+## Any
+
+An `Any` slot accepts a number, color, string, reference or array. Each
+value keeps its own type. The surrounding property can impose more rules.
+For example, each [track key](track.md#keys) must contain a time and a
+value compatible with the animated component. A color in a position key
+gives [P005](errors.md#p005).
 
 ## Arrays
 

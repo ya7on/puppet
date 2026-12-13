@@ -6,7 +6,7 @@ Puppet applies scale, rotation and translation relative to its spatial parent.
 ## Local and world axes
 
 The nearest enclosing shape or `Spatial` is the spatial parent.
-`Object` and `Material` have no transform, so you can group declarations
+`Object`, `Material`, `Track` and `Animation` have no transform, so you can group declarations
 inside them without changing the coordinate system. If there is no
 spatial parent, position uses the [world axes](coordinates.md).
 

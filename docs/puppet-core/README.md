@@ -15,6 +15,7 @@ declarations and defines no properties. `Spatial` extends `Object` with
 position, rotation and scale. `Box`, `Plane`, `Cylinder`, `Sphere`, `Capsule`,
 `Torus`, `Prism` and `ExtrudedPolygon` extend `Spatial` directly. Each declares
 the shared `material` parameter alongside its shape parameters.
+`Animation` and `Track` extend `Object` directly and contribute no spatial node.
 `Material` extends `Object` directly and defines `albedo_color`, `metallic` and `roughness`.
 Lookup is case-sensitive. Any block can contain any class. Nesting does
 not supply property values. The document must contain at least one shape
@@ -22,6 +23,10 @@ at any depth. Optional instance names are unique across the document.
 
 | Parameter | Type | Omission | Meaning |
 | --- | --- | --- | --- |
+| `tracks` | `Array<Ref<Track>>` | Required | Nonempty explicit membership |
+| `target` | `Ref<Object>` | Required | Object whose local transform changes |
+| `parameter` | String | Required | Case-sensitive component name |
+| `keys` | `Array<Array<Any>>` | Required | Nonempty list of time and value pairs |
 | `points` | `Array<Array<Float>>` | Required | One simple contour of local XZ pairs in meters |
 | `width` | Float | Required | Positive box, prism or plane length along X in meters |
 | `height` | Float | Required | Positive length along Y in meters |
@@ -51,6 +56,8 @@ let values identify an instance independently of the tree's storage layout.
 | Type | Accepted syntax | Representation |
 | --- | --- | --- |
 | `Array<T>` | Whitespace-separated elements in square brackets | Tree-local index into spanned, converted elements |
+| String | Double-quoted UTF-8 | Index into borrowed strings in the tree |
+| Any | Any literal or reference | Concrete value, recursively for arrays |
 | Float | Integer or decimal literal | Finite IEEE 754 binary32 (`f32`) |
 | Color | `#RRGGBB` | `Color([u8; 3])` in sRGB |
 | `Ref<T>` | File-wide identifier | Tree-local `InstanceId` |
@@ -76,7 +83,7 @@ value. A defaulted parameter uses its declared value on omission. Defaults
 already have a runtime type and must match it exactly, contain only finite
 numbers and pass every constraint. For example, `Cylinder.segments` takes an Int with a
 default of 32. Writing `32.0` produces `P005`.
-Array, color and reference parameters cannot have numeric bounds. Arrays and references
+Array, color and reference parameters cannot have numeric bounds. Arrays, strings and references
 cannot have registry defaults because their indices belong to one document.
 
 ## Diagnostics
@@ -232,6 +239,30 @@ on first use. Its values also define the property defaults in the registry.
 To add a primitive using existing parameter types, declare and register its
 class, implement lowering and mesh generation for its geometry, and test it.
 The parser and exporter remain independent of the class hierarchy.
+
+## Transform animation
+
+[Track checks](../../crates/puppet-core/src/lowering/motion/track.rs) run on
+the complete HIR, including unused tracks. For `Any`, integer syntax that
+fits an Int stays integral. Larger numeric literals use Float conversion.
+References use the Object root. Time and component keys accept both numeric
+kinds and convert to Float before checking order and property constraints.
+Only inherited or direct Spatial components are eligible.
+
+Each `Animation.tracks` list selects its own set of axes. The
+[sampler](../../crates/puppet-core/src/animation.rs) groups by object ID
+and property in first-reference order, merges timestamps and interpolates
+each axis linearly with endpoint holds. Rotation intervals use at most 120°
+per step on a single changing axis or 4° of combined absolute changes for
+simultaneous axes. An interval requiring over 4096 steps or indistinguishable
+intermediate times fails with P005. This bounds subdivision and preserves
+turns when the exporter converts degrees to quaternions.
+
+`Scene::animations()` exposes each optional name and its channels in
+declaration order. A `Channel` identifies a target `NodeId` and a
+`TransformProperty`. Its `Keyframe` values contain seconds and a local
+XYZ triple. The sampled values use f64 so intermediate angles remain distinct
+even with large starting rotations. Meshing preserves all channels. See [jump](../../examples/jump.puppet).
 
 ## Geometry
 

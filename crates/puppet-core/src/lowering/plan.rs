@@ -1,10 +1,11 @@
 //! Resolve property slots once for each class.
 use crate::{
     classes::{
-        ALBEDO_COLOR, BOX, CAPSULE, CYLINDER, DEPTH, EXTRUDED_POLYGON, HEIGHT, LEFT_TO_RIGHT,
-        MATERIAL, MATERIAL_REF, MAX_SEGMENTS, METALLIC, MIN_SEGMENTS, OBJECT, PLANE, POINTS,
-        POSITION, PRISM, RADIUS, RADIUS_BOTTOM, RADIUS_INNER, RADIUS_OUTER, RADIUS_TOP, ROTATION,
-        ROUGHNESS, SCALE, SEGMENTS, SPATIAL, SPHERE, TORUS, WIDTH,
+        ALBEDO_COLOR, ANIMATION, BOX, CAPSULE, CYLINDER, DEPTH, EXTRUDED_POLYGON, HEIGHT, KEYS,
+        LEFT_TO_RIGHT, MATERIAL, MATERIAL_REF, MAX_SEGMENTS, METALLIC, MIN_SEGMENTS, OBJECT,
+        PARAMETER, PLANE, POINTS, POSITION, PRISM, RADIUS, RADIUS_BOTTOM, RADIUS_INNER,
+        RADIUS_OUTER, RADIUS_TOP, ROTATION, ROUGHNESS, SCALE, SEGMENTS, SPATIAL, SPHERE, TARGET,
+        TORUS, TRACK, TRACKS, WIDTH,
     },
     geometry,
     parameter::{Parameter, Requirement},
@@ -26,6 +27,14 @@ pub(super) struct TransformSlots {
 pub(super) enum Plan {
     Object,
     Spatial(TransformSlots),
+    Animation {
+        tracks: usize,
+    },
+    Track {
+        target: usize,
+        parameter: usize,
+        keys: usize,
+    },
     Material {
         albedo: usize,
         metallic: usize,
@@ -46,6 +55,7 @@ pub(crate) enum BindingError {
     },
     IncompatibleGroup(&'static str),
     IncompatibleMaterial,
+    IncompatibleAnimation(&'static str),
     IncompatiblePrimitive(&'static str),
 }
 
@@ -55,6 +65,20 @@ impl Plan {
     }
 
     pub(super) fn bind(class: &ResolvedClass) -> Result<Self, BindingError> {
+        let invalid = BindingError::IncompatibleAnimation(class.name);
+        if class.name == ANIMATION.name && class.parameters.len() == ANIMATION.parameters.len() {
+            let [tracks] = bind_parameters(class, [TRACKS], invalid)?;
+            return Ok(Self::Animation { tracks });
+        }
+        if class.name == TRACK.name && class.parameters.len() == TRACK.parameters.len() {
+            let [target, parameter, keys] =
+                bind_parameters(class, [TARGET, PARAMETER, KEYS], invalid)?;
+            return Ok(Self::Track {
+                target,
+                parameter,
+                keys,
+            });
+        }
         if class.name == OBJECT.name {
             return if class.parameters.is_empty() {
                 Ok(Self::Object)

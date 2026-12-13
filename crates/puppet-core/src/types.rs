@@ -4,6 +4,8 @@ use puppet_parser::{Diagnostic, DiagnosticCode, ast::Value as Literal, span::Spa
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Type {
+    String,
+    Any,
     Float,
     Int,
     Color,
@@ -13,6 +15,7 @@ pub(crate) enum Type {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum Value {
+    String(usize),
     Float(f32),
     Int(i64),
     Color(Color),
@@ -21,6 +24,13 @@ pub(crate) enum Value {
 }
 
 impl Value {
+    pub fn reference(self) -> InstanceId {
+        let Self::Ref(id) = self else {
+            unreachable!("bound reference")
+        };
+        id
+    }
+
     pub fn float(self) -> f32 {
         let Self::Float(n) = self else {
             unreachable!("expected a float slot")
@@ -34,7 +44,7 @@ impl Value {
             Self::Int(_) => kind == Type::Int,
             Self::Color(_) => kind == Type::Color,
             // Document-local IDs cannot appear in registry defaults or bounds.
-            Self::Ref(_) | Self::Array(_) => false,
+            Self::String(_) | Self::Ref(_) | Self::Array(_) => false,
         }
     }
 }

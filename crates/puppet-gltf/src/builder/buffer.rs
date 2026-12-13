@@ -40,13 +40,13 @@ impl GltfBuilder {
             _ => unreachable!("only UVs, positions and normals use float vectors"),
         };
         let bytes = vectors.iter().flatten().copied().flat_map(f32::to_le_bytes);
-        let view = self.view(Target::ArrayBuffer, bytes);
+        let view = self.view(Some(Target::ArrayBuffer), bytes);
         accessor(view, vectors.len(), ComponentType::F32, kind)
     }
 
     pub(super) fn indices(&mut self, indices: &[u32]) -> Index<Accessor> {
         let bytes = indices.iter().copied().flat_map(u32::to_le_bytes);
-        let view = self.view(Target::ElementArrayBuffer, bytes);
+        let view = self.view(Some(Target::ElementArrayBuffer), bytes);
         self.root.push(accessor(
             view,
             indices.len(),
@@ -55,7 +55,17 @@ impl GltfBuilder {
         ))
     }
 
-    fn view(&mut self, target: Target, bytes: impl Iterator<Item = u8>) -> Index<View> {
+    pub(super) fn samples(
+        &mut self,
+        kind: Type,
+        count: usize,
+        values: impl Iterator<Item = f32>,
+    ) -> Accessor {
+        let view = self.view(None, values.flat_map(f32::to_le_bytes));
+        accessor(view, count, ComponentType::F32, kind)
+    }
+
+    fn view(&mut self, target: Option<Target>, bytes: impl Iterator<Item = u8>) -> Index<View> {
         // Align the start of each view without counting padding as part of its data.
         let offset = self.bytes.len().next_multiple_of(4);
         self.bytes.resize(offset, 0);
@@ -65,7 +75,7 @@ impl GltfBuilder {
             byte_offset: Some(offset.into()),
             byte_length: (self.bytes.len() - offset).into(),
             byte_stride: None,
-            target: Some(Valid(target)),
+            target: target.map(Valid),
             name: None,
             extensions: None,
             extras: Default::default(),
@@ -97,8 +107,8 @@ mod tests {
     #[test]
     fn alignment_padding_is_outside_both_views() {
         let mut builder = GltfBuilder::new();
-        let first = builder.view(Target::ArrayBuffer, [1, 2, 3].into_iter());
-        let next = builder.view(Target::ArrayBuffer, [4, 5].into_iter());
+        let first = builder.view(Some(Target::ArrayBuffer), [1, 2, 3].into_iter());
+        let next = builder.view(Some(Target::ArrayBuffer), [4, 5].into_iter());
 
         assert_eq!(builder.bytes, [1, 2, 3, 0, 4, 5]);
         assert_eq!(builder.root.get(first).unwrap().byte_length.0, 3);

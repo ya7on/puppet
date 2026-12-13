@@ -23,13 +23,13 @@ uses positive local factors. The exporter converts XYZ angles in degrees to
 a unit quaternion in XYZW order using the intrinsic product `q_y * q_x * q_z`.
 The node applies scale, rotation and translation in that order. Vertex data,
 normals and accessor bounds stay in local space. The exporter consumes only
-meshed geometry, materials and node metadata. It has no knowledge of Puppet block types.
+meshed geometry, materials, node metadata and animation channels. It has no knowledge of Puppet block types.
 
 ## Document and buffer layout
 
 The internal `GltfBuilder` owns a `gltf::json::Root` and one embedded binary
 buffer. It links objects with typed indices returned by `Root::push`. The
-`names` feature preserves node names. Only the position accessor's local
+`names` feature preserves node names. Position and animation time accessor
 `min` and `max` bounds require JSON values.
 
 The [material encoder](../../crates/puppet-gltf/src/builder/material.rs)
@@ -39,7 +39,16 @@ alpha to one and copies `metallic` and `roughness` directly into
 and maps scene IDs to typed glTF indices. Every primitive carries
 `TEXCOORD_0` and a material index. The shared unnamed material uses Puppet's
 metallic factor of zero even though glTF defaults to one.
-The exporter embeds no images or samplers.
+The exporter embeds no images or texture samplers.
+
+The [animation encoder](../../crates/puppet-gltf/src/builder/animation.rs)
+writes one animation per source list with its optional name. Each channel
+has a local sampler index and targets a node's translation, rotation or
+scale. Each LINEAR sampler uses two aligned views without GPU targets.
+Input is SCALAR Float seconds with min/max. Output is VEC3 for translation
+and scale, or VEC4 for unit XYZW quaternions. Adjacent quaternion signs are
+chosen for continuity. Puppet supplies intermediate Euler samples for turns
+and simultaneous axes. The viewer interpolates the quaternion arcs.
 
 Each mesh contributes four tightly packed, little-endian streams in order.
 Each stream has a separate buffer view with a four-byte-aligned offset.

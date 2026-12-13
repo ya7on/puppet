@@ -76,6 +76,8 @@ Source errors retain their Ariadne reports. For a mistyped reference the
 header points to the use, and the excerpt also marks the target declaration.
 A nonempty model with no shape at any depth points to the first class keyword.
 The output preserves the hierarchy of spatial groups and shapes.
+Both commands validate explicit animation references and key values. Only
+`bake` writes the animations to the GLB. Playback belongs to the viewer.
 Argument errors use clap's
 usage messages. Viewer launch warnings have no diagnostic code. A failure
 to write a diagnostic or warning to stderr leaves the command status unchanged.

@@ -40,6 +40,7 @@ pub(crate) struct ObjectTree<'doc> {
     pub roots: Vec<InstanceId>,
     instances: Vec<Instance<'doc>>,
     // Keep variable-sized values out of scalar slots and registry constants.
+    strings: Vec<&'doc str>,
     arrays: Vec<Box<[Spanned<Value>]>>,
     // Each instance owns a contiguous slice in resolved declaration order.
     properties: Vec<Option<Argument<'doc>>>,
@@ -51,6 +52,7 @@ impl<'doc> ObjectTree<'doc> {
             registry,
             roots: Vec::with_capacity(roots),
             instances: Vec::with_capacity(roots),
+            strings: Vec::new(),
             arrays: Vec::new(),
             properties: Vec::new(),
         }
@@ -89,6 +91,19 @@ impl<'doc> ObjectTree<'doc> {
         instance.children = children.into_boxed_slice();
     }
 
+    pub fn store_string(&mut self, text: &'doc str) -> Value {
+        let index = self.strings.len();
+        self.strings.push(text);
+        Value::String(index)
+    }
+
+    pub fn string(&self, value: Value) -> &str {
+        let Value::String(index) = value else {
+            unreachable!("bound string")
+        };
+        self.strings[index]
+    }
+
     pub fn store_array(&mut self, elements: Vec<Spanned<Value>>) -> Value {
         let index = self.arrays.len();
         self.arrays.push(elements.into_boxed_slice());
@@ -112,6 +127,16 @@ impl<'doc> ObjectTree<'doc> {
             .flatten()
             .map(|arg| arg.value())
             .chain(self.arrays.iter().flatten().map(|item| item.inner))
+    }
+
+    pub fn explicit(&self, id: InstanceId, slot: usize) -> Spanned<Value> {
+        let Some(Argument::Explicit { value, span }) = self.properties(id)[slot] else {
+            unreachable!("required property")
+        };
+        Spanned {
+            inner: value,
+            span: *span,
+        }
     }
 
     pub fn properties(&self, id: InstanceId) -> &[Option<Argument<'doc>>] {

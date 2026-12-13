@@ -464,3 +464,29 @@ fn deepest_polygon_bakes_with_its_ancestors_and_one_more_level_preserves_the_fil
     );
     assert_eq!(fs::read(output).unwrap(), bytes, "previous GLB preserved");
 }
+
+#[test]
+fn invalid_animation_preserves_existing_output_and_points_at_the_key() {
+    let tmp = tempdir().unwrap();
+    let dir = tmp.path();
+    fs::write(
+        dir.join("invalid.puppet"),
+        r#"Sphere ball { radius:1 }
+Animation hop { tracks:[lift] }
+Track lift { target:ball parameter:"position_y" keys:[[0 1][0 2]] }"#,
+    )
+    .unwrap();
+    fs::write(dir.join("invalid.glb"), "previous").unwrap();
+    let output = bake(dir).arg("invalid.puppet").output().unwrap();
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert_eq!(output.status.code(), Some(1), "{stderr}");
+    assert!(
+        stderr.contains("P005") && stderr.contains("strictly increase"),
+        "{stderr}"
+    );
+    assert_eq!(
+        fs::read(dir.join("invalid.glb")).unwrap(),
+        b"previous",
+        "preserve old model"
+    );
+}

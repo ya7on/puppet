@@ -31,6 +31,11 @@ triggers [W001](errors.md#w001) in an otherwise valid model.
 
 ## References
 
+A [track](track.md) refers to its target by name. An [animation](animation.md)
+lists track names in an array. Both use the same file-wide lookup as
+materials and allow forward references. Animation names appear in the GLB.
+Track names serve only to select tracks in the source.
+
 The [`material`](properties.md#material) property takes the name of a
 [`Material`](material.md) in the same file. Write the name without quotes.
 The declaration can come before or after any of its uses, at any depth.

@@ -63,7 +63,7 @@ fn cylinders_use_the_shared_namespace_and_case_sensitive_class_lookup() {
     assert_eq!(errors[1].code, InvalidStructure);
     assert_eq!(
         errors[1].label,
-        "unknown block, expected one of: Object, Spatial, Box, Plane, Cylinder, Sphere, Capsule, Torus, Prism, ExtrudedPolygon, Material"
+        "unknown block, expected one of: Object, Spatial, Box, Plane, Cylinder, Sphere, Capsule, Torus, Prism, ExtrudedPolygon, Material, Animation, Track"
     );
 }
 
