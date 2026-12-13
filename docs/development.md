@@ -33,9 +33,6 @@ Run these commands from the workspace root to install
 ```sh
 cargo install mdbook --version 0.5.4 --locked
 mdbook build book
-cargo build --locked -p puppet-cli
-python3 -B -m unittest discover -s book
-python3 book/verify.py
 mdbook serve book --open
 ```
 
@@ -48,11 +45,7 @@ Use the [reference guide](../book/src/reference.md) for navigation and keep
 setup steps in the tutorials. Give each language rule a descriptive heading,
 a valid example and a link to the relevant diagnostic for invalid values.
 Use `puppet` fences for complete models and `text` for invalid examples or
-fragments. [The verifier](../book/verify.py) uses the Python 3 standard library
-to check local chapter links, images and fragments, then runs `puppet check`
-on the rendered examples. It copies [texture inputs](../examples/textures/)
-beside the temporary source files so relative paths resolve. The unused material example produces an expected
-`W001` warning.
+fragments.
 
 Under **Built-in classes**, give each [class](../crates/puppet-core/src/classes.rs)
 its own page and nest it under its direct parent in the summary. State its
@@ -77,9 +70,10 @@ printed code in the URL. Give each section a title, an example and a fix.
 Check the matching fragment in `target/book/errors.html` after editing the book.
 
 For pull requests that change the book, examples or its workflow, the
-[Book workflow](../.github/workflows/book.yml) uploads a `puppet-book` preview.
-Extract the archive and open `index.html`. Only pushes to `master` publish the
-verified book to GitHub Pages using the `book` environment.
+[Book workflow](../.github/workflows/book.yml) uploads the built HTML as a
+`puppet-book` artifact. Download it from the workflow run, extract the archive
+and open `index.html`. Only pushes to `master` publish the book to GitHub Pages
+using the `book` environment.
 
 ## Tests and coverage
 
