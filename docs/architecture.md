@@ -54,10 +54,13 @@ the original values of unanimated components. Meshing preserves the channels.
 Only geometry nodes carry a `MaterialId`. Lowering assigns IDs in
 first-use order, sharing one default material across shapes with no explicit
 reference and preserving each referenced declaration separately. The registry, HIR and
-lowering stay private to `puppet-core` behind `analyze`.
+lowering stay private to `puppet-core` behind `check` and `analyze`.
 
-Both commands call `analyze` and print `Analysis::warnings()`. The `check`
-command stops there. Only `bake` calls `Analysis::into_scene()` and converts
+Both commands run the same validation, motion sampler and lint rules.
+The `check` command calls `puppet_core::check` and prints the returned warnings.
+The sampler discards each generated key after checking it. The `bake`
+command calls `analyze` to retain the sampled channels, prints
+`Analysis::warnings()`, calls `Analysis::into_scene()` and converts
 the resulting scene to meshes. Each primitive generates its own UV layout
 alongside the positions and normals. The exporter writes the resulting
 coordinates as `TEXCOORD_0`.

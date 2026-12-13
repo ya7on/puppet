@@ -79,6 +79,26 @@ impl Lowering {
         &'doc self,
         document: &'doc Document,
     ) -> Result<Analysis<'doc>, Vec<Diagnostic>> {
+        let mut animations = Vec::new();
+        let (tree, warnings) = self.check_model(document, Some(&mut animations))?;
+        Ok(Analysis {
+            lowering: self,
+            tree,
+            warnings,
+            animations,
+        })
+    }
+
+    pub fn check(&self, document: &Document) -> Result<Vec<Diagnostic>, Vec<Diagnostic>> {
+        self.check_model(document, None)
+            .map(|(_, warnings)| warnings)
+    }
+
+    fn check_model<'doc>(
+        &'doc self,
+        document: &'doc Document,
+        animations: Option<&mut Vec<motion::Motion>>,
+    ) -> Result<(ObjectTree<'doc>, Vec<Diagnostic>), Vec<Diagnostic>> {
         let tree = self.validate(document)?;
         if !tree
             .ids()
@@ -93,14 +113,9 @@ impl Lowering {
                 .collect();
             return Err(vec![diagnostics::missing_geometry(document, &names)]);
         }
-        let animations = motion::compile(self, &tree)?;
+        motion::compile(self, &tree, animations)?;
         let warnings = lint::run(&tree);
-        Ok(Analysis {
-            lowering: self,
-            tree,
-            warnings,
-            animations,
-        })
+        Ok((tree, warnings))
     }
 
     fn validate<'doc>(

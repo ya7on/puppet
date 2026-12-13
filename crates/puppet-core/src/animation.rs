@@ -109,7 +109,8 @@ pub(crate) enum SamplingError {
 pub(crate) fn combine(
     axes: [Option<&Axis>; 3],
     property: TransformProperty,
-) -> Result<Vec<Keyframe>, SamplingError> {
+    mut emit: impl FnMut(Keyframe),
+) -> Result<(), SamplingError> {
     let mut times: Vec<_> = axes
         .iter()
         .flatten()
@@ -117,16 +118,36 @@ pub(crate) fn combine(
         .collect();
     times.sort_unstable_by(f32::total_cmp);
     times.dedup();
-    let mut keys = Vec::with_capacity(times.len());
-    keys.push(sample(axes, times[0]));
+    let first = sample(axes, times[0]);
+    emit(first);
+    let mut samples = Samples {
+        last: first,
+        steps: 0,
+        emit,
+    };
     for &interval in times.array_windows() {
-        append_interval(&mut keys, axes, property, interval)?;
+        append_interval(&mut samples, axes, property, interval)?;
     }
-    Ok(keys)
+    Ok(())
+}
+
+// Validation needs the preceding sample and step count even without an output buffer.
+struct Samples<F> {
+    last: Keyframe,
+    steps: usize,
+    emit: F,
+}
+
+impl<F: FnMut(Keyframe)> Samples<F> {
+    fn push(&mut self, key: Keyframe) {
+        self.last = key;
+        self.steps += 1;
+        (self.emit)(key);
+    }
 }
 
 fn append_interval(
-    keys: &mut Vec<Keyframe>,
+    samples: &mut Samples<impl FnMut(Keyframe)>,
     axes: [Option<&Axis>; 3],
     property: TransformProperty,
     [start, end]: [f32; 2],
@@ -138,9 +159,9 @@ fn append_interval(
         .max()
         .expect("a channel has an animated axis");
     // All eased samples share the rotation budget for this source interval.
-    let interval_start = keys.len();
+    samples.steps = 0;
     for step in 1..=steps {
-        let prev = *keys.last().expect("interval start was sampled");
+        let prev = samples.last;
         let time = if step == steps {
             end
         } else {
@@ -148,10 +169,9 @@ fn append_interval(
         };
         let key = sample(axes, time);
         if property == TransformProperty::Rotation {
-            let used = keys.len() - interval_start;
-            subdivide(keys, prev, key, used)?;
+            subdivide(samples, key)?;
         }
-        keys.push(key);
+        samples.push(key);
     }
     Ok(())
 }
@@ -174,12 +194,11 @@ fn intermediate_time(start: f32, end: f32, t: f64, last: f32) -> Result<f32, Sam
 // Quaternion interpolation takes the shortest arc. Split long turns, and
 // approximate simultaneous Euler motion with a finer angular step.
 fn subdivide(
-    keys: &mut Vec<Keyframe>,
-    a: Keyframe,
+    samples: &mut Samples<impl FnMut(Keyframe)>,
     b: Keyframe,
-    used: usize,
 ) -> Result<(), SamplingError> {
     const MAX_STEPS: usize = 4096;
+    let a = samples.last;
     let changes = angular_changes(a, b);
     let limit = if changes.iter().filter(|&&d| d > 0.).count() > 1 {
         4. // Combined absolute change across all moving axes.
@@ -187,16 +206,14 @@ fn subdivide(
         120. // Leave a margin below a half-turn.
     };
     // A wider time grid cannot help a turn that already exceeds the budget.
-    if changes.iter().sum::<f64>() > limit * (MAX_STEPS - used) as f64 {
+    if changes.iter().sum::<f64>() > limit * (MAX_STEPS - samples.steps) as f64 {
         return Err(SamplingError::RotationLimit(MAX_STEPS));
     }
-    let mut previous = a;
-    for _ in used..MAX_STEPS {
-        if angular_changes(previous, b).iter().sum::<f64>() <= limit {
+    for _ in samples.steps..MAX_STEPS {
+        if angular_changes(samples.last, b).iter().sum::<f64>() <= limit {
             return Ok(());
         }
-        previous = next_rotation(a, b, previous, limit)?;
-        keys.push(previous);
+        samples.push(next_rotation(a, b, samples.last, limit)?);
     }
     Err(SamplingError::RotationLimit(MAX_STEPS))
 }

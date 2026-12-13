@@ -105,6 +105,21 @@ CI uploads the LCOV report to [Codecov](https://app.codecov.io/gh/ya7on/puppet)
 even when coverage falls below 95%. Codecov requires authentication for
 repository branches, so CI uses GitHub OIDC. The README badge tracks `master`.
 
+## Check memory benchmark
+
+On macOS or Linux, compare peak resident memory for one clip and eight
+clips sharing a dense rotation track. Run from the workspace root.
+
+```sh
+cargo build --release --locked -p puppet-cli
+python3 crates/puppet-cli/benches/check_memory.py
+```
+
+The benchmark reports the median of three processes per case. Each clip
+requires 32 intervals of 4096 steps. Compare both cases on the same host.
+The validator keeps the source keys and merged times, so the peak should
+stay close as clips reuse the track. Absolute memory varies by platform.
+
 ## GLB golden tests
 
 The [CLI integration tests](../crates/puppet-cli/tests/golden/main.rs) run as

@@ -178,7 +178,7 @@ replace `cargo run --` with `puppet`.
 
 | Command | Result |
 | --- | --- |
-| [`cargo run -- check <INPUT>`](https://ya7on.github.io/puppet/check.html) | Validate the source without writing a file. |
+| [`cargo run -- check <INPUT>`](https://ya7on.github.io/puppet/check.html) | Validate the source and animation samples without keeping generated frames or writing a file. |
 | [`cargo run -- bake [--open] <INPUT> [-o <OUTPUT>]`](https://ya7on.github.io/puppet/bake.html) | Validate and save the GLB. Add `--open` to launch the default viewer. |
 
 Command-line paths override `PUPPET_INPUT` and `PUPPET_OUTPUT`. Only

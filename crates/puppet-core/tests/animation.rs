@@ -324,3 +324,45 @@ fn negative_zero_start_allows_the_full_rotation_step_budget() {
     assert_eq!(keys.len(), 4097, "4096 arcs and the initial key");
     assert_eq!(keys.last().unwrap().value[1], 491520., "exact endpoint");
 }
+
+#[test]
+fn checking_shared_eased_tracks_reports_the_same_warnings_as_analysis() {
+    let doc = parse(
+        r#"Material spare {}
+        Sphere ball {radius:1}
+        Track t {target:ball parameter:"rotation_y" keys:[[0 0 "ease_in"][1 720]]}
+        Animation first {tracks:[t]} Animation second {tracks:[t]}"#,
+    )
+    .unwrap();
+    let warnings = puppet_core::check(&doc).unwrap();
+    assert_eq!(warnings.len(), 1, "unused material");
+    let analysis = analyze(&doc).unwrap();
+    assert_eq!(warnings, analysis.warnings(), "identical lint diagnostics");
+    assert_eq!(
+        analysis.into_scene().animations().len(),
+        2,
+        "both clips retained for baking"
+    );
+}
+
+#[test]
+fn each_rotation_interval_gets_a_fresh_budget_in_both_paths() {
+    let doc = parse(
+        r#"Sphere ball {radius:1}
+        Animation {tracks:[turn]}
+        Track turn {target:ball parameter:"rotation_x" keys:[[0 0][1 491520][2 0]]}"#,
+    )
+    .unwrap();
+    assert!(
+        puppet_core::check(&doc).unwrap().is_empty(),
+        "valid consecutive turns"
+    );
+    let scene = analyze(&doc).unwrap().into_scene();
+    let keys = &scene.animations()[0].channels[0].keys;
+    assert_eq!(keys.len(), 8193, "two full budgets share one endpoint");
+    assert_eq!(
+        keys.last().unwrap().value[0],
+        0.,
+        "returns to the starting angle"
+    );
+}
