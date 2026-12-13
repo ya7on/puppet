@@ -21,7 +21,8 @@ loads those files. This path also discards generated animation samples.
 ## Built-in classes
 
 The [class declarations](../../crates/puppet-core/src/classes.rs) define a
-single-inheritance hierarchy. All classes can start blocks. `Object` groups
+single-inheritance hierarchy. All current built-ins are concrete.
+Only concrete classes can start blocks. `Object` groups
 declarations and defines no properties. `Spatial` extends `Object` with
 position, rotation and scale. `Box`, `Plane`, `Cylinder`, `Sphere`, `Capsule`,
 `Torus`, `Prism` and `ExtrudedPolygon` extend `Spatial` directly. Each declares
@@ -139,7 +140,11 @@ parameters, incompatible constraints, contradictory bounds and invalid
 defaults produce a `RegistryError`. These are programming
 errors in the built-ins and fail registry initialization independently of
 source diagnostics. During the same initialization, [lowering](../../crates/puppet-core/src/lowering.rs)
-binds each class explicitly to a conversion plan. A subclass must
+binds each concrete class explicitly to a conversion plan. An abstract class
+can supply properties and serve as the target type of a reference to a concrete
+descendant. It has no conversion of its own. Abstractness is local to each
+declaration. Using an abstract block type gives `P003` and the diagnostic for
+an unknown block suggests only concrete classes. A concrete subclass must
 select a conversion even if its parent already has one. All primitive plans require
 the nine Float transform parameters with their declared defaults and
 constraints. Widths, heights and depths must be

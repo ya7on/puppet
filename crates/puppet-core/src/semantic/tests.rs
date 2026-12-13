@@ -22,6 +22,7 @@ fn validate<'doc>(
 }
 
 const BASE: Class = Class {
+    is_abstract: false,
     name: "Base",
     parent: None,
     parameters: &[Parameter {
@@ -33,6 +34,7 @@ const BASE: Class = Class {
 };
 
 const MIDDLE: Class = Class {
+    is_abstract: false,
     name: "Middle",
     parent: Some("Base"),
     parameters: &[Parameter {
@@ -44,12 +46,14 @@ const MIDDLE: Class = Class {
 };
 
 const CONTAINER: Class = Class {
+    is_abstract: false,
     name: "Container",
     parent: Some("Middle"),
     parameters: &[],
 };
 
 const ITEM: Class = Class {
+    is_abstract: false,
     name: "Item",
     parent: None,
     parameters: &[],
@@ -171,6 +175,7 @@ fn validates_children_independently_of_parent_class() {
 #[test]
 fn nested_property_slots_are_isolated_from_parents_and_siblings() {
     let branch = Class {
+        is_abstract: false,
         name: "Branch",
         parent: Some(ITEM.name),
         parameters: MIDDLE.parameters,
@@ -311,6 +316,7 @@ fn empty_registry_offers_no_block_suggestions() {
 #[test]
 fn typed_references_accept_descendants_and_keep_their_instance_ids() {
     let owner = Class {
+        is_abstract: false,
         name: "Owner",
         parent: None,
         parameters: &[Parameter {
@@ -332,6 +338,7 @@ fn typed_references_accept_descendants_and_keep_their_instance_ids() {
 #[test]
 fn arrays_resolve_forward_references_and_keep_element_order() {
     let owner = Class {
+        is_abstract: false,
         name: "Owner",
         parent: None,
         parameters: &[Parameter {
@@ -364,6 +371,7 @@ fn any_preserves_nested_arrays_and_concrete_values_including_references() {
     let registry = ClassRegistry::new(&[
         crate::classes::OBJECT,
         Class {
+            is_abstract: false,
             name: "Data",
             parent: Some("Object"),
             parameters: &[Parameter {
@@ -390,5 +398,86 @@ fn any_preserves_nested_arrays_and_concrete_values_including_references() {
         tree.elements(items[4].inner)[0].inner,
         Value::Ref(tree.roots[1]),
         "forward reference"
+    );
+}
+
+fn abstract_registry() -> ClassRegistry {
+    let owner = Class {
+        name: "Owner",
+        parameters: &[Parameter {
+            name: "target",
+            kind: Type::Ref("Base"),
+            constraints: &[],
+            requirement: Requirement::Required,
+        }],
+        ..ITEM
+    };
+    ClassRegistry::new(&[
+        owner,
+        CONTAINER,
+        Class {
+            is_abstract: true,
+            ..MIDDLE
+        },
+        Class {
+            is_abstract: true,
+            ..BASE
+        },
+    ])
+    .unwrap()
+}
+
+#[test]
+fn abstract_references_accept_indirect_concrete_descendants() {
+    let registry = abstract_registry();
+    let doc = parse("Owner { target:later } Container later { extent:2 }").unwrap();
+    let tree = validate(&doc, &registry).unwrap();
+    assert_eq!(
+        tree.explicit(tree.roots[0], 0).inner,
+        Value::Ref(tree.roots[1]),
+        "the reference resolves to the concrete instance"
+    );
+}
+
+#[test]
+fn abstract_instances_are_rejected_without_cascading_reference_or_property_errors() {
+    let registry = abstract_registry();
+    let source = "Owner { target:bad } Base bad { Middle {} Typo {} }";
+    let doc = parse(source).unwrap();
+    let errors = validate(&doc, &registry).err().unwrap();
+    let [base, middle, typo] = errors.as_slice() else {
+        panic!("{errors:?}")
+    };
+    for (error, class) in [(base, "Base"), (middle, "Middle")] {
+        assert_eq!(error.code, InvalidStructure, "{class} cannot start a block");
+        assert_eq!(
+            &source[error.span.start..error.span.end],
+            class,
+            "class keyword"
+        );
+        assert_eq!(
+            error.message,
+            format!("Cannot instantiate abstract class '{class}'")
+        );
+        assert!(
+            error.help.as_deref().unwrap().contains("concrete subclass"),
+            "{class} guidance"
+        );
+    }
+    assert_eq!(
+        typo.label, "unknown block, expected one of: Owner, Container",
+        "suggest only valid block types inside an invalid parent"
+    );
+}
+
+#[test]
+fn an_abstract_declaration_still_participates_in_duplicate_name_checks() {
+    let registry = abstract_registry();
+    let doc = parse("Base name {} Container name { extent:1 }").unwrap();
+    let errors = validate(&doc, &registry).err().unwrap();
+    assert_eq!(
+        errors.iter().map(|e| e.code).collect::<Vec<_>>(),
+        [DuplicateDeclaration, InvalidStructure],
+        "duplicates precede block errors"
     );
 }

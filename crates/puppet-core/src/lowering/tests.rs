@@ -100,6 +100,7 @@ fn spatial_and_animation_plans_require_their_declared_slots_in_any_order() {
 #[test]
 fn rejects_unmapped_objects_before_lowering() {
     let registry = ClassRegistry::new(&[Class {
+        is_abstract: false,
         name: "Container",
         parent: None,
         parameters: &[],
@@ -268,11 +269,13 @@ fn every_transform_axis_must_bind_with_its_declared_default_and_constraints() {
 fn distinct_class_ids_can_share_box_lowering_with_reordered_properties() {
     let registry = ClassRegistry::new(&[
         Class {
+            is_abstract: false,
             name: "Object",
             parent: None,
             parameters: &[],
         },
         Class {
+            is_abstract: false,
             name: "Derived",
             parent: Some(BOX.name),
             parameters: &[],
@@ -320,6 +323,7 @@ fn each_root_uses_its_own_class_property_order() {
         SPATIAL_ROOT,
         SPATIAL_BOX,
         Class {
+            is_abstract: false,
             name: "Panel",
             parent: None,
             parameters: REORDERED,
@@ -360,6 +364,7 @@ fn each_root_uses_its_own_class_property_order() {
 #[test]
 fn descendants_must_choose_a_conversion_and_account_for_all_properties() {
     const DERIVED: Class = Class {
+        is_abstract: false,
         name: "Beveled",
         parent: Some(BOX.name),
         parameters: &[],
@@ -434,6 +439,7 @@ fn box_geometry_checks_follow_inherited_slots_and_preserve_error_order() {
             ..BOX
         },
         Class {
+            is_abstract: false,
             name: "Panel",
             parent: Some(BOX.name),
             parameters: &[],
@@ -578,6 +584,7 @@ fn missing_geometry_lists_shapes_by_conversion_plan() {
             ..MATERIAL
         },
         Class {
+            is_abstract: false,
             name: "Panel",
             parent: Some(BOX.name),
             parameters: &[],
@@ -802,4 +809,31 @@ fn every_builtin_shape_accepts_an_optional_material_and_inherits_spatial_propert
             "{name} material omission"
         );
     }
+}
+
+#[test]
+fn a_concrete_box_can_bind_dimensions_from_an_abstract_base() {
+    let registry = ClassRegistry::new(&[
+        SPATIAL_ROOT,
+        Class {
+            name: "Solid",
+            is_abstract: true,
+            parent: Some(SPATIAL.name),
+            parameters: &[WIDTH, HEIGHT, DEPTH],
+        },
+        Class {
+            parent: Some("Solid"),
+            parameters: &[],
+            ..BOX
+        },
+    ])
+    .unwrap();
+    let lowering = Lowering::bind(registry).expect("only the concrete box needs a conversion");
+    let doc = puppet_parser::parse("Box {width:1 height:2 depth:3}").unwrap();
+    let scene = lowering.analyze(&doc).unwrap().into_scene();
+    assert_eq!(
+        scene.nodes()[0].geometry(),
+        Some(&Primitive::Box { size: [1., 2., 3.] }),
+        "the box consumes all three inherited dimensions"
+    );
 }

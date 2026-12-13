@@ -39,8 +39,9 @@ outgoing curve before converting rotation intervals to short arcs. No parser or 
 needs to resolve property names. After checking for a shape anywhere in the tree, [lint rules](../crates/puppet-core/src/lint/mod.rs)
 inspect the complete tree. They report warnings before lowering drops unused resources.
 
-Lowering owns the registry and binds a conversion explicitly for each registered
-class. Validation and lowering share the same plan and property slots.
+Lowering owns the registry and binds a conversion explicitly for each concrete
+class. Abstract classes contribute inherited slots and reference types.
+Validation and lowering share the same plan and property slots.
 Lowering assembles the nine spatial properties into a node
 `Transform` with position, rotation in degrees and positive scale.
 The HIR borrows that registry so lowering can check its identity before

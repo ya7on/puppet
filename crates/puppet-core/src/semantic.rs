@@ -93,6 +93,7 @@ where
             .tree
             .registry()
             .get(&block.kind.inner)
+            .filter(|class| !class.is_abstract)
             .map(|class| (self.tree.declare(class.id, block), class));
         if let Some(name) = &block.name {
             self.symbols.declare(name, target, &mut self.errors);
@@ -111,7 +112,7 @@ where
             .pop_front()
             .expect("one declaration per block")
         else {
-            self.errors.push(diagnostics::unknown_block(
+            self.errors.push(diagnostics::invalid_block(
                 &block.kind,
                 self.tree.registry(),
             ));

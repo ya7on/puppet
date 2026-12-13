@@ -12,13 +12,14 @@
    nesting beyond 32 levels produce `P001`.
 3. [puppet-core](puppet-core/README.md) resolves built-in inheritance on first
    use, validates constraints and typed defaults, and checks that each registered
-   class has a conversion that handles all its properties. Later compilations
+   concrete class has a conversion that handles all its properties. Later compilations
    reuse the registry and conversions.
    The first pass visits all blocks in depth-first source order, assigns
    instance IDs and collects names in one file-wide table. The second
    checks each block's class and properties, recording child IDs separately.
-   Lookup is case-sensitive. An unrecognized spelling such as `box` produces
-   `P003`. The validator converts numeric and color literals directly and
+   Lookup is case-sensitive. An unrecognized spelling such as `box` or an
+   abstract class used as a block type produces `P003`. Both leave child
+   declarations available for independent checks. The validator converts numeric and color literals directly and
    consults the symbol table for references. A reference resolves to an
    instance ID when the target has the declared type or a subclass. Missing
    targets and type mismatches produce `P005`. The validator applies general

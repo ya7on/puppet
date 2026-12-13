@@ -8,6 +8,7 @@ use crate::{
 };
 
 pub(crate) const OBJECT: Class = Class {
+    is_abstract: false,
     name: "Object",
     parent: None,
     parameters: &[],
@@ -42,6 +43,7 @@ pub(crate) const ROTATION: [Parameter; 3] = [
 pub(crate) const SCALE: [Parameter; 3] = [scale("scale_x"), scale("scale_y"), scale("scale_z")];
 
 pub(crate) const SPATIAL: Class = Class {
+    is_abstract: false,
     name: "Spatial",
     parent: Some(OBJECT.name),
     parameters: [POSITION, ROTATION, SCALE].as_flattened(),
@@ -83,6 +85,7 @@ pub(crate) const METALLIC_TEXTURE: Parameter = texture("metallic_texture");
 pub(crate) const ROUGHNESS_TEXTURE: Parameter = texture("roughness_texture");
 
 pub(crate) const MATERIAL: Class = Class {
+    is_abstract: false,
     name: "Material",
     parent: Some(OBJECT.name),
     parameters: &[
@@ -116,6 +119,7 @@ pub(crate) const HEIGHT: Parameter = dimension("height");
 pub(crate) const DEPTH: Parameter = dimension("depth");
 
 pub(crate) const BOX: Class = Class {
+    is_abstract: false,
     name: "Box",
     parent: Some(SPATIAL.name),
     parameters: &[MATERIAL_REF, WIDTH, HEIGHT, DEPTH],
@@ -124,12 +128,14 @@ pub(crate) const BOX: Class = Class {
 pub(crate) const LEFT_TO_RIGHT: Parameter = unit_float("left_to_right", 0.5);
 
 pub(crate) const PRISM: Class = Class {
+    is_abstract: false,
     name: "Prism",
     parent: Some(SPATIAL.name),
     parameters: &[MATERIAL_REF, WIDTH, HEIGHT, DEPTH, LEFT_TO_RIGHT],
 };
 
 pub(crate) const PLANE: Class = Class {
+    is_abstract: false,
     name: "Plane",
     parent: Some(SPATIAL.name),
     parameters: &[MATERIAL_REF, WIDTH, DEPTH],
@@ -157,6 +163,7 @@ pub(crate) const SEGMENTS: Parameter = Parameter {
 };
 
 pub(crate) const CYLINDER: Class = Class {
+    is_abstract: false,
     name: "Cylinder",
     parent: Some(SPATIAL.name),
     parameters: &[MATERIAL_REF, RADIUS_TOP, RADIUS_BOTTOM, HEIGHT, SEGMENTS],
@@ -165,12 +172,14 @@ pub(crate) const CYLINDER: Class = Class {
 pub(crate) const RADIUS: Parameter = dimension("radius");
 
 pub(crate) const SPHERE: Class = Class {
+    is_abstract: false,
     name: "Sphere",
     parent: Some(SPATIAL.name),
     parameters: &[MATERIAL_REF, RADIUS, SEGMENTS],
 };
 
 pub(crate) const CAPSULE: Class = Class {
+    is_abstract: false,
     name: "Capsule",
     parent: Some(SPATIAL.name),
     parameters: &[MATERIAL_REF, RADIUS, HEIGHT, SEGMENTS],
@@ -180,6 +189,7 @@ pub(crate) const RADIUS_INNER: Parameter = dimension("radius_inner");
 pub(crate) const RADIUS_OUTER: Parameter = dimension("radius_outer");
 
 pub(crate) const TORUS: Class = Class {
+    is_abstract: false,
     name: "Torus",
     parent: Some(SPATIAL.name),
     parameters: &[MATERIAL_REF, RADIUS_INNER, RADIUS_OUTER, SEGMENTS],
@@ -193,6 +203,7 @@ pub(crate) const POINTS: Parameter = Parameter {
 };
 
 pub(crate) const EXTRUDED_POLYGON: Class = Class {
+    is_abstract: false,
     name: "ExtrudedPolygon",
     parent: Some(SPATIAL.name),
     parameters: &[MATERIAL_REF, POINTS, HEIGHT],
@@ -211,6 +222,7 @@ pub(crate) const TARGET: Parameter = required("target", Type::Ref(OBJECT.name));
 pub(crate) const PARAMETER: Parameter = required("parameter", Type::String);
 pub(crate) const KEYS: Parameter = required("keys", Type::Array(&Type::Array(&Type::Any)));
 pub(crate) const TRACK: Class = Class {
+    is_abstract: false,
     name: "Track",
     parent: Some(OBJECT.name),
     parameters: &[TARGET, PARAMETER, KEYS],
@@ -218,6 +230,7 @@ pub(crate) const TRACK: Class = Class {
 
 pub(crate) const TRACKS: Parameter = required("tracks", Type::Array(&Type::Ref(TRACK.name)));
 pub(crate) const ANIMATION: Class = Class {
+    is_abstract: false,
     name: "Animation",
     parent: Some(OBJECT.name),
     parameters: &[TRACKS],
