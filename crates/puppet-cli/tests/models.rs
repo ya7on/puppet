@@ -80,11 +80,16 @@ fn models_share_source_data_but_have_independent_roots_materials_and_ordered_cli
 
 #[test]
 fn both_commands_reject_output_aliases_and_preserve_existing_files() {
-    for path in ["new/../one.glb", "new/../rig.puppet", "one.glb"] {
+    for path in [
+        "new/../one.glb",
+        "new/../rig.puppet",
+        "one.glb",
+        "new/../folder",
+    ] {
         let tmp = tempdir().unwrap();
         let dir = tmp.path();
         let assets = dir.join("assets");
-        fs::create_dir(&assets).unwrap();
+        fs::create_dir_all(assets.join("folder")).unwrap();
         let source = format!(
             r#"Sphere part {{radius:1}}
             Model {{input:part output:"one.glb"}}

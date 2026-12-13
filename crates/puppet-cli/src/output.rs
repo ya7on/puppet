@@ -64,22 +64,13 @@ fn destination(path: &Path) -> Result<PathBuf, CliError<'_>> {
     {
         return Err(invalid());
     }
-    match fs::metadata(path) {
-        Ok(metadata) if metadata.is_file() => resolve(path),
+    let candidate = prospective_directory(directory(path))?.join(name);
+    match fs::metadata(&candidate) {
+        Ok(metadata) if metadata.is_file() => candidate
+            .canonicalize()
+            .map_err(|e| CliError::Resolve(path, e)),
         Ok(_) => Err(invalid()),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {
-            let candidate = prospective_directory(directory(path))?.join(name);
-            if candidate
-                .try_exists()
-                .map_err(|e| CliError::Resolve(path, e))?
-            {
-                candidate
-                    .canonicalize()
-                    .map_err(|e| CliError::Resolve(path, e))
-            } else {
-                Ok(candidate)
-            }
-        }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(candidate),
         Err(error) => Err(CliError::Resolve(path, error)),
     }
 }

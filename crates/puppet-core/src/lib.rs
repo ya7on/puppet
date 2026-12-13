@@ -73,7 +73,7 @@ impl<T> Scene<T> {
         &self.nodes
     }
 
-    /// Animations in declaration order, targeting local node transforms.
+    /// Animations in selection order, or declaration order for a whole scene.
     pub fn animations(&self) -> &[Animation] {
         &self.animations
     }
