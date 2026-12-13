@@ -179,27 +179,56 @@ fn subdivide(
     b: Keyframe,
     used: usize,
 ) -> Result<(), SamplingError> {
-    const SINGLE_AXIS_STEP: f64 = 120.;
-    const COMPOUND_STEP: f64 = 4.;
     const MAX_STEPS: usize = 4096;
-    let changes: [f64; 3] = std::array::from_fn(|i| (b.value[i] - a.value[i]).abs());
-    let compound = changes.iter().filter(|&&d| d > 0.).count() > 1;
-    let limit = if compound {
-        COMPOUND_STEP
+    let changes = angular_changes(a, b);
+    let limit = if changes.iter().filter(|&&d| d > 0.).count() > 1 {
+        4. // Combined absolute change across all moving axes.
     } else {
-        SINGLE_AXIS_STEP
+        120. // Leave a margin below a half-turn.
     };
-    let steps = (changes.iter().sum::<f64>() / limit).ceil() as usize;
-    if steps.max(1) > MAX_STEPS - used {
+    // A wider time grid cannot help a turn that already exceeds the budget.
+    if changes.iter().sum::<f64>() > limit * (MAX_STEPS - used) as f64 {
         return Err(SamplingError::RotationLimit(MAX_STEPS));
     }
-    let mut last = a.time;
-    for i in 1..steps {
-        let t = i as f64 / steps as f64;
-        let time = intermediate_time(a.time, b.time, t, last)?;
-        let value = std::array::from_fn(|j| lerp(a.value[j], b.value[j], t));
-        keys.push(Keyframe { time, value });
-        last = time;
+    let mut previous = a;
+    for _ in used..MAX_STEPS {
+        if angular_changes(previous, b).iter().sum::<f64>() <= limit {
+            return Ok(());
+        }
+        previous = next_rotation(a, b, previous, limit)?;
+        keys.push(previous);
     }
-    Ok(())
+    Err(SamplingError::RotationLimit(MAX_STEPS))
+}
+
+fn angular_changes(a: Keyframe, b: Keyframe) -> [f64; 3] {
+    std::array::from_fn(|i| (b.value[i] - a.value[i]).abs())
+}
+
+// Each component is monotone along the chord. The farthest safe time
+// leaves the fewest steps for the rest of this interval.
+fn next_rotation(
+    a: Keyframe,
+    b: Keyframe,
+    previous: Keyframe,
+    limit: f64,
+) -> Result<Keyframe, SamplingError> {
+    // Nonnegative Float timestamps have ordered bits once -0 is normalized.
+    let mut low = previous.time.abs().to_bits();
+    let mut high = b.time.to_bits();
+    let mut next = None;
+    while high - low > 1 {
+        let mid = low + (high - low) / 2;
+        let time = f32::from_bits(mid);
+        let t = duration(a.time, time) / duration(a.time, b.time);
+        let value = std::array::from_fn(|i| a.value[i] + (b.value[i] - a.value[i]) * t);
+        let sample = Keyframe { time, value };
+        if angular_changes(previous, sample).iter().sum::<f64>() <= limit {
+            low = mid;
+            next = Some(sample);
+        } else {
+            high = mid;
+        }
+    }
+    next.ok_or(SamplingError::TimePrecision)
 }

@@ -13,9 +13,9 @@ const EASED_RISE_JSON: &str = "350d90ea4462115b80c14884f714048d013bd8d3adcce7d82
 golden_tests! {
     "animations";
     all_transforms => Hashes {
-        glb: "383c4568a357c7cb0c7969e7ad3a472848281bf3d9c04af8021a81c2dc99d66d",
-        json: "d9f0eb302be4f7a145150adc6aa6550509cdc801d8d104a2ebb4d1267764cce4",
-        bin: "6542f46a52a87c0430abfb44de2c29568f9581c78092de404579bf4daad998c8",
+        glb: "15d6602c34d3cbb9ca6c6e5b57ba7c535dc115b083901f0bca29cffdae04f1b6",
+        json: "efbbf6d0cb19212ffecce4d6ad1972c90f7c93545b46dc4e2d29fb2219156862",
+        bin: "c1299379f6c3bb032df42fa88671cc31d71279bb144179c9d4e65376f30f4268",
     },
     anonymous_clip => Hashes {
         glb: "23bf9d5793feeee1728898cdbd48737d45acf85a74452eda00ae6f6b5ee00bee",
@@ -23,9 +23,9 @@ golden_tests! {
         bin: LINEAR_RISE.bin,
     },
     compound_turn => Hashes {
-        glb: "873b3229b28403529d3f68386fc07bf66956cc1a43ae5662cd8ad3d2dfb39645",
-        json: "db7aa92f3ac099163ed39ed5110583faf656f5731434b34307f2439759071cce",
-        bin: "6dd5e7f6c56b5cfd56502ddf6cdf43b32e5b7cd1dedc5dadfd3f0b28a5f70533",
+        glb: "f513f811f7f9cb0d15eb5fe7a9dd6b9798515a4b62c69581a8ddc6c8748942a7",
+        json: "0a5da35c91604e016ee3ef391aa00f4ba01aab4dcf46a7bfa7a6dc09c0f3f22d",
+        bin: "c1f68dc75932901b1d7902e4cf1a3eb1cd48cbec43bad03aed44662bed70dc0d",
     },
     constant_eased_span => Hashes {
         glb: "52ffa7e1749aea68355e9aec18426ca1bcb2c97ed9035e671df055479829deab",
@@ -50,9 +50,9 @@ golden_tests! {
     },
     forward_references => LINEAR_RISE,
     full_turn => Hashes {
-        glb: "d58c2f105f40a19f56cce53ec923aebf376755ce01fbf278097c170e9c6ea8f1",
-        json: "48559a288170ab31e69b8ca5096ad73869c78e464f924d87f27d6e75d021d0eb",
-        bin: "e164060eca32ec56633ccfee7ca68d308fea2aeccfed20e271328e3bc00bf927",
+        glb: "0d4afa71f4eafd679c5854bdf1b29e97ea5ae0b340146bd4bf68577de1556ae0",
+        json: "cc37b47fbbdacfbe290a67caecc2a372a8e9d9b797395cf0f3d7dfaeb5af888b",
+        bin: "ddfe50af2b4ef2e342bdb917d369c2d55bc9bdc49d5dd75d028c8e65f9a10ba4",
     },
     linear => LINEAR_RISE,
     mixed_curves => Hashes {
@@ -77,9 +77,9 @@ golden_tests! {
         bin: "a401a14ae65705d01c255b31eb9536d2d363a1ad044c6514a4f1c1ce51dff412",
     },
     repeated_turns => Hashes {
-        glb: "ff5dc89ad3d3bc2184f23f2a7c35ea9b8055506339228effc752d121a1b6aa94",
-        json: "e933c079c9a7eb81079fb22e14c011f5a9fa884d880d0c930a2983b9ce19fa1c",
-        bin: "51e0b1d243bb9282233562dc54e019f88af9d202316c24ed5b96de3328e20327",
+        glb: "f9de36876ce34e7fae8b5091803dc61dc6f1dba077666f58b68ffe5041945b59",
+        json: "2751625a76c463c343f25e8486c1e726f17eebc1f9af06963a0fe61760c57d95",
+        bin: "e4436a5c3a5d92d58a16c55c5dd0c94659309abb968a544da0003dc04557fb94",
     },
     rotation_preserves_static_axes => Hashes {
         glb: "8bfbe38833304739f7b77b8a62b23824299874dfd984b1fbad075dd983511a8a",
@@ -102,9 +102,9 @@ golden_tests! {
         bin: "08e55ada674a7b5b1918ac1e79dd6c7ff78482c4a53560b6e369d7137e58032e",
     },
     shared_track => Hashes {
-        glb: "4b2ead36d9b23153cc76263129d3f3170b13b84b410eba8d7d77d0544310f9ca",
+        glb: "64b8be5d4966752df79c70dc005e6ea7465a84f5a654df42af78aec53befc857",
         json: "f3eaa3946834116e062281ce3ad68e6cf01813bdc65976919ef0ec83166c6407",
-        bin: "6eac14068cefe44c42f58b4e5c56504f6b897cfb517ff55eddf19f5afe9219f8",
+        bin: "d4f251f718c8890741123eb447a9eb251e26fa3c2d4c0ed02ee8c900224d9bcf",
     },
     sibling_targets => Hashes {
         glb: "32cca7c5821c807a028416ff88582af218b3f0d384a591f4a236b406c97468b4",
@@ -127,8 +127,8 @@ golden_tests! {
         bin: "3b5f0e879186f9899666b8aca86bc736c51b71eb958d5ccc59808a47770576cb",
     },
     turn_at_large_start_angle => Hashes {
-        glb: "75399707e0ad7782477b24d05dd48c8253c4fa2aed4e4a119ac272684bc6d30e",
+        glb: "24741916e5868ffd5af6af8901f7daf5148054b55ffc428e5dd9a7a3ddd03a89",
         json: "48559a288170ab31e69b8ca5096ad73869c78e464f924d87f27d6e75d021d0eb",
-        bin: "30157b12f9a5d2aafa36887a89f5167205a7cf4b11babc8a937fdd8e2659525a",
+        bin: "18661d076e574c4bcd54f5c67857665da7259c595b125166aa74654e3496ee16",
     },
 }

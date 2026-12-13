@@ -54,6 +54,9 @@
    intervals that cannot be sampled within the supported limits. It validates
    the optional outgoing mode on each non-final key. It merges the time grids
    of selected axes and samples eased intervals before subdividing rotations.
+   Each rotation step uses its stored Float time to interpolate angles.
+   If even the next representable time exceeds the angular step limit,
+   validation reports P005.
    Lint rules run only after validation succeeds. Each material at any depth without a
    resolved reference produces one `W001`, including anonymous materials.
    Both commands print warnings in source order to stderr. Warnings leave

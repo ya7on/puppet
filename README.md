@@ -148,7 +148,8 @@ The ball slows as it rises and accelerates as it falls.
 Puppet holds the first and last values outside the keyed interval.
 Each GLB animation plays for the duration of its longest track. Only
 explicitly listed tracks participate, with one per object and component.
-Use a viewer to play or loop the result.
+Use a viewer to play or loop the result. If a turn gives P005 because
+the intermediate times are too close, move the keys farther apart.
 
 Try [a jumping character](examples/jump.puppet) and the
 [animation tutorial](https://ya7on.github.io/puppet/jump.html).

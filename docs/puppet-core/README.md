@@ -261,7 +261,10 @@ The exporter receives ordinary linear samples.
 
 Rotation intervals use at most 120°
 per step on a single changing axis or 4° of combined absolute changes for
-simultaneous axes. An interval requiring over 4096 steps or indistinguishable
+simultaneous axes. Each intermediate angle follows the elapsed fraction
+of the sampled chord at its stored Float time. The sampler picks the latest
+representable time within the angular limit, sharing the step budget across
+all eased chords in a merged interval. An interval requiring over 4096 steps or indistinguishable
 intermediate times fails with P005. This bounds subdivision and preserves
 turns when the exporter converts degrees to quaternions.
 

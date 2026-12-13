@@ -357,3 +357,29 @@ fn large_initial_angle_preserves_the_direction_of_each_arc() {
     }
     assert!((total - 256.).abs() < 0.001, "total turn {total}");
 }
+
+#[test]
+fn full_turn_at_coarse_timestamps_keeps_constant_speed_in_glb() {
+    let glb = export(
+        r#"Sphere ball {radius:1}
+        Animation {tracks:[turn]}
+        Track turn {target:ball parameter:"rotation_y" keys:[[16777216 0][16777224 360]]}"#,
+    );
+    let animation = glb.animations().next().unwrap();
+    let channel = animation.channels().next().unwrap();
+    let reader = channel.reader(|_| glb.blob.as_deref());
+    let ReadOutputs::Rotations(rotations) = reader.read_outputs().unwrap() else {
+        panic!("expected rotations")
+    };
+    let times: Vec<_> = reader.read_inputs().unwrap().collect();
+    assert_eq!(times.len(), 5, "each quarter turn must be represented");
+    assert_eq!(
+        channel.sampler().output().count(),
+        times.len(),
+        "rotation per timestamp"
+    );
+    for (time, q) in times.into_iter().zip(rotations.into_f32()) {
+        let half_angle = (time - 16777216.) * std::f32::consts::PI / 8.;
+        assert_rotation_at(time, q, [0., half_angle.sin(), 0., half_angle.cos()]);
+    }
+}
