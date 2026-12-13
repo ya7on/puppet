@@ -1,0 +1,2 @@
+// The last UV row must stay distinct from the pole.
+Capsule { radius: 0.00000006 height: 3.9 segments: 4 }

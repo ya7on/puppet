@@ -1,0 +1,6 @@
+// Width rounds to the largest finite f32. Half the depth is the smallest positive f32.
+Box {
+    width: 340282346638528859811704183484516925440
+    height: 1
+    depth: 0.000000000000000000000000000000000000000000003
+}

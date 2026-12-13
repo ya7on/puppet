@@ -1,0 +1,4 @@
+Material a { albedo_color: #0055AA }
+Material b { albedo_color: #0055AA }
+Box { width: 1 height: 1 depth: 1 material: a }
+Sphere { radius: 0.5 position_y: 1 material: b }

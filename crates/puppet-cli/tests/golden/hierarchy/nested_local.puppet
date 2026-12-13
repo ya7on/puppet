@@ -1,0 +1,7 @@
+Spatial shoulder {
+    rotation_z: 25 scale_x: 2
+    Spatial elbow {
+        position_y: 2 rotation_x: -35
+        Cylinder arm { radius_top: 0.2 radius_bottom: 0.15 height: 1 position_y: 0.5 }
+    }
+}

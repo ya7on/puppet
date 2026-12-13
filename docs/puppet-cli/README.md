@@ -83,3 +83,5 @@ usage messages. Viewer launch warnings have no diagnostic code. A failure
 to write a diagnostic or warning to stderr leaves the command status unchanged.
 
 Run `cargo test -p puppet-cli` to execute the [integration tests](../../crates/puppet-cli/tests/).
+The [GLB golden tests](../development.md#glb-golden-tests) check the exact
+bytes produced by `puppet bake` for a set of reference models.

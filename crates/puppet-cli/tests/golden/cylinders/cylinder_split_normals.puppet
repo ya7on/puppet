@@ -1,0 +1,1 @@
+Cylinder { radius_top: 0.73 radius_bottom: 1.53 height: 0.9 segments: 19 }

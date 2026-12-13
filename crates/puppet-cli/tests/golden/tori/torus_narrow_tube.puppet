@@ -1,0 +1,1 @@
+Torus { radius_inner: 1 radius_outer: 1.000001 segments: 8 }

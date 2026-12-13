@@ -1,0 +1,7 @@
+Spatial parent {
+    position_x: 2
+    Plane floor { width: 1 depth: 1 }
+    position_y: 3
+    Spatial child { position_z: 4 }
+    rotation_y: 15
+}
