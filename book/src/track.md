@@ -77,7 +77,11 @@ To turn a full circle, use `[[0 0] [1 360]]`. Puppet inserts intermediate
 orientations so the viewer follows the turn. Simultaneous rotations on several
 axes approximate the angle curves with short quaternion arcs. Split
 very large turns across more keys if an interval needs over 4096 steps. Spread
-keys farther apart if the intermediate times round to the same Float.
+keys farther apart if the time between adjacent [Float](types.md#bounds-and-precision)
+values is too large for a short rotation step. Puppet uses each stored
+time to compute the angle and reports [P005](errors.md#p005) if the turn
+cannot fit. For example, a linear turn from 0° to 360° over eight seconds
+reaches 90° after two seconds, even when the track starts late in a clip.
 
 ## Child blocks
 
