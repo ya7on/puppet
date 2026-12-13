@@ -1,0 +1,142 @@
+use puppet_core::{SubtreeError, analyze};
+use puppet_parser::parse;
+
+const RIG: &str = r#"
+    Material red { albedo_color:#ff0000 }
+    Material blue { albedo_color:#0000ff }
+    Spatial parent {
+        position_x:10 rotation_z:90 scale_y:3
+        Sphere sibling { radius:1 material:blue }
+        Spatial head {
+            position_y:2
+            Object {
+                Sphere eye { radius:0.2 material:red position_z:1 }
+                Sphere nose { radius:0.1 material:red }
+            }
+        }
+        Spatial tail {}
+    }
+    Track lift { target:head parameter:"position_x" keys:[[0 1] [1 2]] }
+    Track blink { target:eye parameter:"scale_y" keys:[[0 1] [1 0.5]] }
+    Track turn { target:tail parameter:"rotation_y" keys:[[0 0] [1 15]] }
+    Track move { target:parent parameter:"position_y" keys:[[0 0] [1 3]] }
+    Animation rise { tracks:[lift] }
+    Animation close { tracks:[blink] }
+    Animation mixed { tracks:[blink turn] }
+    Animation jump { tracks:[move] }
+"#;
+
+#[test]
+fn selected_subtrees_rebase_links_and_materials_without_applying_ancestor_transforms() {
+    let doc = parse(RIG).unwrap();
+    let analysis = analyze(&doc).unwrap();
+    let head = analysis.subtree("head", &[]).unwrap();
+    let [root, eye, nose] = head.nodes() else {
+        panic!("expected head and its two shapes")
+    };
+    assert_eq!(head.roots()[0].index(), 0, "independent root");
+    assert_eq!(root.transform.position, [0., 2., 0.], "local translation");
+    assert_eq!(root.transform.rotation, [0.; 3], "parent rotation excluded");
+    assert_eq!(root.transform.scale, [1.; 3], "parent scale excluded");
+    assert_eq!(
+        root.children
+            .iter()
+            .map(|id| id.index())
+            .collect::<Vec<_>>(),
+        [1, 2],
+        "logical group is transparent"
+    );
+    assert_eq!(head.materials().len(), 1, "sibling material excluded");
+    assert_eq!(
+        head.materials()[0].name.as_deref(),
+        Some("red"),
+        "external declaration"
+    );
+    assert_eq!(eye.material(), nose.material(), "shared material");
+    assert!(head.animations().is_empty(), "no implicit clips");
+
+    let eye_only = analysis.subtree("eye", &["close"]).unwrap().into_meshes();
+    assert_eq!(eye_only.nodes().len(), 1, "a shape can be a root");
+    assert_eq!(
+        eye_only.animations()[0].channels[0].target,
+        eye_only.roots()[0],
+        "shape target remapped"
+    );
+    assert_eq!(
+        analysis.into_scene().animations().len(),
+        4,
+        "original clips remain available"
+    );
+}
+
+#[test]
+fn clip_order_local_target_ids_and_unanimated_axes_follow_the_selection() {
+    let doc = parse(RIG).unwrap();
+    let scene = analyze(&doc)
+        .unwrap()
+        .subtree("head", &["close", "rise"])
+        .unwrap();
+    let [close, rise] = scene.animations() else {
+        panic!("only selected clips")
+    };
+    assert_eq!(close.name.as_deref(), Some("close"), "selection order");
+    assert_eq!(close.channels[0].target.index(), 1, "eye target");
+    assert_eq!(rise.channels[0].target.index(), 0, "root target");
+    assert_eq!(
+        rise.channels[0].keys[1].value,
+        [2., 2., 0.],
+        "preserved local Y"
+    );
+}
+
+#[test]
+fn selections_reject_ancestors_and_siblings_even_when_other_tracks_are_valid() {
+    let doc = parse(RIG).unwrap();
+    let analysis = analyze(&doc).unwrap();
+    for (animation, target) in [("mixed", "tail"), ("jump", "parent")] {
+        let error = analysis.subtree("head", &[animation]).unwrap_err();
+        assert_eq!(
+            error,
+            SubtreeError::OutsideSubtree {
+                animation: animation.into(),
+                target: target.into()
+            },
+            "{animation}"
+        );
+        assert!(
+            error.to_string().contains(target),
+            "name the offending target"
+        );
+    }
+}
+
+#[test]
+fn invalid_names_and_repeated_clips_fail_before_scene_construction() {
+    let doc = parse(RIG).unwrap();
+    let analysis = analyze(&doc).unwrap();
+    for (root, clips, expected) in [
+        (
+            "absent",
+            &[][..],
+            SubtreeError::UnknownSpatial("absent".into()),
+        ),
+        ("red", &[], SubtreeError::UnknownSpatial("red".into())),
+        (
+            "head",
+            &["eye"],
+            SubtreeError::UnknownAnimation("eye".into()),
+        ),
+        (
+            "head",
+            &["rise", "rise"],
+            SubtreeError::DuplicateAnimation("rise".into()),
+        ),
+    ] {
+        let error = analysis.subtree(root, clips).unwrap_err();
+        assert_eq!(error, expected, "{root} with {clips:?}");
+        assert!(
+            error.to_string().contains(clips.first().unwrap_or(&root)),
+            "identify invalid selection"
+        );
+    }
+}

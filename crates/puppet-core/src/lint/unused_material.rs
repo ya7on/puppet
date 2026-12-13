@@ -14,7 +14,7 @@ pub(super) fn check(tree: &ObjectTree, warnings: &mut Vec<Diagnostic>) {
 
     for id in tree.ids() {
         let instance = &tree[id];
-        let class = &tree.registry().classes()[instance.class_id.0];
+        let class = tree.class(id);
         if !class.is_a(MATERIAL.name) || referenced.contains(&id) {
             continue;
         }

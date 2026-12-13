@@ -27,7 +27,7 @@ pub(super) fn read(
     name: Spanned<Value>,
     keys: Spanned<Value>,
 ) -> Result<Track, Box<Diagnostic>> {
-    let class = &tree.registry().classes()[tree[target].class_id.0];
+    let class = tree.class(target);
     let parameter = tree.string(name.inner);
     let Some(slot) = class.slot(parameter) else {
         return Err(Box::new(

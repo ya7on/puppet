@@ -304,7 +304,7 @@ fn distinct_class_ids_can_share_box_lowering_with_reordered_properties() {
     assert_ne!(a, b);
     assert_eq!(registry.classes()[a.0].name, "Derived");
     assert_eq!(registry.classes()[b.0].name, "Box");
-    let scene = lowering.lower(&tree, vec![]).unwrap();
+    let scene = lowering.lower(&tree, &tree.roots, vec![]).unwrap();
     assert_eq!(scene.nodes()[0].transform.position, [-2., 0., 1.]);
     assert_eq!(
         *scene.nodes()[0].geometry().unwrap(),
@@ -337,7 +337,7 @@ fn each_root_uses_its_own_class_property_order() {
     )
     .unwrap();
     let tree = lowering.validate(&doc).unwrap();
-    let scene = lowering.lower(&tree, vec![]).unwrap();
+    let scene = lowering.lower(&tree, &tree.roots, vec![]).unwrap();
     let [cuboid, panel] = scene.nodes() else {
         panic!("expected a box followed by a panel");
     };
@@ -421,8 +421,8 @@ fn rejects_a_tree_from_another_registry_before_reading_property_slots() {
     let doc = puppet_parser::parse("Box { width:1 height:2 depth:3 position_x:-4 position_z:5 }")
         .unwrap();
     let tree = a.validate(&doc).unwrap();
-    assert_eq!(b.lower(&tree, vec![]), Err(RegistryMismatch));
-    let scene = a.lower(&tree, vec![]).unwrap();
+    assert_eq!(b.lower(&tree, &tree.roots, vec![]), Err(RegistryMismatch));
+    let scene = a.lower(&tree, &tree.roots, vec![]).unwrap();
     assert_eq!(scene.nodes()[0].transform.position, [-4., 0., 5.]);
     assert_eq!(
         *scene.nodes()[0].geometry().unwrap(),

@@ -83,6 +83,10 @@
    A metallic map changes only an omitted metallic factor to 1.
    Each referenced declaration enters the scene once. The first shape
    without a reference creates a shared unnamed material with these defaults.
+   Library callers can also select a named subtree and a sequence of clips
+   from an analysis. Each selected target must lie within the root's
+   depth-first declaration interval. This preserves local transforms
+   and excludes ancestors. The CLI still exports the full document.
    The mesh stage converts primitives to
    local-space triangles while preserving names, hierarchy, local transforms and material IDs.
    Polygon meshes triangulate the local XZ outline and connect the caps

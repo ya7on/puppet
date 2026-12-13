@@ -52,6 +52,8 @@ the HIR but contribute no nodes. The resulting `Scene<Primitive>` stores an
 ordered root list and a flat node table linked by scene-local `NodeId` values.
 Scene construction maps animation targets to those same IDs and supplies
 the original values of unanimated components. Meshing preserves the channels.
+For a named subtree, the same builder starts at the selected spatial node.
+It assigns fresh scene-local IDs and binds only the requested animations.
 Only geometry nodes carry a `MaterialId`. Lowering assigns IDs in
 first-use order, sharing one default material across shapes with no explicit
 reference and preserving each referenced declaration separately. The registry, HIR and

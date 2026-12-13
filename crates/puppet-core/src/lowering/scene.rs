@@ -9,7 +9,12 @@ use crate::{
     types::Value,
 };
 
-pub(super) fn build(lowering: &Lowering, tree: &ObjectTree, animations: Vec<Motion>) -> Scene {
+pub(super) fn build(
+    lowering: &Lowering,
+    tree: &ObjectTree,
+    roots: &[InstanceId],
+    animations: Vec<Motion>,
+) -> Scene {
     let mut builder = Builder {
         lowering,
         tree,
@@ -26,12 +31,12 @@ pub(super) fn build(lowering: &Lowering, tree: &ObjectTree, animations: Vec<Moti
             vec![None; tree.ids().len()]
         },
     };
-    for &root in &tree.roots {
+    for &root in roots {
         builder.visit(root, None);
     }
     builder.scene.animations = animations
         .into_iter()
-        .map(|motion| motion.bind(&builder.targets, &builder.scene.nodes))
+        .map(|motion| motion.bind(tree, &builder.targets, &builder.scene.nodes))
         .collect();
     builder.scene
 }

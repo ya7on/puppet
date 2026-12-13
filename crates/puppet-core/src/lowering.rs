@@ -2,11 +2,14 @@
 mod motion;
 mod plan;
 mod scene;
+mod subtree;
+
+pub use subtree::SubtreeError;
 
 use crate::{
     MaterialTextures, Primitive, Scene, diagnostics, geometry,
     hir::ObjectTree,
-    ids::ClassId,
+    ids::{ClassId, InstanceId},
     lint,
     registry::{ClassRegistry, ResolvedClass},
     semantic,
@@ -61,7 +64,7 @@ impl Analysis<'_> {
     /// Build the scene only when the caller needs geometry.
     pub fn into_scene(self) -> Scene {
         self.lowering
-            .lower(&self.tree, self.animations)
+            .lower(&self.tree, &self.tree.roots, self.animations)
             .expect("tree validated with this registry")
     }
 }
@@ -176,13 +179,14 @@ impl Lowering {
     fn lower(
         &self,
         tree: &ObjectTree,
+        roots: &[InstanceId],
         animations: Vec<motion::Motion>,
     ) -> Result<Scene, RegistryMismatch> {
         // Class IDs and property slots are meaningful only in the original registry.
         if !std::ptr::eq(tree.registry(), &self.registry) {
             return Err(RegistryMismatch);
         }
-        Ok(scene::build(self, tree, animations))
+        Ok(scene::build(self, tree, roots, animations))
     }
 }
 
