@@ -1,9 +1,9 @@
+mod assets;
 mod bake;
 mod error;
 mod output;
 
 use std::{
-    collections::HashSet,
     fmt::Display,
     fs,
     io::{self, Write},
@@ -12,7 +12,7 @@ use std::{
 };
 
 use clap::{Parser, Subcommand};
-use puppet_core::{MaterialTextures, check_with_textures};
+use puppet_core::check_with_textures;
 use puppet_parser::{Diagnostic, DiagnosticCode, Document, parse, write_diagnostics};
 
 use error::CliError;
@@ -74,7 +74,14 @@ fn run(command: Command) -> Result<(), ExitCode> {
                 render(&report.warnings);
                 Ok(report)
             })?;
-            let assets = load_assets(&input, checked.textures)?;
+            let assets = assets::load(
+                &input,
+                checked.textures.into_iter(),
+                checked
+                    .generated
+                    .iter()
+                    .map(|(name, size)| (name.as_str(), *size)),
+            )?;
             let paths: Vec<_> = checked
                 .outputs
                 .iter()
@@ -87,27 +94,6 @@ fn run(command: Command) -> Result<(), ExitCode> {
         }
         Command::Bake { input, open } => bake::run(&input, open.then_some(open::that_detached)),
     }
-}
-
-#[derive(Default)]
-struct Assets {
-    textures: puppet_gltf::Textures,
-    paths: HashSet<PathBuf>,
-}
-
-fn load_assets(input: &Path, inputs: Vec<MaterialTextures>) -> Result<Assets, ExitCode> {
-    let mut paths = HashSet::new();
-    let textures = puppet_gltf::Textures::load(inputs.into_iter(), |name| {
-        let path = output::relative_to_source(input, name).canonicalize()?;
-        if !path.metadata()?.is_file() {
-            return Err(io::Error::other("expected a regular image file"));
-        }
-        let bytes = fs::read(&path)?;
-        paths.insert(path);
-        Ok(bytes)
-    })
-    .map_err(|message| report(CliError::Texture(input, message)))?;
-    Ok(Assets { textures, paths })
 }
 
 fn with_document<T>(

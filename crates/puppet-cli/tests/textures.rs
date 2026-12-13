@@ -180,3 +180,168 @@ fn output_cannot_replace_an_input_texture() {
     assert!(String::from_utf8_lossy(&result.stderr).contains("overwrite a texture"));
     assert_eq!(fs::read(dir.join("map.png")).unwrap(), original);
 }
+
+#[test]
+fn newly_rendered_maps_win_over_stale_files_and_feed_multiple_models() {
+    let tmp = tempdir().unwrap();
+    let dir = tmp.path().join("art");
+    fs::create_dir(&dir).unwrap();
+    GrayImage::from_raw(2, 1, vec![11, 23])
+        .unwrap()
+        .save(dir.join("metal.png"))
+        .unwrap();
+    fs::write(
+        dir.join("scene.puppet"),
+        r#"
+        Model {input:part output:"first.glb"}
+        Model {input:part output:"second.glb"}
+        Material finish {
+            albedo_texture:"./maps/paint.png"
+            metallic_texture:"metal.png"
+            roughness_texture:"maps/../maps/paint.png"
+        }
+        Sphere part {radius:1 material:finish}
+        Texture {input:mix output:"maps/paint.png" width:2 height:1}
+        Mix mix {a:large b:small}
+        WhiteNoise large {scale:2}
+        WhiteNoise small {scale:2 seed:-1}
+    "#,
+    )
+    .unwrap();
+    let png = dir.join("maps/paint.png");
+    for stale in [false, true] {
+        if stale {
+            fs::write(&png, b"corrupt previous PNG").unwrap();
+        }
+        let checked = run(tmp.path(), &["check", "art/scene.puppet"]);
+        assert_eq!(checked.stdout, b"OK\n", "{checked:?}");
+        if stale {
+            assert_eq!(
+                fs::read(&png).unwrap(),
+                b"corrupt previous PNG",
+                "check preserves stale file"
+            );
+        } else {
+            assert!(!dir.join("maps").exists(), "check creates no parent");
+        }
+        let result = run(tmp.path(), &["bake", "art/scene.puppet"]);
+        assert_eq!(
+            result.stdout, b"art/maps/paint.png\nart/first.glb\nart/second.glb\n",
+            "{result:?}"
+        );
+        let standalone = image::open(&png).unwrap().into_rgb8();
+        assert_eq!(
+            standalone.as_raw(),
+            &[91, 91, 91, 132, 132, 132],
+            "newly rendered, stale={stale}"
+        );
+        for name in ["first.glb", "second.glb"] {
+            let glb = Gltf::open(dir.join(name)).unwrap();
+            let pbr = glb.materials().next().unwrap().pbr_metallic_roughness();
+            assert_eq!(
+                pixels(&glb, pbr.base_color_texture().unwrap()),
+                standalone,
+                "{name} albedo"
+            );
+            let packed = pixels(&glb, pbr.metallic_roughness_texture().unwrap());
+            assert_eq!(
+                packed.into_raw(),
+                [255, 91, 11, 255, 132, 23],
+                "{name} mixed scalars"
+            );
+        }
+    }
+}
+
+#[test]
+fn generated_and_external_sizes_are_checked_before_any_writes_even_for_unused_materials() {
+    let tmp = tempdir().unwrap();
+    let dir = tmp.path();
+    GrayImage::new(1, 1).save(dir.join("external.png")).unwrap();
+    fs::write(dir.join("old.glb"), b"previous").unwrap();
+    for metal in ["external.png", "out/metal.png"] {
+        fs::write(
+            dir.join("scene.puppet"),
+            format!(
+                r#"
+            WhiteNoise source {{}}
+            Texture {{input:source output:"out/rough.png" width:2 height:1}}
+            Texture {{input:source output:"out/metal.png" width:1 height:1}}
+            Material unused {{metallic_texture:"{metal}" roughness_texture:"out/rough.png"}}
+            Model {{input:part output:"old.glb"}} Sphere part {{radius:1}}
+        "#
+            ),
+        )
+        .unwrap();
+        for command in ["check", "bake"] {
+            let result = run(dir, &[command, "scene.puppet"]);
+            let stderr = String::from_utf8(result.stderr).unwrap();
+            assert_eq!(result.status.code(), Some(1), "{command} {metal}");
+            assert!(
+                stderr.contains("P006")
+                    && stderr.contains("same dimensions")
+                    && stderr.contains(metal),
+                "{stderr}"
+            );
+            assert!(!dir.join("out").exists(), "{command} created outputs");
+            assert_eq!(
+                fs::read(dir.join("old.glb")).unwrap(),
+                b"previous",
+                "{command} touched GLB"
+            );
+        }
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn generated_paths_use_parent_aliases_but_protect_external_symlink_targets() {
+    use std::os::unix::fs::symlink;
+    let tmp = tempdir().unwrap();
+    let dir = tmp.path();
+    fs::create_dir(dir.join("maps")).unwrap();
+    symlink("maps", dir.join("alias")).unwrap();
+    let scene = r#"
+        WhiteNoise grain {scale:1}
+        Texture {input:grain output:"maps/m.png" width:1 height:1}
+        Material m {metallic_texture:"alias/m.png"}
+        Model {input:part output:"test.glb"} Sphere part {radius:1 material:m}
+    "#;
+    fs::write(dir.join("scene.puppet"), scene).unwrap();
+    let result = run(dir, &["bake", "scene.puppet"]);
+    assert!(result.status.success(), "{result:?}");
+    let glb = Gltf::open(dir.join("test.glb")).unwrap();
+    let pbr = glb.materials().next().unwrap().pbr_metallic_roughness();
+    assert_eq!(
+        pixels(&glb, pbr.metallic_roughness_texture().unwrap()).into_raw(),
+        [255, 255, 72],
+        "generated metal"
+    );
+    symlink("maps/m.png", dir.join("other.png")).unwrap();
+    fs::write(
+        dir.join("scene.puppet"),
+        scene.replace("alias/m.png", "other.png"),
+    )
+    .unwrap();
+    let result = run(dir, &["check", "scene.puppet"]);
+    assert!(
+        result.status.success(),
+        "input link to generated output: {result:?}"
+    );
+    fs::write(
+        dir.join("scene.puppet"),
+        scene.replace("maps/m.png", "other.png"),
+    )
+    .unwrap();
+    for command in ["check", "bake"] {
+        let result = run(dir, &[command, "scene.puppet"]);
+        assert!(
+            String::from_utf8_lossy(&result.stderr).contains("overwrite a texture"),
+            "{command}: {result:?}"
+        );
+        assert!(
+            dir.join("other.png").is_symlink(),
+            "{command} replaced the link"
+        );
+    }
+}

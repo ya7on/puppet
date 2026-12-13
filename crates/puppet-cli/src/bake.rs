@@ -7,7 +7,7 @@ use std::process::ExitCode;
 
 use puppet_core::{Resource, analyze};
 
-use crate::{error::CliError, load_assets, output, print_success, report, with_document};
+use crate::{assets, error::CliError, output, print_success, report, with_document};
 
 pub fn run(
     input: &Path,
@@ -38,7 +38,11 @@ fn export(
     input: &Path,
     analysis: &puppet_core::Analysis,
 ) -> Result<(Vec<PathBuf>, Option<PathBuf>), ExitCode> {
-    let assets = load_assets(input, analysis.material_textures().collect())?;
+    let mut assets = assets::load(
+        input,
+        analysis.material_textures(),
+        analysis.generated_textures(),
+    )?;
     let paths: Vec<_> = analysis
         .resources()
         .map(|resource| output::relative_to_source(input, resource.output()))
@@ -50,12 +54,19 @@ fn export(
         &assets.paths,
         outputs,
         |path, resource, file| match resource {
-            Resource::Texture(texture) => puppet_texture::write_png(&texture.render(), file)
-                .map_err(|error| CliError::png(path, error)),
+            Resource::Texture(texture) => {
+                let image = texture.render();
+                puppet_texture::write_png(&image, file)
+                    .map_err(|error| CliError::png(path, error))?;
+                assets
+                    .maps
+                    .supply(texture.output(), image)
+                    .map_err(|message| CliError::Texture(path, message))
+            }
             Resource::Model(model) => {
                 first_model.get_or_insert_with(|| path.to_owned());
                 let meshes = model.scene().into_meshes();
-                puppet_gltf::write_glb_with_textures(&meshes, &assets.textures, file)
+                puppet_gltf::write_glb_with_textures(&meshes, &assets.maps.textures, file)
                     .map_err(|e| CliError::Export(path, e))
             }
         },

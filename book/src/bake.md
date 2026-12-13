@@ -4,7 +4,9 @@
 then writes each declared [Model](model.md)
 to its own binary glTF 2.0 file. Each GLB embeds the [textures](material.md#texture-files)
 used by its meshes and the selected [animations](animation.md).
-Use [check](check.md) for validation without writing files.
+A map that matches a [generated PNG](material.md#generate-a-map-in-the-same-file)
+uses the new pixels in the same bake. Use [check](check.md) for validation
+without writing files.
 
 ```text
 puppet bake [--open] <INPUT>
@@ -23,7 +25,7 @@ cargo run -- bake examples/cube.puppet
 To change the destination, edit the `Model` block in the file. For example,
 `output: "parts/cube.glb"` writes to `examples/parts/cube.glb`.
 Puppet creates missing directories and checks for conflicts with the
-source, input images and other outputs. See [P006](errors.md#p006).
+source, external images and other outputs. See [P006](errors.md#p006).
 
 **A successful bake replaces existing files.** Puppet prepares every output
 before replacing any files. An encoding failure preserves previous outputs.

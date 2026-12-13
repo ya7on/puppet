@@ -66,13 +66,16 @@ reference and preserving each referenced declaration separately. The registry, H
 lowering stay private to `puppet-core` behind the validation and analysis APIs.
 
 Both commands run the same validation, motion sampler and lint rules.
-The CLI prints warnings and supplies a reader to `puppet_gltf::Textures::load`
-for the declared maps. The exporter decodes and validates the images
-without accessing the filesystem. The `check` command calls
+The CLI prints warnings and [resolves material paths](../crates/puppet-cli/src/assets.rs)
+against the PNG outputs. It supplies deferred dimensions or external
+bytes to `puppet_gltf::Textures::prepare`. The exporter validates image
+pairs without filesystem access. The `check` command calls
 `puppet_core::check_with_textures` to get warnings and paths while the
 sampler discards each generated key after checking it. The `bake` command
 calls `analyze` to retain the sampled channels, collects paths from
-`Analysis::material_textures()`, iterates over `Analysis::models()` and converts
+`Analysis::material_textures()` and `Analysis::generated_textures()`, then
+iterates over `Analysis::resources()`. It supplies rendered RGB8 buffers
+to the texture cache before GLB encoding and converts
 each selected scene to meshes. Each primitive generates its own UV layout
 alongside the positions and normals. The exporter writes the resulting
 coordinates as `TEXCOORD_0`.

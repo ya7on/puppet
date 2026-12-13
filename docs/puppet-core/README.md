@@ -15,8 +15,9 @@ for scene construction. Call it directly when a scene is needed.
 
 Use `check_with_textures(&document)` for validation with external files.
 The returned `CheckReport` contains the same warnings as `check` plus
-the texture paths from all materials and the declared outputs in bake order. The caller
-loads those files. This path also discards generated animation samples.
+the texture paths from all materials and the declared outputs in bake order.
+The `generated` field supplies the name and validated size of each PNG.
+The caller resolves material names against those outputs before reading files. This path also discards generated animation samples.
 
 ## Built-in classes
 
@@ -265,6 +266,7 @@ on first use. Unused and anonymous declarations stay out of the table.
 Shapes without a reference share one unnamed `Material::DEFAULT`, allocated
 on first use. Its values also define the property defaults in the registry.
 
+`Analysis::generated_textures()` yields PNG paths and sizes without rendering.
 `Analysis::material_textures()` yields `MaterialTextures` for every material
 in declaration order, including unused materials. Each field holds an
 optional path. Empty or whitespace-only paths give `P005`. File resolution

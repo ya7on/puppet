@@ -6,10 +6,17 @@ parse it and render diagnostics. The `check` command calls
 `puppet_core::check_with_textures` to get warnings and texture paths while
 validating animation samples without collecting them. Only `bake` uses `analyze` and builds the selected scenes.
 
-Both commands load all material images through `puppet_gltf::Textures::load`.
-The CLI resolves relative names against the source directory and tracks
-canonical texture paths to protect the inputs. Missing files, invalid PNG
+Both commands call [assets.rs](../../crates/puppet-cli/src/assets.rs) to
+resolve material paths relative to the source directory. A matching PNG
+output takes precedence over stale data. The lookup resolves existing
+parent aliases, retains the leaf name for a symlink being replaced, and
+can follow an input link to an existing output. Use identical spellings
+for missing names, including case. Only external inputs are read and
+protected by canonical path. Missing external files, invalid PNG
 or JPEG data and mismatched scalar map dimensions give `P006`.
+`puppet_gltf::Textures::prepare` uses the declared dimensions for generated maps.
+After each PNG is staged, `Maps::supply` shares its RGB buffer across all
+matching path spellings. Unreferenced buffers are dropped immediately.
 [bake.rs](../../crates/puppet-cli/src/bake.rs)
 handles PNG generation, mesh generation, GLB export and launching the viewer.
 [output.rs](../../crates/puppet-cli/src/output.rs) resolves source-relative
@@ -46,7 +53,7 @@ cargo run -- bake --open examples/box.puppet
 ```
 
 The command creates missing output directories before comparing the canonical
-paths of the source and textures with any existing destination. This lets the CLI detect
+paths of the source and external textures with any existing destination. This lets the CLI detect
 paths such as `new/../input.puppet` that resolve to the source only after
 directory creation. If the destination matches any input, the command exits with code `1`.
 Otherwise, it writes a temporary file in the destination directory and

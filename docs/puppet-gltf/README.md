@@ -51,6 +51,15 @@ as `P006`. Call `write_glb_with_textures(&scene, &textures, writer)` after
 meshing. The two-argument `write_glb` uses an empty texture set and fails
 if any exported material requires images.
 
+For a mix of generated and external maps, call `Textures::prepare` with
+the same iterator. Resolve each name to `TextureInput::Encoded(bytes)` or
+`TextureInput::Pending { width, height }`. The latter declares nonzero
+dimensions without allocating pixels. Both variants participate in the
+same scalar size checks. Before export, call `textures.supply(name, pixels)`
+once per pending path with an `Arc<image::RgbImage>`. Aliases can share a
+buffer. A size mismatch leaves the slot pending. Exporting a scene that
+uses a pending map fails before the first write.
+
 The [texture encoder](../../crates/puppet-gltf/src/builder/texture.rs)
 embeds RGB PNGs in aligned, targetless buffer views and uses the default
 sampler on `TEXCOORD_0`. Albedo retains sRGB samples and ignores alpha.

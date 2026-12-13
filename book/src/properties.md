@@ -193,6 +193,9 @@ Use `0` for a nonmetal such as plastic and `1` for bare metal.
 [Material](material.md#roughness) · [Float](types.md#numeric-types) · Default `1` · Range `0` through `1`.
 Lower values give sharper reflections. Higher values blur them.
 
+All three image paths can refer to [generated PNGs](material.md#generate-a-map-in-the-same-file)
+or external images.
+
 ## albedo_texture
 
 [Material](material.md#albedo_texture) · Optional [String](types.md#strings).

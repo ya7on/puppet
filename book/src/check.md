@@ -14,7 +14,9 @@ cargo run -- check examples/red_cube.puppet
 ```
 
 Puppet reads one UTF-8 source file and checks all declared
-[texture files](material.md#texture-files), including their dimensions. You can supply the path through `PUPPET_INPUT`
+[maps](material.md#texture-files), including their dimensions. For a generated
+map Puppet uses its declared dimensions and ignores any old PNG at that path.
+You can supply the input path through `PUPPET_INPUT`
 when you omit the argument. An explicit path takes precedence.
 
 | Exit code | Result |

@@ -62,10 +62,12 @@
    resolved reference produces one `W001`, including anonymous materials.
    Both commands print warnings in source order to stderr. Warnings leave
    the exit status and stdout unchanged.
-   Valid texture paths are nonempty quoted strings. Both commands read
-   images relative to the source directory, including those on unused
-   materials. The texture cache decodes each distinct path once. Missing
-   or invalid images and mismatched metallic and roughness dimensions
+   Valid texture paths are nonempty quoted strings. Both commands resolve
+   maps against PNG destinations relative to the source directory, including
+   those on unused materials. A generated map supplies its declared dimensions.
+   An existing file at that output is never decoded. The texture cache
+   decodes each distinct external path once. Missing or invalid external
+   images and mismatched metallic and roughness dimensions
    give `P006` before output directory creation.
    The texture graph checks all branches for cycles before rendering,
    including nodes without an output. The closing input gets P005.
@@ -74,9 +76,13 @@
    Both commands validate source-relative output paths. Check resolves
    existing path prefixes without creating missing directories or files.
    It then prints `OK` to stdout and exits successfully.
-4. Only `bake` continues. It renders each Texture with
-   [puppet-texture](puppet-texture/README.md) and stages the PNG. A file
-   with only texture outputs skips scene construction. It lowers each Model input separately
+4. Only `bake` continues. The CLI creates all output directories and
+   checks destinations against the source, external maps and each other.
+   Each writer receives a temporary file beside its destination.
+   The CLI renders each Texture with [puppet-texture](puppet-texture/README.md)
+   and stages the PNG. It supplies referenced RGB8 buffers to the texture
+   cache without reading back PNGs. A file with only texture outputs skips
+   scene construction. The CLI lowers each Model input separately
    into a scene. Each shape becomes a geometry node and every `Spatial`
    becomes a meshless node. Both use the nearest enclosing spatial node as
    their parent. Other declarations pass that parent on to their children.
@@ -98,12 +104,6 @@
    at ±half the height with flat sides.
    Circular rings start at local −Z and advance toward −X. The mesh assigns
    a UV pair to each vertex and splits vertices at seams and poles.
-   The CLI creates missing output directories, then rejects an output path
-   that resolves to the source file or a texture. It creates a temporary file alongside
-   the destination only after this check passes. The output module creates
-   all parent directories before validating destinations. For a missing file
-   it combines the canonical directory with the requested filename. A repeated
-   destination fails before any writer runs.
 5. [puppet-gltf](puppet-gltf/README.md) builds a typed glTF document and packs
    the mesh data, including `TEXCOORD_0`, into one aligned binary buffer. Only roots enter the scene list.
    Nodes link their children by index and carry local translation,

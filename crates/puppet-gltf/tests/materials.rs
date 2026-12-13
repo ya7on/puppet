@@ -215,3 +215,54 @@ fn repeated_paths_read_once_even_across_texture_roles() {
     let glb = Gltf::from_slice(&bytes).unwrap();
     assert_eq!(glb.textures().len(), 3);
 }
+
+#[test]
+fn pending_images_require_matching_pixels_before_export() {
+    use puppet_gltf::{TextureInput, Textures, write_glb_with_textures};
+    use std::sync::Arc;
+
+    let doc =
+        parse(r#"Material m {albedo_texture:"generated"} Plane {width:1 depth:1 material:m}"#)
+            .unwrap();
+    let analysis = analyze_scene(&doc).unwrap();
+    let mut textures = Textures::prepare(analysis.material_textures(), |_| {
+        Ok(TextureInput::Pending {
+            width: 2,
+            height: 1,
+        })
+    })
+    .unwrap();
+    let scene = analysis.into_scene().into_meshes();
+    let mut bytes = Vec::new();
+    let missing = write_glb_with_textures(&scene, &textures, &mut bytes).unwrap_err();
+    assert!(missing.to_string().contains("Missing pixels"), "{missing}");
+    assert!(bytes.is_empty(), "no partial GLB");
+    let wrong = textures
+        .supply("generated", Arc::new(image::RgbImage::new(1, 2)))
+        .unwrap_err();
+    assert!(wrong.contains("dimensions"), "{wrong}");
+    let pixels = Arc::new(image::RgbImage::new(2, 1));
+    textures.supply("generated", pixels.clone()).unwrap();
+    let repeated = textures.supply("generated", pixels).unwrap_err();
+    assert!(repeated.contains("No pending"), "{repeated}");
+    write_glb_with_textures(&scene, &textures, &mut bytes).unwrap();
+    assert_eq!(
+        Gltf::from_slice(&bytes).unwrap().images().count(),
+        1,
+        "resolved image"
+    );
+}
+
+#[test]
+fn an_empty_deferred_texture_is_invalid_even_without_pixels() {
+    let doc =
+        parse(r#"Material m {roughness_texture:"empty"} Sphere {radius:1 material:m}"#).unwrap();
+    let analysis = analyze_scene(&doc).unwrap();
+    let result = puppet_gltf::Textures::prepare(analysis.material_textures(), |_| {
+        Ok(puppet_gltf::TextureInput::Pending {
+            width: 0,
+            height: 1,
+        })
+    });
+    assert!(matches!(result,Err(message) if message.contains("Empty texture 'empty'")));
+}
