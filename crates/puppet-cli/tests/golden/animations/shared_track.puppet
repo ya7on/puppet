@@ -1,0 +1,5 @@
+Plane tile { width: 2 depth: 1 }
+Track lift { target: tile parameter: "position_y" keys: [[0 0] [1 2]] }
+Track spin { target: tile parameter: "rotation_y" keys: [[0 0] [1 180]] }
+Animation rise { tracks: [lift] }
+Animation twist { tracks: [spin lift] }

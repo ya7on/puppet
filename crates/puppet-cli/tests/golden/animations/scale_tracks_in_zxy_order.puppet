@@ -1,0 +1,5 @@
+Plane tile { width: 2 depth: 1 }
+Track z { target: tile parameter: "scale_z" keys: [[0 3] [1 6]] }
+Track x { target: tile parameter: "scale_x" keys: [[0 1] [1 4]] }
+Track y { target: tile parameter: "scale_y" keys: [[0 2] [1 5]] }
+Animation resize { tracks: [z x y] }

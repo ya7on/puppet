@@ -1,0 +1,3 @@
+Plane tile { width: 2 depth: 1 }
+Track offset { target: tile parameter: "position_z" keys: [[0.75 -3]] }
+Animation hold { tracks: [offset] }

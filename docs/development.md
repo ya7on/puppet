@@ -113,7 +113,7 @@ whole suite, a group or one model.
 
 ```sh
 cargo test --locked -p puppet-cli --test golden
-cargo test --locked -p puppet-cli --test golden -- hierarchy::
+cargo test --locked -p puppet-cli --test golden -- animations::
 cargo test --locked -p puppet-cli --test golden -- --exact round::sphere
 ```
 
@@ -124,9 +124,9 @@ SHA-256 digests for the [sphere and capsule models](../crates/puppet-cli/tests/g
 Each test bakes its model into a temporary directory.
 The digests cover the whole GLB and the raw JSON and BIN chunk payloads,
 including padding. The whole-file hash also covers the headers.
-A JSON change can affect names, transforms, materials or accessor metadata.
-A BIN change affects the packed
-mesh data. These fixtures detect regressions in the sampled outputs. Other
+A JSON change can affect names, transforms, materials, animation targets
+or accessor metadata. A BIN change affects packed mesh data or animation
+times and values. These fixtures detect regressions in the sampled outputs. Other
 platforms may produce different bytes for floating-point calculations.
 
 The round shapes cover segment limits and counts on either side of changes
@@ -134,6 +134,12 @@ in the number of latitude bands or tube sides. Other groups cover polygon
 winding and seams, floating-point limits, material references, transforms,
 nested groups and mixed scenes. Equivalent inputs share expected hashes.
 Cases that only change a transform or material can share a BIN hash.
+
+The [animation models](../crates/puppet-cli/tests/golden/animations/) cover
+multiple targets, shared tracks, interpolation modes and compound turns.
+The [animation export tests](../crates/puppet-gltf/tests/animation.rs) also
+check decoded values and motion between keys. Run them with
+`cargo test --locked -p puppet-gltf --test animation`.
 
 To add a case, place a small `.puppet` file in the appropriate group directory.
 Use a Rust identifier as the file stem and add it to the matching
