@@ -69,11 +69,9 @@ Use the code alone as the heading, for example `## P005`. mdBook generates
 printed code in the URL. Give each section a title, an example and a fix.
 Check the matching fragment in `target/book/errors.html` after editing the book.
 
-For pull requests that change the book, examples or its workflow, the
-[Book workflow](../.github/workflows/book.yml) uploads the built HTML as a
-`puppet-book` artifact. Download it from the workflow run, extract the archive
-and open `index.html`. Only pushes to `master` publish the book to GitHub Pages
-using the `book` environment.
+The [Book workflow](../.github/workflows/book.yml) runs only on pushes to
+`master`. It builds the book and publishes it to GitHub Pages using the
+`book` environment.
 
 ## Tests and coverage
 

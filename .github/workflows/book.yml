@@ -1,11 +1,6 @@
 name: Book
 
 on:
-  pull_request:
-    paths:
-      - book/**
-      - examples/**
-      - .github/workflows/book.yml
   push:
     branches: [master]
 
@@ -36,21 +31,11 @@ jobs:
       - name: Build book
         run: '"$RUNNER_TEMP/mdbook" build book'
 
-      - name: Upload book archive
-        if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v7
-        with:
-          name: puppet-book
-          path: target/book
-          if-no-files-found: error
-
       - uses: actions/upload-pages-artifact@v5
-        if: github.event_name == 'push'
         with:
           path: target/book
 
   deploy:
-    if: github.event_name == 'push'
     needs: build
     runs-on: ubuntu-latest
     permissions:
