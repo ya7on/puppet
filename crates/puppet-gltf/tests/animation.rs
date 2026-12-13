@@ -51,9 +51,8 @@ fn jump_has_three_local_channels_and_a_complete_positive_turn() {
         );
         assert_eq!(sampler.output().count(), times.len(), "one output per key");
         match reader.read_outputs().unwrap() {
-            ReadOutputs::Translations(mut values) => {
-                assert_eq!(times[4], 0.5, "apex time");
-                assert_eq!(values.nth(4), Some([0., 2., 0.]), "apex height");
+            ReadOutputs::Translations(values) => {
+                check_jump_height(&times, &values.collect::<Vec<_>>());
             }
             ReadOutputs::Scales(mut values) => {
                 assert_eq!(values.nth(1), Some([1., 0.7, 1.]), "squash")
@@ -71,6 +70,42 @@ fn jump_has_three_local_channels_and_a_complete_positive_turn() {
             }
             _ => panic!("unexpected weights"),
         }
+    }
+}
+
+fn check_jump_height(times: &[f32], positions: &[[f32; 3]]) {
+    let apex = times.iter().position(|&t| t == 0.5).expect("apex time");
+    assert_eq!(positions[apex], [0., 2., 0.], "apex height");
+    for time in [0.275, 0.353, 0.65, 0.725] {
+        let i = times.partition_point(|&t| t < time);
+        let fraction = (time - times[i - 1]) / (times[i] - times[i - 1]);
+        let height = positions[i - 1][1] * (1. - fraction) + positions[i][1] * fraction;
+        let expected = 2. - 1.4 * ((time - 0.5) / 0.3).powi(2);
+        assert!(
+            (height - expected).abs() < 0.001,
+            "height {height} at {time}s"
+        );
+    }
+}
+
+#[test]
+fn eased_negative_turn_keeps_its_direction_and_quadratic_timing() {
+    let glb = export(
+        r#"Sphere ball {radius:1}
+        Animation {tracks:[turn]}
+        Track turn {target:ball parameter:"rotation_y" keys:[[0 0 "ease_in"][1 -360]]}"#,
+    );
+    let animation = glb.animations().next().unwrap();
+    let channel = animation.channels().next().unwrap();
+    let reader = channel.reader(|_| glb.blob.as_deref());
+    let ReadOutputs::Rotations(rotations) = reader.read_outputs().unwrap() else {
+        panic!("expected rotations")
+    };
+    let times: Vec<_> = reader.read_inputs().unwrap().collect();
+    assert!(times.len() > 2, "a full turn requires intermediate angles");
+    for (time, q) in times.into_iter().zip(rotations.into_f32()) {
+        let angle = -std::f32::consts::PI * time * time;
+        approx(q, [0., angle.sin(), 0., angle.cos()]);
     }
 }
 

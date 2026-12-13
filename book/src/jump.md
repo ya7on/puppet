@@ -22,6 +22,10 @@ its center at 0.35 m, keeping the bottom on the floor. The eyes move with
 the box because all three shapes share the same [pivot](spatial.md).
 
 The character leaves the floor and spins once between 0.2 and 0.8 seconds.
+In `lift`, `"ease_out"` slows the ascent and `"ease_in"` speeds up the descent.
+At 0.8 seconds the next interval returns to linear motion. Try removing
+both [modes](track.md#keys) to compare the speed near the top.
+
 At 0.5 seconds its center is 2 m up and it faces away from its starting
 direction. The last keys restore the opening pose.
 

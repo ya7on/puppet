@@ -211,8 +211,10 @@ If a coordinate contains a name such as `position_y: low`, replace the name with
 a number or omit the property to use zero.
 
 For [tracks](track.md), quote the property name and use one or more
-`[time value]` pairs. For example, replace `[[0 1] [0 2]]` with
-`[[0 1] [0.5 2]]` to separate the key times. Check that each animation
+`[time value]` keys. For example, replace `[[0 1] [0 2]]` with
+`[[0 1] [0.5 2]]` to separate the key times. Put a quoted [mode](track.md#keys)
+on the key that starts the transition. For example, change
+`[[0 1] [1 2 "ease_in"]]` to `[[0 1 "ease_in"] [1 2]]`. Check that each animation
 references a component at most once per object.
 
 For `material: red`, check that a [material](material.md) named `red`
