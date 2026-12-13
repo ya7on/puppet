@@ -7,6 +7,17 @@ Inspect `analysis.warnings()` for non-fatal diagnostics. To build a typed
 and `scene.materials()`. Callers that only check a document can stop before
 constructing the scene.
 
+For validation alone, `check(&document)` returns
+`Result<Vec<Diagnostic>, Vec<Diagnostic>>`. Success contains warnings and
+failure contains the same errors as `analyze`. Both paths keep the source
+tracks and merge their time grids. Only `analyze` collects generated samples
+for scene construction. Call it directly when a scene is needed.
+
+Use `check_with_textures(&document)` for validation with external files.
+The returned `CheckReport` contains the same warnings as `check` plus
+the texture paths from all materials in declaration order. The caller
+loads those files. This path also discards generated animation samples.
+
 ## Built-in classes
 
 The [class declarations](../../crates/puppet-core/src/classes.rs) define a
@@ -139,8 +150,9 @@ segment counts at their boundaries, so equivalent constraints bind regardless
 of declaration order. All shapes bind the shared material reference.
 The material plan binds color, both factors and three texture slots by name, checking
 their types, defaults and constraints. Binding records the
-property slots and rejects additional properties, including inherited and
-optional ones. An unsupported class or an incompatible layout
+property slots. Every plan checks each resolved slot against the ones it
+consumes. An unhandled property reports its class and name, even when
+inherited, optional or defaulted. An unsupported class or an incompatible layout
 produces a `BindingError` during initialization.
 
 ## Class-specific validation
@@ -269,7 +281,10 @@ The exporter receives ordinary linear samples.
 
 Rotation intervals use at most 120°
 per step on a single changing axis or 4° of combined absolute changes for
-simultaneous axes. An interval requiring over 4096 steps or indistinguishable
+simultaneous axes. Each intermediate angle follows the elapsed fraction
+of the sampled chord at its stored Float time. The sampler picks the latest
+representable time within the angular limit, sharing the step budget across
+all eased chords in a merged interval. An interval requiring over 4096 steps or indistinguishable
 intermediate times fails with P005. This bounds subdivision and preserves
 turns when the exporter converts degrees to quaternions.
 

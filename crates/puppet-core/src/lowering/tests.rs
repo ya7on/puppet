@@ -43,18 +43,56 @@ fn bind_spatial_or_box(class: &ResolvedClass) -> Result<Plan, BindingError> {
 }
 
 #[test]
-fn groups_reject_unhandled_properties() {
-    for name in ["Object", "Spatial"] {
-        let registry = ClassRegistry::new(&[Class {
-            name,
-            parent: None,
-            parameters: &[WIDTH],
-        }])
-        .unwrap();
+fn every_builtin_rejects_extra_properties_regardless_of_omission_rules() {
+    let registry = ClassRegistry::new(crate::classes::BUILTINS).unwrap();
+    for original in registry.classes() {
+        for (case, requirement) in [
+            ("required", Requirement::Required),
+            ("optional", Requirement::Optional),
+            ("defaulted", Requirement::Default(Value::Float(1.))),
+        ] {
+            let mut class = original.clone();
+            class.parameters.insert(
+                0,
+                Parameter {
+                    name: "unused",
+                    requirement,
+                    ..WIDTH
+                },
+            );
+            assert_eq!(
+                Plan::bind(&class).err(),
+                Some(BindingError::UnhandledProperty {
+                    class: class.name,
+                    property: "unused"
+                }),
+                "{} must account for the {case} slot",
+                class.name
+            );
+        }
+    }
+}
+
+#[test]
+fn spatial_and_animation_plans_require_their_declared_slots_in_any_order() {
+    use crate::classes::{ANIMATION, TRACK};
+    let registry = ClassRegistry::new(crate::classes::BUILTINS).unwrap();
+    for (name, error) in [
+        (SPATIAL.name, BindingError::IncompatibleGroup(SPATIAL.name)),
+        (
+            ANIMATION.name,
+            BindingError::IncompatibleAnimation(ANIMATION.name),
+        ),
+        (TRACK.name, BindingError::IncompatibleAnimation(TRACK.name)),
+    ] {
+        let mut class = registry.get(name).unwrap().clone();
+        class.parameters.reverse();
+        assert!(Plan::bind(&class).is_ok(), "reordered {name}");
+        class.parameters.pop();
         assert_eq!(
-            Lowering::bind(registry).err(),
-            Some(BindingError::IncompatibleGroup(name)),
-            "{name}"
+            Plan::bind(&class).err(),
+            Some(error),
+            "missing slot on {name}"
         );
     }
 }

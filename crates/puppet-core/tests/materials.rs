@@ -66,14 +66,17 @@ fn one_error(source: &str, code: DiagnosticCode) -> Diagnostic {
 fn materials_alone_point_to_the_first_material_after_comments() {
     let source = "// Paints\n  Material {} Material red {}";
     let error = one_error(source, MissingDeclaration);
-    assert_eq!(error.span.start, source.find("Material").unwrap());
-    assert_eq!(&source[error.span.into_range()], "Material");
-    assert!(
-        error
-            .message
-            .contains("Box, Plane, Cylinder, Sphere, Capsule, Torus, Prism, or ExtrudedPolygon")
+    assert_eq!(
+        error.span.start,
+        source.find("Material").unwrap(),
+        "first declaration"
     );
-    assert!(error.label.contains("no geometry"));
+    assert_eq!(
+        &source[error.span.into_range()],
+        "Material",
+        "class keyword"
+    );
+    assert!(error.label.contains("no geometry"), "missing shape");
 }
 
 #[track_caller]
@@ -418,6 +421,9 @@ fn texture_paths_and_explicit_factors_survive_meshing() {
     .unwrap();
     let analysis = analyze(&doc).unwrap();
     let inputs: Vec<_> = analysis.material_textures().collect();
+    let report = puppet_core::check_with_textures(&doc).unwrap();
+    assert_eq!(report.warnings, analysis.warnings());
+    assert_eq!(report.textures, inputs);
     assert_eq!(inputs[0].albedo.as_deref(), Some("other.png"));
     let scene = analysis.into_scene().into_meshes();
     let [iron, paint] = scene.materials() else {

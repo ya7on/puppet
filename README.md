@@ -148,7 +148,8 @@ The ball slows as it rises and accelerates as it falls.
 Puppet holds the first and last values outside the keyed interval.
 Each GLB animation plays for the duration of its longest track. Only
 explicitly listed tracks participate, with one per object and component.
-Use a viewer to play or loop the result.
+Use a viewer to play or loop the result. If a turn gives P005 because
+the intermediate times are too close, move the keys farther apart.
 
 Try [a jumping character](examples/jump.puppet) and the
 [animation tutorial](https://ya7on.github.io/puppet/jump.html).
@@ -191,7 +192,7 @@ replace `cargo run --` with `puppet`.
 
 | Command | Result |
 | --- | --- |
-| [`cargo run -- check <INPUT>`](https://ya7on.github.io/puppet/check.html) | Validate the source without writing a file. |
+| [`cargo run -- check <INPUT>`](https://ya7on.github.io/puppet/check.html) | Validate the source, textures and animation samples without keeping generated frames or writing a file. |
 | [`cargo run -- bake [--open] <INPUT> [-o <OUTPUT>]`](https://ya7on.github.io/puppet/bake.html) | Validate and save the GLB. Add `--open` to launch the default viewer. |
 
 Command-line paths override `PUPPET_INPUT` and `PUPPET_OUTPUT`. Only

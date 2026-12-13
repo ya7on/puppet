@@ -1,13 +1,17 @@
 # puppet-cli
 
 The `puppet` executable uses `clap` in [main.rs](../../crates/puppet-cli/src/main.rs)
-to dispatch commands. Both commands call `compile` to read the UTF-8 source,
-parse it, analyze the document and render diagnostics. Both commands load
-all material images through `puppet_gltf::Textures::load`. The CLI resolves
-relative names against the source directory and tracks canonical texture
-paths to protect the inputs. Missing files, invalid PNG or JPEG data and
-mismatched scalar map dimensions give `P006`. A callback consumes
-the analysis while the AST is still in scope. Only `bake` requests a scene. [bake.rs](../../crates/puppet-cli/src/bake.rs)
+to dispatch commands. Both commands use `with_document` to read UTF-8 source,
+parse it and render diagnostics. The `check` command calls
+`puppet_core::check_with_textures` to get warnings and texture paths while
+validating animation samples without collecting them. Only `bake` calls
+`compile` to analyze the document and build a scene.
+
+Both commands load all material images through `puppet_gltf::Textures::load`.
+The CLI resolves relative names against the source directory and tracks
+canonical texture paths to protect the inputs. Missing files, invalid PNG
+or JPEG data and mismatched scalar map dimensions give `P006`.
+[bake.rs](../../crates/puppet-cli/src/bake.rs)
 handles mesh generation, export and output file I/O.
 
 ## `puppet check <INPUT>`

@@ -11,8 +11,8 @@ use std::{
 };
 
 use clap::{Parser, Subcommand};
-use puppet_core::{Analysis, analyze};
-use puppet_parser::{Diagnostic, DiagnosticCode, parse, write_diagnostics};
+use puppet_core::{MaterialTextures, Scene, analyze, check_with_textures};
+use puppet_parser::{Diagnostic, DiagnosticCode, Document, parse, write_diagnostics};
 
 use error::CliError;
 
@@ -72,7 +72,12 @@ fn main() -> ExitCode {
 fn run(command: Command) -> Result<(), ExitCode> {
     match command {
         Command::Check { input } => {
-            compile(&input, |_| ())?;
+            let inputs = with_document(&input, |doc, render| {
+                let report = check_with_textures(doc)?;
+                render(&report.warnings);
+                Ok(report.textures)
+            })?;
+            load_assets(&input, inputs)?;
             print_success("check result", "OK");
             Ok(())
         }
@@ -81,7 +86,7 @@ fn run(command: Command) -> Result<(), ExitCode> {
             output,
             open,
         } => {
-            let model = compile(&input, |analysis| analysis.into_scene())?;
+            let model = compile(&input)?;
             let output = output.unwrap_or_else(|| input.with_extension("glb"));
             bake::run(model, &input, &output, open.then_some(open::that_detached)).map_err(report)
         }
@@ -94,10 +99,36 @@ struct Assets {
     paths: HashSet<PathBuf>,
 }
 
-fn compile<T>(
+fn load_assets(input: &Path, inputs: Vec<MaterialTextures>) -> Result<Assets, ExitCode> {
+    let mut paths = HashSet::new();
+    let directory = input.parent().unwrap_or(Path::new("."));
+    let textures = puppet_gltf::Textures::load(inputs.into_iter(), |name| {
+        let path = directory.join(name).canonicalize()?;
+        if !path.metadata()?.is_file() {
+            return Err(io::Error::other("expected a regular image file"));
+        }
+        let bytes = fs::read(&path)?;
+        paths.insert(path);
+        Ok(bytes)
+    })
+    .map_err(|message| report(CliError::Texture(input, message)))?;
+    Ok(Assets { textures, paths })
+}
+
+fn compile(input: &Path) -> Result<(Scene, Assets), ExitCode> {
+    let (scene, inputs) = with_document(input, |doc, render| {
+        let analysis = analyze(doc)?;
+        render(analysis.warnings());
+        let inputs = analysis.material_textures().collect();
+        Ok((analysis.into_scene(), inputs))
+    })?;
+    Ok((scene, load_assets(input, inputs)?))
+}
+
+fn with_document<T>(
     input: &Path,
-    finish: impl FnOnce(Analysis<'_>) -> T,
-) -> Result<(T, Assets), ExitCode> {
+    process: impl FnOnce(&Document, &dyn Fn(&[Diagnostic])) -> Result<T, Vec<Diagnostic>>,
+) -> Result<T, ExitCode> {
     let source = fs::read_to_string(input).map_err(|error| report(CliError::Read(input, error)))?;
     let render = |diagnostics: &[Diagnostic]| {
         let _ = write_diagnostics(
@@ -113,22 +144,7 @@ fn compile<T>(
     };
 
     let document = parse(&source).map_err(fail)?;
-    let analysis = analyze(&document).map_err(fail)?;
-    render(analysis.warnings());
-
-    let mut paths = HashSet::new();
-    let directory = input.parent().unwrap_or(Path::new("."));
-    let textures = puppet_gltf::Textures::load(analysis.material_textures(), |name| {
-        let path = directory.join(name).canonicalize()?;
-        if !path.metadata()?.is_file() {
-            return Err(io::Error::other("expected a regular image file"));
-        }
-        let bytes = fs::read(&path)?;
-        paths.insert(path);
-        Ok(bytes)
-    })
-    .map_err(|message| report(CliError::Texture(input, message)))?;
-    Ok((finish(analysis), Assets { textures, paths }))
+    process(&document, &render).map_err(fail)
 }
 
 fn print_success(description: &str, value: impl Display) {

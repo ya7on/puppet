@@ -171,8 +171,12 @@ fn target_schema_and_animation_membership_are_checked() {
 fn rejects_unrepresentable_rotation_subdivisions_before_export() {
     for (keys, reason) in [
         ("[[0 0][1 10000000]]", "4096"),
+        ("[[1 0][1.0000001 491521]]", "4096"),
+        // 4097 two-second ticks. Two ticks would exceed the 120-degree limit.
+        ("[[16777216 0][16785410 491520]]", "4096"),
         (r#"[[0 0 "ease_out"][1 500000]]"#, "4096"),
         ("[[1 0][1.0000001 360]]", "close"),
+        ("[[16777216 0][16777220 241]]", "close"),
     ] {
         reject(
             &format!(
@@ -259,5 +263,106 @@ fn extreme_float_interpolation_remains_finite_and_integer_syntax_can_exceed_i64(
     assert_eq!(
         scene.animations()[0].channels[0].keys[1].value,
         [0., 1., 0.]
+    );
+}
+
+#[test]
+fn rounded_rotation_times_preserve_speed_and_bound_each_arc() {
+    let doc = parse(
+        r#"Sphere ball {radius:1}
+        Animation {tracks:[turn]}
+        Track turn {target:ball parameter:"rotation_y" keys:[[16777216 0][16777224 360]]}"#,
+    )
+    .unwrap();
+    let scene = analyze(&doc).unwrap().into_scene();
+    let keys = &scene.animations()[0].channels[0].keys;
+    let angles: Vec<_> = keys
+        .iter()
+        .map(|k| (k.time - 16777216., k.value[1]))
+        .collect();
+    assert_eq!(
+        angles,
+        [(0., 0.), (2., 90.), (4., 180.), (6., 270.), (8., 360.)],
+        "each two-second tick advances a quarter turn"
+    );
+}
+
+#[test]
+fn compound_turns_use_the_combined_limit_after_time_rounding() {
+    let doc = parse(
+        r#"Sphere ball {radius:1}
+        Animation {tracks:[x y]}
+        Track x {target:ball parameter:"rotation_x" keys:[[16777216 0][16777224 8]]}
+        Track y {target:ball parameter:"rotation_y" keys:[[16777216 0][16777224 -4]]}"#,
+    )
+    .unwrap();
+    let scene = analyze(&doc).unwrap().into_scene();
+    let keys = &scene.animations()[0].channels[0].keys;
+    assert_eq!(keys.len(), 5, "four ticks for the compound turn");
+    for [a, b] in keys.array_windows() {
+        let elapsed = f64::from(b.time - 16777216.);
+        assert_eq!(
+            b.value,
+            [elapsed, -elapsed / 2., 0.],
+            "orientation at {}s",
+            b.time
+        );
+        assert!(b.time - a.time <= 2., "larger gaps exceed four degrees");
+    }
+}
+
+#[test]
+fn negative_zero_start_allows_the_full_rotation_step_budget() {
+    let doc = parse(
+        r#"Sphere ball {radius:1}
+        Animation {tracks:[turn]}
+        Track turn {target:ball parameter:"rotation_y" keys:[[-0 0][1 491520]]}"#,
+    )
+    .unwrap();
+    let scene = analyze(&doc).unwrap().into_scene();
+    let keys = &scene.animations()[0].channels[0].keys;
+    assert_eq!(keys.len(), 4097, "4096 arcs and the initial key");
+    assert_eq!(keys.last().unwrap().value[1], 491520., "exact endpoint");
+}
+
+#[test]
+fn checking_shared_eased_tracks_reports_the_same_warnings_as_analysis() {
+    let doc = parse(
+        r#"Material spare {}
+        Sphere ball {radius:1}
+        Track t {target:ball parameter:"rotation_y" keys:[[0 0 "ease_in"][1 720]]}
+        Animation first {tracks:[t]} Animation second {tracks:[t]}"#,
+    )
+    .unwrap();
+    let warnings = puppet_core::check(&doc).unwrap();
+    assert_eq!(warnings.len(), 1, "unused material");
+    let analysis = analyze(&doc).unwrap();
+    assert_eq!(warnings, analysis.warnings(), "identical lint diagnostics");
+    assert_eq!(
+        analysis.into_scene().animations().len(),
+        2,
+        "both clips retained for baking"
+    );
+}
+
+#[test]
+fn each_rotation_interval_gets_a_fresh_budget_in_both_paths() {
+    let doc = parse(
+        r#"Sphere ball {radius:1}
+        Animation {tracks:[turn]}
+        Track turn {target:ball parameter:"rotation_x" keys:[[0 0][1 491520][2 0]]}"#,
+    )
+    .unwrap();
+    assert!(
+        puppet_core::check(&doc).unwrap().is_empty(),
+        "valid consecutive turns"
+    );
+    let scene = analyze(&doc).unwrap().into_scene();
+    let keys = &scene.animations()[0].channels[0].keys;
+    assert_eq!(keys.len(), 8193, "two full budgets share one endpoint");
+    assert_eq!(
+        keys.last().unwrap().value[0],
+        0.,
+        "returns to the starting angle"
     );
 }
