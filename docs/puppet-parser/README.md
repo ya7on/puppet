@@ -9,6 +9,9 @@ The caller supplies UTF-8 text and owns all file I/O.
 A Chumsky lexer reads ASCII identifiers, signed decimal numbers, colors, quoted strings, punctuation,
 whitespace and `//` line comments. Comments stop at any line break recognized
 by Chumsky's `Char::is_newline`, matching Ariadne's line numbering.
+The lexer carries malformed numbers, colors and strings as a private
+`LexErrorKind` in Chumsky errors. The [diagnostic conversion](../../crates/puppet-parser/src/lexer/error.rs)
+selects labels and help by kind and keeps the original byte span.
 The parser uses the following grammar.
 
 ```text
