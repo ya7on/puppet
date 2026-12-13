@@ -1,5 +1,7 @@
-Cylinder {
+Cylinder part {
     radius_top: 0.000000000000000000000000000000000000000000001
     radius_bottom: 0.000000000000000000000000000000000000000000001
     height: 2 segments: 8
 }
+
+Model { input: part output: "model.glb" }

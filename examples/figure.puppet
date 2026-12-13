@@ -1,14 +1,18 @@
-Capsule body {
-    radius: 0.3
-    height: 1.4
-    position_y: 0.7
-    material: jade
+Spatial assembly {
+    Capsule body {
+        radius: 0.3
+        height: 1.4
+        position_y: 0.7
+        material: jade
+    }
+
+    Sphere head {
+        radius: 0.25
+        position_y: 1.65
+        material: jade
+    }
+
+    Material jade { albedo_color: #27AE83 }
 }
 
-Sphere head {
-    radius: 0.25
-    position_y: 1.65
-    material: jade
-}
-
-Material jade { albedo_color: #27AE83 }
+Model { input: assembly output: "figure.glb" }

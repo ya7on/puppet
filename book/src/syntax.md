@@ -2,15 +2,19 @@
 
 <a id="language-syntax"></a>
 
-A `.puppet` file describes one model in UTF-8 text. Each block declares one
+A `.puppet` file describes one or more models in UTF-8 text. Each block declares one
 [object](names.md). Blocks can appear at the top level or inside other blocks.
 
 ```puppet
-Sphere ball {
-    radius: 0.25
-    position_y: 0.25  // Rest the ball on the floor.
+Spatial assembly {
+    Sphere ball {
+        radius: 0.25
+        position_y: 0.25  // Rest the ball on the floor.
+    }
+    Plane floor { width: 3 depth: 3 }
 }
-Plane floor { width: 3 depth: 3 }
+
+Model { input: assembly output: "syntax.glb" }
 ```
 
 ## Block reference
@@ -30,12 +34,12 @@ A model needs at least one shape. Choose a [`Box`](box.md), [`Prism`](prism.md),
 [`Cylinder`](cylinder.md), [`Sphere`](sphere.md), [`Capsule`](capsule.md), [`Torus`](torus.md)
 or [`ExtrudedPolygon`](extruded-polygon.md).
 Optional [`Material` blocks](material.md#properties) set color, metallic and
-roughness values and [texture paths](material.md#texture-files). A file without a shape at any depth gives
+roughness values and [texture paths](material.md#texture-files). A file without a [Model](model.md) gives
 [P004](errors.md#p004).
 
 ## Nesting
 
-Any block can contain blocks of any class. Properties and child blocks
+Any block can contain blocks of any concrete class. Properties and child blocks
 can appear in any order. Each block keeps its own properties. Together,
 blocks and arrays can nest up to 32 levels, counting the outermost block
 as level 1. Exceeding the limit gives [P001](errors.md#p001).
@@ -47,6 +51,8 @@ Box base {
     height: 1
     depth: 2
 }
+
+Model { input: base output: "syntax.glb" }
 ```
 
 The sphere's position is relative to the center of the box.
@@ -69,7 +75,9 @@ whitespace or a comment. Braces and colons can touch adjacent tokens.
 Line breaks and indentation have no effect on grouping.
 
 ```puppet
-Box{width:1 height:1 depth:1}
+Box part{width:1 height:1 depth:1}
+
+Model { input: part output: "syntax.glb" }
 ```
 
 A `//` comment starts anywhere between tokens and ends at the next line
@@ -85,7 +93,7 @@ The grammar shows the form of a model. The class determines which
 model    = block+
 block    = class name? "{" item* "}"
 item     = property | block
-class    = "Object" | "Spatial" | "Box" | "Prism" | "Plane" | "Cylinder" | "Sphere" | "Capsule" | "Torus" | "ExtrudedPolygon" | "Material" | "Animation" | "Track"
+class    = "Object" | "Spatial" | "Box" | "Prism" | "Plane" | "Cylinder" | "Sphere" | "Capsule" | "Torus" | "ExtrudedPolygon" | "Material" | "Animation" | "Track" | "Model"
 property = name ":" value
 value    = number | color | name | string | array
 string   = double-quote character* double-quote

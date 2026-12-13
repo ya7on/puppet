@@ -5,8 +5,7 @@
 [![The Puppet Book](https://img.shields.io/badge/book-read_online-blue)](https://ya7on.github.io/puppet/)
 [![License: GPL v3](https://img.shields.io/badge/license-GPL_v3-orange)](LICENSE)
 
-Puppet turns a text description of a 3D model into a binary glTF file
-(`.glb`). Combine shapes, position them in meters and give them materials.
+Puppet builds one or more binary glTF files (`.glb`) from a text description. Combine shapes, position them in meters and give them materials.
 Each shape becomes a separate mesh node with its own transform and UVs.
 
 [The Puppet Book](https://ya7on.github.io/puppet/) · [First model](https://ya7on.github.io/puppet/first-model.html) · [Property index](https://ya7on.github.io/puppet/properties.html) · [Examples](examples/) · [Errors and warnings](https://ya7on.github.io/puppet/errors.html)
@@ -22,11 +21,11 @@ git clone https://github.com/ya7on/puppet.git
 cd puppet
 rustup toolchain install
 cargo run -- check examples/figure.puppet
-cargo run -- bake examples/figure.puppet -o output/figure.glb
+cargo run -- bake examples/figure.puppet
 ```
 
 `check` prints `OK`. `bake` prints the path to the saved file. Open
-`output/figure.glb` in a glTF viewer. The [source](examples/figure.puppet)
+`examples/figure.glb` in a glTF viewer. The [source](examples/figure.puppet)
 uses a capsule for the body and a sphere for the head. Change the color
 in `Material jade` and bake again to recolor both parts.
 
@@ -35,16 +34,20 @@ in `Material jade` and bake again to recolor both parts.
 Save this as `stand.puppet` in the repository root.
 
 ```puppet
-Material blue { albedo_color: #2463EB roughness: 0.25 }
+Spatial assembly {
+    Material blue { albedo_color: #2463EB roughness: 0.25 }
 
-Box base {
-    width: 1
-    height: 0.2
-    depth: 1
-    position_y: 0.1
+    Box base {
+        width: 1
+        height: 0.2
+        depth: 1
+        position_y: 0.1
+    }
+
+    Sphere ball { radius: 0.3 position_y: 0.5 material: blue }
 }
 
-Sphere ball { radius: 0.3 position_y: 0.5 material: blue }
+Model { input: assembly output: "stand.glb" }
 ```
 
 ```sh
@@ -56,9 +59,22 @@ rests on top. Each position marks the **center** of a shape. The top of
 the base is at 0.1 + 0.1 = 0.2 m. The bottom of the ball is at
 0.5 − 0.3 = 0.2 m. Try `position_y: 0.6` on the ball to leave a 10 cm gap.
 
+## Choose what to export
+
+Declare a [Model](https://ya7on.github.io/puppet/model.html) for each GLB.
+Use `input` to name a shape or a `Spatial` group. Puppet exports that
+node and its descendants with their local transforms. Select animations
+explicitly with `animations: [jump]`. Omit the list for a static model.
+Set `output` to a unique path relative to the UTF-8 `.puppet` file.
+For example, add this block to `stand.puppet` to also save the ball alone.
+
+```text
+Model { input: ball output: "parts/ball.glb" }
+```
+
 ## Choose a shape
 
-A UTF-8 `.puppet` file needs at least one shape. Write one block per object.
+Each exported model needs at least one shape. Write one block per object.
 Blocks can nest inside any other block. Names are optional, case-sensitive
 and unique across the file. Write each property once, in any order.
 Use `//` for comments. See [files and blocks](https://ya7on.github.io/puppet/syntax.html).
@@ -76,6 +92,8 @@ Use `//` for comments. See [files and blocks](https://ya7on.github.io/puppet/syn
 
 ```puppet
 ExtrudedPolygon wedge { points: [[0 0] [2 0] [0 1]] height: 0.5 }
+
+Model { input: wedge output: "wedge.glb" }
 ```
 
 Trace one convex or concave outline with at least three distinct points.
@@ -100,11 +118,13 @@ Spatial stand {
     Box base { width: 1 height: 0.2 depth: 1 }
     Sphere ball { radius: 0.3 position_y: 0.4 }
 }
+
+Model { input: stand output: "stand.glb" }
 ```
 
 The ball's center is 1.4 m above the ground. Each shape or `Spatial` uses
 the local axes of its nearest enclosing shape or `Spatial`. Without one it
-uses world coordinates. The GLB preserves this hierarchy. `Object`, `Material`,
+uses world coordinates. The GLB preserves this hierarchy. `Object`, `Model`, `Material`,
 `Animation` and `Track` add no scene nodes. Assign materials explicitly with `material`.
 Blocks and arrays together can nest up to 32 levels.
 
@@ -136,6 +156,8 @@ Animation jump {
         keys: [[0 0.5 "ease_out"] [0.5 2 "ease_in"] [1 0.5]]
     }
 }
+
+Model { input: ball animations: [jump] output: "jump.glb" }
 ```
 
 Each `[time value]` key sets a local position, rotation or positive scale
@@ -177,6 +199,8 @@ Material enamel {
 }
 
 Sphere bead { radius: 1 segments: 96 material: enamel }
+
+Model { input: bead output: "bead.glb" }
 ```
 
 Use PNG or JPEG paths relative to the `.puppet` file. The color tints
@@ -193,13 +217,13 @@ replace `cargo run --` with `puppet`.
 | Command | Result |
 | --- | --- |
 | [`cargo run -- check <INPUT>`](https://ya7on.github.io/puppet/check.html) | Validate the source, textures and animation samples without keeping generated frames or writing a file. |
-| [`cargo run -- bake [--open] <INPUT> [-o <OUTPUT>]`](https://ya7on.github.io/puppet/bake.html) | Validate and save the GLB. Add `--open` to launch the default viewer. |
+| [`cargo run -- bake [--open] <INPUT>`](https://ya7on.github.io/puppet/bake.html) | Save all declared models. Add `--open` to view the first GLB. |
 
-Command-line paths override `PUPPET_INPUT` and `PUPPET_OUTPUT`. Only
-`bake` uses `PUPPET_OUTPUT`. Without `-o`, `--output` or an output
-environment variable, the GLB goes beside the source. Puppet creates
-missing directories and replaces an existing output only on success.
-It refuses to overwrite the source file or a texture.
+An explicit input path overrides `PUPPET_INPUT`. Puppet creates missing
+directories and prints saved paths in declaration order. It refuses to
+overwrite the source file or an input texture. All exports finish before
+any file is replaced. Each replacement is atomic, so a filesystem failure
+during publication may leave some files updated.
 
 ## Troubleshooting
 

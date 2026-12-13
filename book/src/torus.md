@@ -40,5 +40,5 @@ detail, [P005](errors.md#p005) marks the radii. Try fewer segments or a
 thicker tube.
 
 ```sh
-cargo run -- bake examples/torus.puppet -o output/torus.glb
+cargo run -- bake examples/torus.puppet
 ```

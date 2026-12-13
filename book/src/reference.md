@@ -11,6 +11,8 @@ Capsule body {
     material: jade
 }
 Material jade { albedo_color: #27AE83 }
+
+Model { input: body output: "reference.glb" }
 ```
 
 The [capsule](capsule.md) is [1.4 m tall](properties.md#height) including both ends.
@@ -19,7 +21,7 @@ touches Y = 0. The name `jade` [refers to the material](names.md#references) bel
 
 ## Built-in classes
 
-A model needs at least one shape. Materials are optional.
+Declare one or more models. Each model selects a shape or a group with geometry.
 
 | Class | Use for | Required properties |
 | --- | --- | --- |
@@ -35,6 +37,8 @@ A model needs at least one shape. Materials are optional.
 | [ExtrudedPolygon](extruded-polygon.md) | A solid with a custom outline | [`points`](extruded-polygon.md#points), [`height`](extruded-polygon.md#height) |
 | [Animation](animation.md) | Play tracks together | [`tracks`](animation.md#tracks) |
 | [Track](track.md) | Animate one component | [`target`](track.md#target), [`parameter`](track.md#parameter), [`keys`](track.md#keys) |
+| [Resource](resource.md) | Abstract base for output files | [`output`](resource.md#output) |
+| [Model](model.md) | Export a spatial subtree to GLB | [`input`](model.md#input), [`output`](resource.md#output) |
 | [Material](material.md) | Surface color and reflections | None |
 
 [Browse all properties](properties.md) · [Read the class tree](object.md#reading-the-class-tree)

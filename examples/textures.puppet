@@ -5,3 +5,5 @@ Material enamel {
 }
 
 Sphere bead { radius: 1 segments: 96 material: enamel }
+
+Model { input: bead output: "textures.glb" }

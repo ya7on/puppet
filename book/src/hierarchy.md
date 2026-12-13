@@ -5,7 +5,7 @@ Build a character whose head turns independently of its body. Open
 
 ```sh
 cargo run -- check examples/hierarchy.puppet
-cargo run -- bake examples/hierarchy.puppet -o output/hierarchy.glb
+cargo run -- bake examples/hierarchy.puppet
 ```
 
 ```puppet

@@ -5,3 +5,5 @@ Spatial parent {
     Spatial child { position_z: 4 }
     rotation_y: 15
 }
+
+Model { input: parent output: "model.glb" }

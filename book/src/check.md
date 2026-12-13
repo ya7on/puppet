@@ -36,5 +36,6 @@ You get the same checks for syntax, properties, references, animation keys and s
 dimensions as with [`bake`](bake.md). For example, try
 `puppet check examples/jump.puppet` from the repository root. Puppet checks
 the intermediate animation samples as it generates them, so a long turn
-does not require storing every frame. Only `bake` checks the output path,
-generates meshes and exports the model. `check` ignores `PUPPET_OUTPUT`.
+does not require storing every frame. Both commands check output names and detect
+conflicts with inputs. Only `bake` creates directories, tests names on the
+destination volume, generates meshes and publishes files.

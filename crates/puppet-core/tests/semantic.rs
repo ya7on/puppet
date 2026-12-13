@@ -1,4 +1,4 @@
-use puppet_core::{Primitive, analyze};
+use puppet_core::{Primitive, analyze_scene};
 use puppet_parser::{
     Diagnostic,
     DiagnosticCode::{DuplicateDeclaration, InvalidStructure, InvalidValue, MissingDeclaration},
@@ -6,14 +6,14 @@ use puppet_parser::{
 };
 
 fn errors(source: &str) -> Vec<Diagnostic> {
-    analyze(&parse(source).expect("valid syntax")).unwrap_err()
+    analyze_scene(&parse(source).expect("valid syntax")).unwrap_err()
 }
 
 #[test]
 fn builds_named_and_anonymous_boxes_in_order() {
     let source = "Box base { depth: 4 position_y: 2.5 position_x: -1 width: 2 height: 3 }
                   Box { width:1 height:1 depth:1 } Box {width:2 height:2 depth:2}";
-    let scene = analyze(&parse(source).unwrap()).unwrap().into_scene();
+    let scene = analyze_scene(&parse(source).unwrap()).unwrap().into_scene();
     let nodes = scene.nodes();
     assert_eq!(nodes.len(), 3);
     assert_eq!(nodes[0].name.as_deref(), Some("base"));
@@ -139,7 +139,9 @@ fn accepts_signed_zero_and_the_smallest_nonzero_position() {
         "Box {{width:1 height:1 depth:1 position_x:-0.00 position_y:0.0 position_z:0.{}1}}",
         "0".repeat(44)
     );
-    let scene = analyze(&parse(&source).unwrap()).unwrap().into_scene();
+    let scene = analyze_scene(&parse(&source).unwrap())
+        .unwrap()
+        .into_scene();
     assert_eq!(
         scene.nodes()[0].transform.position,
         [0., 0., f32::from_bits(1)]
@@ -222,7 +224,7 @@ fn class_names_are_case_sensitive_and_instance_names_keep_their_spelling() {
 
     let doc =
         parse("Box box { width:1 height:2 depth:3 } Box Box { width:3 height:2 depth:1 }").unwrap();
-    let scene = analyze(&doc).unwrap().into_scene();
+    let scene = analyze_scene(&doc).unwrap().into_scene();
     assert_eq!(scene.nodes()[0].name.as_deref(), Some("box"));
     assert_eq!(scene.nodes()[1].name.as_deref(), Some("Box"));
 }
@@ -230,7 +232,7 @@ fn class_names_are_case_sensitive_and_instance_names_keep_their_spelling() {
 #[test]
 fn grouping_classes_accept_only_their_own_properties() {
     let doc = parse("Object parts {} Spatial pivot { position_x:1 } Sphere { radius:1 }").unwrap();
-    analyze(&doc).unwrap();
+    analyze_scene(&doc).unwrap();
     for source in ["Object { position_x:1 }", "Spatial { material:m }"] {
         assert!(
             errors(source)[0].message.contains("Unknown property"),
@@ -289,16 +291,17 @@ fn dimensions_must_survive_halving_even_when_representable() {
 
 #[test]
 fn lowers_example_models_with_explicit_and_inherited_positions() {
-    let tower = analyze(&parse(include_str!("../../../examples/box.puppet")).unwrap())
+    let tower = analyze_scene(&parse(include_str!("../../../examples/box.puppet")).unwrap())
         .unwrap()
         .into_scene();
-    let cube = analyze(&parse(include_str!("../../../examples/cube.puppet")).unwrap())
+    let cube = analyze_scene(&parse(include_str!("../../../examples/cube.puppet")).unwrap())
         .unwrap()
         .into_scene();
     let nodes: Vec<_> = tower
         .nodes()
         .iter()
         .chain(cube.nodes())
+        .filter(|node| node.geometry().is_some())
         .map(|node| {
             let Primitive::Box { size } = *node.geometry().unwrap() else {
                 panic!("expected a box")
@@ -324,7 +327,9 @@ fn rounds_decimal_literals_once_to_the_nearest_float() {
     let source = format!(
         "Box {{width:{above} height:1.000000059604644775390625 depth:16777217 position_x:{above} position_y:-0 position_z:-0.0}}"
     );
-    let scene = analyze(&parse(&source).unwrap()).unwrap().into_scene();
+    let scene = analyze_scene(&parse(&source).unwrap())
+        .unwrap()
+        .into_scene();
     let node = &scene.nodes()[0];
     let next = 1.0_f32.next_up();
     assert_eq!(
@@ -344,7 +349,7 @@ fn accepts_extreme_finite_floats_when_box_half_extents_survive() {
     let tiny = format!("0.{}3", "0".repeat(44));
     let source =
         format!("Box {{width:{max} height:1 depth:{tiny} position_x:-{max} position_z:{max}}}");
-    let meshes = analyze(&parse(&source).unwrap())
+    let meshes = analyze_scene(&parse(&source).unwrap())
         .unwrap()
         .into_scene()
         .into_meshes();
@@ -365,7 +370,7 @@ fn reports_dimension_and_coordinate_errors_independently_at_their_own_spans() {
         "// 📦\nBox {{width:bad height:2 depth:3 position_x:left position_y:{huge} position_z:{tiny}}}"
     );
     let doc = puppet_parser::parse_source(puppet_parser::span::SourceId(5), &source).unwrap();
-    let diagnostics = analyze(&doc).unwrap_err();
+    let diagnostics = analyze_scene(&doc).unwrap_err();
     let expected = [
         ("bad", "number", "'width'"),
         ("left", "number", "'position_x'"),
@@ -412,7 +417,9 @@ fn box_width_must_survive_halving_after_a_single_rounding() {
 
     for width in [midpoint, above] {
         let source = format!("Box {{width:{width} height:1 depth:1}}");
-        let scene = analyze(&parse(&source).unwrap()).unwrap().into_scene();
+        let scene = analyze_scene(&parse(&source).unwrap())
+            .unwrap()
+            .into_scene();
         assert_eq!(
             *scene.nodes()[0].geometry().unwrap(),
             Primitive::Box {
@@ -431,7 +438,7 @@ fn coordinates_default_independently_and_do_not_leak_between_boxes() {
          Box {width:1 height:1 depth:1 position_y:2}",
     )
     .unwrap();
-    let scene = analyze(&doc).unwrap().into_scene();
+    let scene = analyze_scene(&doc).unwrap().into_scene();
     let centers: Vec<_> = scene
         .nodes()
         .iter()
@@ -484,7 +491,7 @@ fn scale_must_be_positive_and_rotation_must_be_numeric() {
 #[test]
 fn a_shape_keeps_its_geometry_when_it_contains_another_shape() {
     let doc = parse("Box body { width:1 height:2 depth:3 Sphere head { radius:0.5 } }").unwrap();
-    let scene = analyze(&doc).unwrap().into_scene();
+    let scene = analyze_scene(&doc).unwrap().into_scene();
     let [body, head] = scene.nodes() else {
         panic!("expected the box and its nested sphere")
     };
@@ -522,7 +529,7 @@ fn deepest_allowed_shape_counts_as_geometry() {
         )
     };
     let doc = parse(&nested(31)).unwrap();
-    analyze(&doc).unwrap();
+    analyze_scene(&doc).unwrap();
     let errors = parse(&nested(32)).unwrap_err();
     assert_eq!(errors[0].code, puppet_parser::DiagnosticCode::InvalidSyntax);
 }
@@ -534,7 +541,7 @@ fn meshing_keeps_transform_only_roots_without_allocating_materials_for_them() {
                      Sphere { radius:1 material:paint } Material paint {}",
     )
     .unwrap();
-    let scene = analyze(&doc).unwrap().into_scene();
+    let scene = analyze_scene(&doc).unwrap().into_scene();
     let roots = scene.roots().to_vec();
     let meshes = scene.into_meshes();
     assert_eq!(meshes.roots(), roots, "stable root IDs");

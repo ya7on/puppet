@@ -40,6 +40,8 @@ The outer array lists points in order. Each inner array holds X and Z.
 
 ```puppet
 ExtrudedPolygon ramp { points: [[0 0] [1.5 0] [0 1]] height: 1 }
+
+Model { input: ramp output: "types.glb" }
 ```
 
 Supplying an array for a numeric property gives [P005](errors.md#p005).
@@ -77,6 +79,8 @@ literal belongs on the material itself.
 ```puppet
 Material jade { albedo_color: #16876D }
 Sphere bead { radius: 0.05 material: jade }
+
+Model { input: bead output: "types.glb" }
 ```
 
 Writing `material: #16876D` gives [P005](errors.md#p005). See

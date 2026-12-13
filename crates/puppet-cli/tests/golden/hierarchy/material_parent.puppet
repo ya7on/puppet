@@ -1,5 +1,9 @@
-Material paint {
-    albedo_color: #FF0000
-    Plane plain { width: 1 depth: 1 }
-    Plane painted { width: 1 depth: 1 material: paint position_x: 1 }
+Spatial assembly {
+    Material paint {
+        albedo_color: #FF0000
+        Plane plain { width: 1 depth: 1 }
+        Plane painted { width: 1 depth: 1 material: paint position_x: 1 }
+    }
 }
+
+Model { input: assembly output: "model.glb" }

@@ -33,7 +33,7 @@ triggers [W001](errors.md#w001) in an otherwise valid model.
 
 A [track](track.md) refers to its target by name. An [animation](animation.md)
 lists track names in an array. Both use the same file-wide lookup as
-materials and allow forward references. Animation names appear in the GLB.
+materials and allow forward references. A [Model](model.md) selects named animations to include in its GLB.
 Track names serve only to select tracks in the source.
 
 The [`material`](properties.md#material) property takes the name of a
@@ -41,10 +41,14 @@ The [`material`](properties.md#material) property takes the name of a
 The declaration can come before or after any of its uses, at any depth.
 
 ```puppet
-Sphere left  { radius: 0.5 position_x: -1 material: jade }
-Sphere right { radius: 0.5 position_x:  1 material: jade }
+Spatial assembly {
+    Sphere left  { radius: 0.5 position_x: -1 material: jade }
+    Sphere right { radius: 0.5 position_x:  1 material: jade }
 
-Object palette { Material jade { albedo_color: #16876D } }
+    Object palette { Material jade { albedo_color: #16876D } }
+}
+
+Model { input: assembly output: "names.glb" }
 ```
 
 The GLB contains two shape nodes and one shared material. Changing
@@ -57,7 +61,7 @@ Each row changes just one thing in the example above.
 
 | Change | Result |
 | --- | --- |
-| Remove the name `left` | Both spheres still share `jade`. The first node has no name. |
+| Remove the name `left` | Both spheres still share `jade`. The first child has no name. |
 | Rename `left` to `jade` | [P002](errors.md#p002) · A shape and a material declare the same name. |
 | Write `material: Jade` on the first sphere | [P005](errors.md#p005) · No object has that spelling. |
 | Write `material: right` on the first sphere | [P005](errors.md#p005) · The name resolves to a sphere. The diagnostic marks both the use and the declaration. |

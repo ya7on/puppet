@@ -15,7 +15,7 @@ The caller supplies path context and chooses how to report failures.
 The Puppet CLI groups `Encode`, `Texture` and `SizeLimit` under `P007` and reports
 `Write` as a file error (`P006`).
 
-The single default glTF 2.0 scene lists only the root nodes in source order.
+Each call writes one model. The single default glTF 2.0 scene lists only the root nodes in source order.
 The exporter allocates all nodes before translating child links to glTF
 indices. A node keeps its optional name and local transform. An empty
 group has no mesh or material. Each geometry node references one mesh

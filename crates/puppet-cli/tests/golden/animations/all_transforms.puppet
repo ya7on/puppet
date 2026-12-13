@@ -5,3 +5,5 @@ Track lift { target: pivot parameter: "position_y" keys: [[0 0 "ease_out"] [0.5 
 Track turn { target: pivot parameter: "rotation_y" keys: [[0.2 0] [0.8 360]] }
 Track squash { target: pivot parameter: "scale_y" keys: [[0 1] [0.1 0.7] [0.3 1]] }
 Animation bounce { tracks: [lift turn squash] }
+
+Model { input: pivot animations: [bounce] output: "model.glb" }

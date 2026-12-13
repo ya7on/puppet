@@ -13,6 +13,8 @@ Object palette {
 Object parts {
     Box base { width: 1 height: 1 depth: 1 material: blue }
 }
+
+Model { input: base output: "object.glb" }
 ```
 
 The box uses blue because it sets `material: blue`. Moving the declaration
@@ -20,7 +22,7 @@ into `parts` has no effect. Use [Spatial](spatial.md) to move parts together.
 
 ## Reading the class tree
 
-Every registered class can start a block. Classes inherit the properties
+Only concrete classes can start blocks. An abstract class can supply inherited properties. Classes inherit the properties
 of their parent class. For example, follow the path to a box.
 
 [Object](object.md) → [Spatial](spatial.md) → [Box](box.md)
@@ -38,9 +40,13 @@ of their parent class. For example, follow the path to a box.
 ## Object identity {#example}
 
 ```puppet
-Box left  { width: 1 height: 1 depth: 1 position_x: -1 }
-Box right { width: 1 height: 1 depth: 1 position_x: 1 }
+Spatial assembly {
+    Box left  { width: 1 height: 1 depth: 1 position_x: -1 }
+    Box right { width: 1 height: 1 depth: 1 position_x: 1 }
+}
+
+Model { input: assembly output: "object.glb" }
 ```
 
-The exported model has two nodes named `left` and `right`. Omitting both
-names still produces two nodes.
+The exported group has two child nodes named `left` and `right`. Omitting both
+names still produces two children.

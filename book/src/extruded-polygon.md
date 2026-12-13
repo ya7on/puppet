@@ -7,6 +7,8 @@ Puppet closes the sides and fills both ends.
 
 ```puppet
 ExtrudedPolygon wedge { points: [[0 0] [2 0] [0 1]] height: 0.5 }
+
+Model { input: wedge output: "extruded-polygon.glb" }
 ```
 
 Optional [name](names.md) · Any [child blocks](syntax.md#nesting)
@@ -39,7 +41,7 @@ the vertical edge at `[0 0]`. See [transforms](transforms.md) and
 [UV mapping](uv.md#extruded-polygon).
 
 ```sh
-cargo run -- bake examples/extruded_polygon.puppet -o output/extruded_polygon.glb
+cargo run -- bake examples/extruded_polygon.puppet
 ```
 
 ## Contour rules

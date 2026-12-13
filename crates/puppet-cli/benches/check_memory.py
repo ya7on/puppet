@@ -22,7 +22,8 @@ def peak_mib(model):
 def main():
     # Each interval needs all 4096 allowed steps of 120 degrees each.
     keys = "".join(f"[{i} {491520 * (i % 2)}]" for i in range(33))
-    source = ('Sphere ball {radius:1}\n'
+    source = ('Model {input:ball output:"ball.glb"}\n'
+              'Sphere ball {radius:1}\n'
               'Track spin {target:ball parameter:"rotation_y" keys:[' + keys + ']}\n')
     with TemporaryDirectory() as directory:
         model = Path(directory) / "shared.puppet"

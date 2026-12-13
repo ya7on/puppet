@@ -1,2 +1,6 @@
-Plane wall { width: 2 depth: 4 rotation_x: -450 rotation_y: 765 }
-Plane floor { width: 4 depth: 4 rotation_y: 1000000000 }
+Spatial assembly {
+    Plane wall { width: 2 depth: 4 rotation_x: -450 rotation_y: 765 }
+    Plane floor { width: 4 depth: 4 rotation_y: 1000000000 }
+}
+
+Model { input: assembly output: "model.glb" }

@@ -1,2 +1,6 @@
-Plane tile { width: 1 depth: 2 }
-Plane Tile { width: 2 depth: 1 }
+Spatial assembly {
+    Plane tile { width: 1 depth: 2 }
+    Plane Tile { width: 2 depth: 1 }
+}
+
+Model { input: assembly output: "model.glb" }

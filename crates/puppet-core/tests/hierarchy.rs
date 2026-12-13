@@ -1,4 +1,4 @@
-use puppet_core::{Color, NodeId, Scene, analyze};
+use puppet_core::{Color, NodeId, Scene, analyze_scene};
 use puppet_parser::parse;
 
 fn names<'a, T>(scene: &'a Scene<T>, ids: &[NodeId]) -> Vec<&'a str> {
@@ -29,7 +29,7 @@ fn nearest_spatial_ancestor_survives_logical_groups_and_materials() {
     }",
     )
     .unwrap();
-    let scene = analyze(&doc).unwrap().into_scene();
+    let scene = analyze_scene(&doc).unwrap().into_scene();
     assert_eq!(
         names(&scene, scene.roots()),
         ["rig", "floor"],
@@ -77,7 +77,7 @@ fn meshing_preserves_every_link_and_keeps_vertices_local() {
     }",
     )
     .unwrap();
-    let scene = analyze(&doc).unwrap().into_scene();
+    let scene = analyze_scene(&doc).unwrap().into_scene();
     let roots = scene.roots().to_vec();
     let metadata = scene
         .nodes()

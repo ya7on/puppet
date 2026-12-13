@@ -1,5 +1,9 @@
-// Channels 10 and 11 straddle the linear sRGB cutoff.
-Material dark { albedo_color: #0A0B80 metallic: 0.625 roughness: 0.375 }
-Material mirror { metallic: 1 roughness: 0 }
-Plane { width: 2 depth: 2 material: dark }
-Plane { width: 2 depth: 2 material: mirror position_x: 2 }
+Spatial assembly {
+    // Channels 10 and 11 straddle the linear sRGB cutoff.
+    Material dark { albedo_color: #0A0B80 metallic: 0.625 roughness: 0.375 }
+    Material mirror { metallic: 1 roughness: 0 }
+    Plane { width: 2 depth: 2 material: dark }
+    Plane { width: 2 depth: 2 material: mirror position_x: 2 }
+}
+
+Model { input: assembly output: "model.glb" }

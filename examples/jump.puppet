@@ -1,37 +1,41 @@
-Material jade { albedo_color: #27AE83 }
-Material ink { albedo_color: #182333 }
+Spatial assembly {
+    Material jade { albedo_color: #27AE83 }
+    Material ink { albedo_color: #182333 }
 
-Plane floor { width: 5 depth: 5 }
-Spatial character {
-    position_y: 0.5
-    Box body { width: 1 height: 1 depth: 1 material: jade }
-    Sphere left_eye { radius: 0.08 position_x: -0.2 position_y: 0.1 position_z: 0.5 material: ink }
-    Sphere right_eye { radius: 0.08 position_x: 0.2 position_y: 0.1 position_z: 0.5 material: ink }
+    Plane floor { width: 5 depth: 5 }
+    Spatial character {
+        position_y: 0.5
+        Box body { width: 1 height: 1 depth: 1 material: jade }
+        Sphere left_eye { radius: 0.08 position_x: -0.2 position_y: 0.1 position_z: 0.5 material: ink }
+        Sphere right_eye { radius: 0.08 position_x: 0.2 position_y: 0.1 position_z: 0.5 material: ink }
+    }
+
+    Animation jump {
+        tracks: [lift squash spin]
+
+        Track lift {
+            target: character
+            parameter: "position_y"
+            keys: [
+                [0 0.5] [0.1 0.35]
+                [0.2 0.6 "ease_out"]
+                [0.5 2 "ease_in"]
+                [0.8 0.6] [0.9 0.35] [1 0.5]
+            ]
+        }
+
+        Track squash {
+            target: character
+            parameter: "scale_y"
+            keys: [[0 1] [0.1 0.7] [0.2 1.2] [0.4 1] [0.6 1] [0.8 1.2] [0.9 0.7] [1 1]]
+        }
+
+        Track spin {
+            target: character
+            parameter: "rotation_y"
+            keys: [[0.2 0] [0.8 360]]
+        }
+    }
 }
 
-Animation jump {
-    tracks: [lift squash spin]
-
-    Track lift {
-        target: character
-        parameter: "position_y"
-        keys: [
-            [0 0.5] [0.1 0.35]
-            [0.2 0.6 "ease_out"]
-            [0.5 2 "ease_in"]
-            [0.8 0.6] [0.9 0.35] [1 0.5]
-        ]
-    }
-
-    Track squash {
-        target: character
-        parameter: "scale_y"
-        keys: [[0 1] [0.1 0.7] [0.2 1.2] [0.4 1] [0.6 1] [0.8 1.2] [0.9 0.7] [1 1]]
-    }
-
-    Track spin {
-        target: character
-        parameter: "rotation_y"
-        keys: [[0.2 0] [0.8 360]]
-    }
-}
+Model { input: assembly animations: [jump] output: "jump.glb" }

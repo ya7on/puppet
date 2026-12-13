@@ -7,6 +7,8 @@ from the center to each vertex before scaling.
 
 ```puppet
 Sphere ball { radius: 0.25 }
+
+Model { input: ball output: "sphere.glb" }
 ```
 
 Optional [name](names.md) · Any [child blocks](syntax.md#nesting)
@@ -50,6 +52,8 @@ ground and reaches Y = 0.5 m.
 
 ```puppet
 Sphere ball { radius: 0.25 position_y: 0.25 segments: 16 }
+
+Model { input: ball output: "sphere.glb" }
 ```
 
 Set `scale_x: 2` to stretch the ball to twice its width. For a straight
@@ -63,6 +67,8 @@ leaves its lowest vertices about 0.293 m above the ground in this example.
 
 ```puppet
 Sphere tilted { radius: 1 segments: 4 position_y: 1 rotation_z: 45 }
+
+Model { input: tilted output: "sphere.glb" }
 ```
 
 Set `position_y: 0.707107` to bring those vertices back to ground level

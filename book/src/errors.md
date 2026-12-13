@@ -10,8 +10,8 @@ a class of problems. Read the message and the help line for the specific fix.
 | --- | --- | --- |
 | [`P001`](#p001) | Invalid syntax | Malformed number or color, unexpected character, missing delimiter, excessive nesting |
 | [`P002`](#p002) | Duplicate declaration | Repeated name or property |
-| [`P003`](#p003) | Invalid structure | Unknown class or property |
-| [`P004`](#p004) | Missing declaration | Empty model or missing dimension |
+| [`P003`](#p003) | Invalid structure | Unknown class or property, abstract block |
+| [`P004`](#p004) | Missing declaration | Missing output declaration or dimension |
 | [`P005`](#p005) | Invalid value | Invalid number, contour, color, reference or animation data |
 | [`P006`](#p006) | File error | Input, output or path conflict |
 | [`P007`](#p007) | Export error | GLB encoding failure or size limit |
@@ -42,7 +42,9 @@ Commas are invalid inside arrays. Box coordinates each take a single number.
 Replace `position` with separate coordinates. Here `position_z` defaults to zero.
 
 ```puppet
-Box { width: 1 height: 2 depth: 3 position_x: 1 position_y: 2 }
+Box part { width: 1 height: 2 depth: 3 position_x: 1 position_y: 2 }
+
+Model { input: part output: "errors.glb" }
 ```
 
 If Puppet marks a malformed number, check where it ends. Change
@@ -83,8 +85,12 @@ Box post { width: 1 height: 3 depth: 1 }
 Give the boxes distinct names or leave them unnamed.
 
 ```puppet
-Box short_post { width: 1 height: 2 depth: 1 }
-Box tall_post { width: 1 height: 3 depth: 1 }
+Spatial assembly {
+    Box short_post { width: 1 height: 2 depth: 1 }
+    Box tall_post { width: 1 height: 3 depth: 1 }
+}
+
+Model { input: assembly output: "errors.glb" }
 ```
 
 If the duplicate is a property, keep one value in that block. Different blocks
@@ -95,6 +101,8 @@ can each declare their own dimensions and coordinates.
 ## P003
 
 **Invalid structure**
+
+An abstract class such as `Resource` cannot start a block. Use [Model](model.md) to declare a GLB.
 
 Puppet found an unknown class or property.
 
@@ -110,6 +118,8 @@ Write `Box` with a capital B. The block can stay inside `stand`.
 
 ```puppet
 Spatial stand { Box base { width: 4 height: 1 depth: 4 } }
+
+Model { input: stand output: "errors.glb" }
 ```
 
 For an unknown property, check the help line for the full list of [properties](properties.md)
@@ -125,7 +135,7 @@ Set surface values and [textures](material.md#texture-files) inside `Material` a
 
 **Missing declaration**
 
-The model has no geometry or a block is missing a required property. Puppet
+The document has no model declaration or a block is missing a required property. Puppet
 reports each missing property separately. Comments alone leave a model empty.
 
 **Example**
@@ -140,17 +150,20 @@ Add `depth` to specify how far the shelf extends along Z.
 
 ```puppet
 Box shelf { width: 3 height: 0.1 depth: 1 position_y: 1 }
+
+Model { input: shelf output: "errors.glb" }
 ```
 
-For an empty model, start with `Box { width: 1 height: 1 depth: 1 }`. You can omit
+For an empty file, start with a named shape and a [Model](model.md). You can omit
 `position_x`, `position_y` and `position_z` to center the box at the origin.
 
-For groups or materials without a shape anywhere inside, Puppet marks the first block.
-Keep your materials and add a [shape](reference.md#built-in-classes) to give the model geometry.
+Without a model declaration Puppet marks the first block. Select a shape or a group containing geometry.
 
 ```puppet
 Material red { albedo_color: #FF0000 }
-Box { width: 1 height: 1 depth: 1 material: red }
+Box part { width: 1 height: 1 depth: 1 material: red }
+
+Model { input: part output: "errors.glb" }
 ```
 
 <a id="read-a-source-error"></a>
@@ -159,6 +172,8 @@ Box { width: 1 height: 1 depth: 1 material: red }
 ## P005
 
 **Invalid value**
+
+Each [model](model.md) needs a distinct relative output, geometry under its input and animations that only target that subtree.
 
 Widths, heights and depths must stay positive when halved.
 Use a nonempty quoted path for each [texture](material.md#texture-files).
@@ -207,6 +222,8 @@ Box post {
     depth: 1
     position_y: -1
 }
+
+Model { input: post output: "errors.glb" }
 ```
 
 If a coordinate contains a name such as `position_y: low`, replace the name with
@@ -265,30 +282,30 @@ and any underlying system error.
 
 **Example**
 
-Suppose `input.puppet` is a valid model. Both paths below point to that file.
+Suppose a model in `input.puppet` sets `output: "new/../input.puppet"`. Both paths point to that file.
 
 ```console
-$ puppet bake input.puppet -o new/../input.puppet
+$ puppet bake input.puppet
 error[P006]: Output would overwrite the source file
   input: input.puppet
   output: new/../input.puppet
-  help: Choose a different output path with --output.
+  help: Choose a different 'output' path in the source file.
         https://ya7on.github.io/puppet/errors.html#p006
 ```
 
 **How to fix**
 
-Choose a separate filename for the model.
+Set `output: "model.glb"` in the model. Use distinct destinations for all outputs.
 
 ```sh
-puppet bake input.puppet -o output/model.glb
+puppet bake input.puppet
 ```
 
 - For a [texture](material.md#texture-files) error, check the path relative to
   the source file. Use valid PNG or JPEG images. Metallic and roughness maps
   on the same material must have equal width and height in pixels.
 - For a read error, check the path, read permissions and UTF-8 encoding.
-  If you omitted a path, check `PUPPET_INPUT` and `PUPPET_OUTPUT`.
+  If you omitted a path, check `PUPPET_INPUT`.
 - For a path resolution failure, check directory access and circular symbolic links.
 - For a write failure, include an output filename and check the parent
   directory's permissions and available disk space. A failed write during
@@ -320,14 +337,14 @@ example, save the two halves of a city in `west.puppet` and `east.puppet`
 and bake each separately.
 
 ```sh
-puppet bake west.puppet -o west.glb
-puppet bake east.puppet -o east.glb
+puppet bake west.puppet
+puppet bake east.puppet
 ```
 
 For an encoding failure, read the reported cause. If it persists, report
 the error with the smallest model that reproduces it.
 
-A failed bake leaves any previous model intact. If a viewer still shows
+An encoding failure leaves previous files intact. If a viewer still shows
 the old model, check the [exit code](bake.md#check-the-result), then reopen
 the exact path printed by a successful bake.
 
@@ -345,6 +362,8 @@ declaration and omits the material from the exported model.
 ```puppet
 Material red { albedo_color: #FF0000 }
 Box cube { width: 1 height: 1 depth: 1 }
+
+Model { input: cube output: "errors.glb" }
 ```
 
 Both commands report `warning[W001]` at `red`. The cube has no assigned

@@ -1,4 +1,4 @@
-use puppet_core::{TransformProperty, analyze};
+use puppet_core::{TransformProperty, analyze_scene};
 use puppet_parser::{Diagnostic, DiagnosticCode, parse};
 
 #[test]
@@ -18,7 +18,7 @@ fn forward_tracks_merge_independent_times_and_keep_local_defaults() {
     "#,
     )
     .unwrap();
-    let scene = analyze(&doc).unwrap().into_scene();
+    let scene = analyze_scene(&doc).unwrap().into_scene();
     let [jump, rise] = scene.animations() else {
         panic!("expected two animations")
     };
@@ -64,7 +64,7 @@ fn nested_tracks_neither_join_an_animation_nor_interrupt_spatial_parentage() {
     Track resize { target:pivot parameter:"scale_z" keys:[[1 2]] }"#,
     )
     .unwrap();
-    let scene = analyze(&doc).unwrap().into_scene().into_meshes();
+    let scene = analyze_scene(&doc).unwrap().into_scene().into_meshes();
     assert_eq!(scene.nodes()[0].children[0].index(), 1, "pivot parent");
     let animation = &scene.animations()[0];
     assert_eq!(animation.name, None, "anonymous animation");
@@ -78,7 +78,7 @@ fn nested_tracks_neither_join_an_animation_nor_interrupt_spatial_parentage() {
 
 fn reject(fragment: &str, reason: &str, at: &str) -> Diagnostic {
     let source = format!("Sphere ball {{radius:1}} {fragment}");
-    let errors = analyze(&parse(&source).unwrap()).unwrap_err();
+    let errors = analyze_scene(&parse(&source).unwrap()).unwrap_err();
     let err = errors.into_iter().next().expect("invalid track");
     assert_eq!(err.code, DiagnosticCode::InvalidValue, "{fragment}");
     assert!(err.message.contains(reason), "{fragment} {err:?}");
@@ -198,7 +198,7 @@ fn mixed_axes_keep_their_own_outgoing_curves_and_linear_defaults() {
     "#,
     )
     .unwrap();
-    let scene = analyze(&doc).unwrap().into_scene();
+    let scene = analyze_scene(&doc).unwrap().into_scene();
     let keys = &scene.animations()[0].channels[0].keys;
     for (time, expected) in [
         (0., [0., 8., 7.]),
@@ -224,7 +224,7 @@ fn eased_scale_slows_at_both_ends_and_preserves_constant_spans() {
     "#,
     )
     .unwrap();
-    let scene = analyze(&doc).unwrap().into_scene();
+    let scene = analyze_scene(&doc).unwrap().into_scene();
     let keys = &scene.animations()[0].channels[0].keys;
     let whole_seconds: Vec<_> = keys
         .iter()
@@ -259,7 +259,7 @@ fn extreme_float_interpolation_remains_finite_and_integer_syntax_can_exceed_i64(
         Animation {tracks:[x y]}
         Track x {target:ball parameter:"position_x" keys:[[0 -300000000000000000000000000000000000000][2 300000000000000000000000000000000000000]]}
         Track y {target:ball parameter:"position_y" keys:[[1 1]]}"#).unwrap();
-    let scene = analyze(&doc).unwrap().into_scene();
+    let scene = analyze_scene(&doc).unwrap().into_scene();
     assert_eq!(
         scene.animations()[0].channels[0].keys[1].value,
         [0., 1., 0.]
@@ -274,7 +274,7 @@ fn rounded_rotation_times_preserve_speed_and_bound_each_arc() {
         Track turn {target:ball parameter:"rotation_y" keys:[[16777216 0][16777224 360]]}"#,
     )
     .unwrap();
-    let scene = analyze(&doc).unwrap().into_scene();
+    let scene = analyze_scene(&doc).unwrap().into_scene();
     let keys = &scene.animations()[0].channels[0].keys;
     let angles: Vec<_> = keys
         .iter()
@@ -296,7 +296,7 @@ fn compound_turns_use_the_combined_limit_after_time_rounding() {
         Track y {target:ball parameter:"rotation_y" keys:[[16777216 0][16777224 -4]]}"#,
     )
     .unwrap();
-    let scene = analyze(&doc).unwrap().into_scene();
+    let scene = analyze_scene(&doc).unwrap().into_scene();
     let keys = &scene.animations()[0].channels[0].keys;
     assert_eq!(keys.len(), 5, "four ticks for the compound turn");
     for [a, b] in keys.array_windows() {
@@ -319,7 +319,7 @@ fn negative_zero_start_allows_the_full_rotation_step_budget() {
         Track turn {target:ball parameter:"rotation_y" keys:[[-0 0][1 491520]]}"#,
     )
     .unwrap();
-    let scene = analyze(&doc).unwrap().into_scene();
+    let scene = analyze_scene(&doc).unwrap().into_scene();
     let keys = &scene.animations()[0].channels[0].keys;
     assert_eq!(keys.len(), 4097, "4096 arcs and the initial key");
     assert_eq!(keys.last().unwrap().value[1], 491520., "exact endpoint");
@@ -331,12 +331,13 @@ fn checking_shared_eased_tracks_reports_the_same_warnings_as_analysis() {
         r#"Material spare {}
         Sphere ball {radius:1}
         Track t {target:ball parameter:"rotation_y" keys:[[0 0 "ease_in"][1 720]]}
-        Animation first {tracks:[t]} Animation second {tracks:[t]}"#,
+        Animation first {tracks:[t]} Animation second {tracks:[t]}
+        Model {input:ball output:"pair.glb" animations:[first second]}"#,
     )
     .unwrap();
     let warnings = puppet_core::check(&doc).unwrap();
     assert_eq!(warnings.len(), 1, "unused material");
-    let analysis = analyze(&doc).unwrap();
+    let analysis = analyze_scene(&doc).unwrap();
     assert_eq!(warnings, analysis.warnings(), "identical lint diagnostics");
     assert_eq!(
         analysis.into_scene().animations().len(),
@@ -349,7 +350,8 @@ fn checking_shared_eased_tracks_reports_the_same_warnings_as_analysis() {
 fn each_rotation_interval_gets_a_fresh_budget_in_both_paths() {
     let doc = parse(
         r#"Sphere ball {radius:1}
-        Animation {tracks:[turn]}
+        Animation spin {tracks:[turn]}
+        Model {input:ball output:"turn.glb" animations:[spin]}
         Track turn {target:ball parameter:"rotation_x" keys:[[0 0][1 491520][2 0]]}"#,
     )
     .unwrap();
@@ -357,7 +359,7 @@ fn each_rotation_interval_gets_a_fresh_budget_in_both_paths() {
         puppet_core::check(&doc).unwrap().is_empty(),
         "valid consecutive turns"
     );
-    let scene = analyze(&doc).unwrap().into_scene();
+    let scene = analyze_scene(&doc).unwrap().into_scene();
     let keys = &scene.animations()[0].channels[0].keys;
     assert_eq!(keys.len(), 8193, "two full budgets share one endpoint");
     assert_eq!(

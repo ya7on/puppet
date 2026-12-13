@@ -9,3 +9,5 @@ ExtrudedPolygon step {
         [1 1] [1 2] [0 2]
     ]
 }
+
+Model { input: step output: "extruded_polygon.glb" }

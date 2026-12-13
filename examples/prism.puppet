@@ -4,3 +4,5 @@ Prism roof {
     depth: 3
     left_to_right: 0.5
 }
+
+Model { input: roof output: "prism.glb" }

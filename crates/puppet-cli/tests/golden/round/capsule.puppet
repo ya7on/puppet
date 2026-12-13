@@ -1,1 +1,3 @@
 Capsule body { radius: 0.375 height: 1.75 segments: 13 }
+
+Model { input: body output: "model.glb" }

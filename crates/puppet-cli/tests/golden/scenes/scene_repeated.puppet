@@ -1,2 +1,6 @@
-Plane { width: 1 depth: 1 }
-Plane { width: 1 depth: 1 }
+Spatial assembly {
+    Plane { width: 1 depth: 1 }
+    Plane { width: 1 depth: 1 }
+}
+
+Model { input: assembly output: "model.glb" }

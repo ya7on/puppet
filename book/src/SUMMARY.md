@@ -21,6 +21,8 @@
 - [Object](object.md)
     - [Animation](animation.md)
     - [Track](track.md)
+    - [Resource](resource.md)
+        - [Model](model.md)
     - [Material](material.md)
     - [Spatial](spatial.md)
         - [Box](box.md)

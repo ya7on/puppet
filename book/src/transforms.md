@@ -19,6 +19,8 @@ Spatial pivot {
         Sphere ball { radius: 0.5 position_x: 1 }
     }
 }
+
+Model { input: pivot output: "transforms.glb" }
 ```
 
 The ball starts 1 m along the pivot's X axis. Scaling doubles that offset,
@@ -62,6 +64,8 @@ with world +X. The next turn tips the front of the plane toward that direction.
 
 ```puppet
 Plane wall { width: 4 depth: 2 rotation_y: 90 rotation_x: 90 position_y: 1 }
+
+Model { input: wall output: "transforms.glb" }
 ```
 
 ## Beam example

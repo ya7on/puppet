@@ -1,4 +1,6 @@
-ExtrudedPolygon {
+ExtrudedPolygon part {
     points: [[1000000 500000] [1000000.125 500000] [1000000 500000.25]]
     height: 0.5
 }
+
+Model { input: part output: "model.glb" }

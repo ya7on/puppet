@@ -10,7 +10,7 @@ A material controls surface color and reflections. Use the material's
 ```
 
 ```sh
-cargo run -- bake examples/red_cube.puppet -o output/red_cube.glb
+cargo run -- bake examples/red_cube.puppet
 ```
 
 Optional [name](names.md) · Any [child blocks](syntax.md#nesting)
@@ -67,7 +67,7 @@ beside the example. Use a viewer with environment lighting to see the reflection
 ```
 
 ```sh
-cargo run -- bake examples/textures.puppet -o output/textures.glb
+cargo run -- bake examples/textures.puppet
 ```
 
 Use any subset of the maps. Quote each PNG or JPEG path. Relative paths
@@ -100,20 +100,24 @@ When you supply both, use identical pixel dimensions or Puppet reports
 ## Share a material
 
 ```puppet
-Box left { width: 1 height: 1 depth: 1 position_x: -1 material: ocean }
-Cylinder right {
-    radius_top: 0.5
-    radius_bottom: 0.5
-    height: 1
-    position_x: 1
-    material: ocean
+Spatial assembly {
+    Box left { width: 1 height: 1 depth: 1 position_x: -1 material: ocean }
+    Cylinder right {
+        radius_top: 0.5
+        radius_bottom: 0.5
+        height: 1
+        position_x: 1
+        material: ocean
+    }
+
+    Material ocean { albedo_color: #3498DB }
 }
 
-Material ocean { albedo_color: #3498DB }
+Model { input: assembly output: "material.glb" }
 ```
 
 The box and cylinder both refer to `ocean`. Changing the color once
-repaints both shapes. Puppet exports two nodes and one material. Separately
+repaints both shapes. Both child nodes share one material. Separately
 named materials stay independent even when their properties match.
 
 Only named materials can be referenced. Puppet checks every declaration.
@@ -132,5 +136,5 @@ The last sphere uses the shared default material.
 ```
 
 ```sh
-cargo run -- bake examples/materials.puppet -o output/materials.glb
+cargo run -- bake examples/materials.puppet
 ```

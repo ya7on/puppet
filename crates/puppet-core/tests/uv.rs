@@ -1,8 +1,8 @@
-use puppet_core::{Mesh, Scene, analyze};
+use puppet_core::{Mesh, Scene, analyze_scene};
 use puppet_parser::parse;
 
 fn meshes(source: &str) -> Scene<Mesh> {
-    analyze(&parse(source).unwrap())
+    analyze_scene(&parse(source).unwrap())
         .expect(source)
         .into_scene()
         .into_meshes()

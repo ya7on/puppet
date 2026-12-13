@@ -53,7 +53,7 @@ impl CliError<'_> {
                 "Choose a distinct path for each output file."
             }
             Self::SameFile { .. } | Self::OverwriteTexture(_) => {
-                "Choose a different output path with --output."
+                "Choose a different 'output' path in the source file."
             }
             Self::Write(..) | Self::Export(_, ExportError::Write(_)) => {
                 "Check the output filename, write permissions and free space."

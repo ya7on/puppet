@@ -1,1 +1,3 @@
-Box { width: 0.1 height: 0.2 depth: 0.3 }
+Box part { width: 0.1 height: 0.2 depth: 0.3 }
+
+Model { input: part output: "model.glb" }

@@ -1,1 +1,3 @@
 Cylinder shaft { radius_top: 0.5 radius_bottom: 0.5 height: 3 segments: 33 }
+
+Model { input: shaft output: "model.glb" }

@@ -44,10 +44,8 @@
    Polygon outlines must have at least three pairs of Float coordinates.
    Validation rejects coincident corners, overlapping edges and intersections
    after rounding, including on the implicit closing edge.
-   A validated tree must contain a shape at any depth. A model without
-   geometry fails with `P004` at the first block's class keyword, or at
-   the start of the file if empty. Both diagnostics list the available
-   shapes in registry order.
+   A complete file needs a Model declaration. A missing export produces
+   P004 on the first class keyword or the start of an empty file.
    All tracks are checked against their targets after reference resolution.
    Any-valued key elements retain concrete types. Only numeric components of
    local transforms can be animated. The motion compiler rejects empty lists,
@@ -69,9 +67,12 @@
    materials. The texture cache decodes each distinct path once. Missing
    or invalid images and mismatched metallic and roughness dimensions
    give `P006` before output directory creation.
-   At this point `check` prints `OK` to stdout and exits successfully.
-   It ignores `PUPPET_OUTPUT` and leaves the filesystem unchanged.
-4. Only `bake` continues. It chooses the output path and lowers the tree
+   Model inputs must contain geometry. Every selected animation is unique
+   within its list and targets only nodes inside the selected subtree.
+   Both commands validate source-relative output paths. Check resolves
+   existing path prefixes without creating missing directories or files.
+   It then prints `OK` to stdout and exits successfully.
+4. Only `bake` continues. It lowers each Model input separately
    into a scene. Each shape becomes a geometry node and every `Spatial`
    becomes a meshless node. Both use the nearest enclosing spatial node as
    their parent. Other declarations pass that parent on to their children.
@@ -86,7 +87,7 @@
    Library callers can also select a named subtree and a sequence of clips
    from an analysis. Each selected target must lie within the root's
    depth-first declaration interval. This preserves local transforms
-   and excludes ancestors. The CLI still exports the full document.
+   and excludes ancestors. Model export uses the same membership rule.
    The mesh stage converts primitives to
    local-space triangles while preserving names, hierarchy, local transforms and material IDs.
    Polygon meshes triangulate the local XZ outline and connect the caps
@@ -111,9 +112,9 @@
    scalar seconds and local XYZ vectors or XYZW quaternions.
    The exporter serializes the document, checks the padded GLB size, and
    writes both chunks to the temporary file.
-6. The CLI renames the temporary file to the requested output path and tries
-   to print that path.
-7. With `--open`, the CLI passes the absolute output path to the system's default
+6. After all exports succeed the CLI publishes the temporary files in
+   declaration order and prints one path per line.
+7. With `--open`, the CLI passes the first absolute GLB path to the system's default
    application without waiting for the viewer to close.
 
 ## Failure behavior
@@ -139,8 +140,9 @@ forward references. Only duplicates use `first declared here`.
 File (`P006`) and export (`P007`) diagnostics go to stderr with the affected
 path, any underlying cause and a suggested fix. Writer failures use `P006`.
 Encoding failures and the GLB size limit share `P007` with distinct messages.
-On failure, the CLI drops the temporary file, leaves any
-previous output intact, prints no path to stdout and never opens the viewer.
+A preparation or encoding error discards all temporary files. If a final
+rename fails, previous successful renames remain. Neither failure prints
+paths or opens the viewer.
 Each coded diagnostic prints its Puppet Book link below the suggested fix.
 The CLI constructs the URL locally and preserves the command status even if
 writing to stderr fails.

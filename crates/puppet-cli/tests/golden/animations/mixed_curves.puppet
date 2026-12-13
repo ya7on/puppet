@@ -2,3 +2,5 @@ Plane tile { width: 2 depth: 1 }
 Track x { target: tile parameter: "position_x" keys: [[0 -5 "ease_in"] [4 3]] }
 Track z { target: tile parameter: "position_z" keys: [[1 8 "ease_out"] [3 2]] }
 Animation diagonal { tracks: [x z] }
+
+Model { input: tile animations: [diagonal] output: "model.glb" }

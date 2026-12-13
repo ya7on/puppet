@@ -1,3 +1,5 @@
 Plane tile { width: 2 depth: 1 }
 Track size { target: tile parameter: "scale_x" keys: [[0 1 "ease_in"] [1 1 "ease_out"] [2 3]] }
 Animation pause { tracks: [size] }
+
+Model { input: tile animations: [pause] output: "model.glb" }

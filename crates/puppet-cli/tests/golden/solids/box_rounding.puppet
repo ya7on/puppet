@@ -1,6 +1,8 @@
 // Values at and just above the midpoint between adjacent f32 values.
-Box {
+Box part {
     width: 1.000000059604644775390625
     height: 1.000000059604644775390626
     depth: 16777217
 }
+
+Model { input: part output: "model.glb" }

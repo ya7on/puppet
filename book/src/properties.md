@@ -6,6 +6,7 @@ work directly on each shape.
 
 | Group | Properties |
 | --- | --- |
+| Exports | [`input`](#input) · [`output`](#output) · [`animations`](#animations) |
 | Dimensions | [`width`](#width) · [`height`](#height) · [`depth`](#depth) |
 | Prism ridge | [`left_to_right`](#left_to_right) |
 | Polygon outline | [`points`](#points) |
@@ -17,6 +18,20 @@ work directly on each shape.
 | Animation | [`tracks`](#tracks) · [`target`](#target) · [`parameter`](#parameter) · [`keys`](#keys) |
 | Surface | [`material`](#material) · [`albedo_color`](#albedo_color) · [`metallic`](#metallic) · [`roughness`](#roughness) |
 | Textures | [`albedo_texture`](#albedo_texture) · [`metallic_texture`](#metallic_texture) · [`roughness_texture`](#roughness_texture) |
+
+## input
+
+[Model](model.md#input) · Required `Ref<Spatial>`. Name the shape or group to export.
+
+## output
+
+[Resource](resource.md#output) · Required [String](types.md#strings).
+A unique file path relative to the source directory.
+
+## animations
+
+[Model](model.md#animations) · Optional `Array<Ref<Animation>>`.
+List clips in export order. Omitting this property gives a static model.
 
 ## tracks
 

@@ -1,10 +1,10 @@
 use gltf::Gltf;
-use puppet_core::analyze;
+use puppet_core::analyze_scene;
 use puppet_gltf::write_glb;
 use puppet_parser::parse;
 
 fn bake(source: &str) -> Gltf {
-    let scene = analyze(&parse(source).unwrap())
+    let scene = analyze_scene(&parse(source).unwrap())
         .unwrap()
         .into_scene()
         .into_meshes();
@@ -173,7 +173,7 @@ fn a_missing_texture_set_fails_before_writing() {
             r#"Material m {{ {property}:"iron.png" }} Sphere {{radius:1 material:m}}"#
         ))
         .unwrap();
-        let scene = analyze(&doc).unwrap().into_scene().into_meshes();
+        let scene = analyze_scene(&doc).unwrap().into_scene().into_meshes();
         let mut output = Vec::new();
         let error = write_glb(&scene, &mut output).unwrap_err();
         assert!(matches!(error, puppet_gltf::ExportError::Texture(_)));
@@ -193,7 +193,7 @@ fn repeated_paths_read_once_even_across_texture_roles() {
     "#,
     )
     .unwrap();
-    let analysis = analyze(&doc).unwrap();
+    let analysis = analyze_scene(&doc).unwrap();
     let mut reads = Vec::new();
     let textures = puppet_gltf::Textures::load(analysis.material_textures(), |path| {
         reads.push(path.to_owned());

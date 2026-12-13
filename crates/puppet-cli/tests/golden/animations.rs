@@ -18,8 +18,8 @@ golden_tests! {
         bin: "c1299379f6c3bb032df42fa88671cc31d71279bb144179c9d4e65376f30f4268",
     },
     anonymous_clip => Hashes {
-        glb: "23bf9d5793feeee1728898cdbd48737d45acf85a74452eda00ae6f6b5ee00bee",
-        json: "cbe0c4188799c399788231575183bf6fb4d304e35d0c6ef23309861f224920db",
+        glb: "0a30b0488a0e8d76d102fd67815a9062a9347bf7b8ce185080b6e0ae24f70e65",
+        json: "8532b44f414b0f4a461e949717bea036f2daa721f8e702acc283ddd32895033e",
         bin: LINEAR_RISE.bin,
     },
     compound_turn => Hashes {

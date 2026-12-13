@@ -5,3 +5,5 @@ Spatial doors {
 Track leftward { target: left parameter: "position_x" keys: [[0 -1] [2 -3]] }
 Track rightward { target: right parameter: "position_x" keys: [[0 1] [2 3]] }
 Animation open { tracks: [leftward rightward] }
+
+Model { input: doors animations: [open] output: "model.glb" }

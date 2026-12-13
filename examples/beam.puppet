@@ -6,3 +6,5 @@ Box beam {
     rotation_z: -90
     position_y: 0.1
 }
+
+Model { input: beam output: "beam.glb" }

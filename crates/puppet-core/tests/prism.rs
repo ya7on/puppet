@@ -1,6 +1,6 @@
 mod common;
 
-use puppet_core::{Mesh, Primitive, analyze};
+use puppet_core::{Mesh, Primitive, analyze_scene};
 use puppet_parser::{
     DiagnosticCode::{InvalidStructure, InvalidValue, MissingDeclaration},
     parse,
@@ -13,7 +13,7 @@ fn omitting_the_ridge_offset_centers_it_like_the_roof_example() {
         include_str!("../../../examples/prism.puppet")
     );
     let doc = parse(&source).unwrap();
-    let scene = analyze(&doc).unwrap().into_scene();
+    let scene = analyze_scene(&doc).unwrap().into_scene();
     let [roof, default] = scene.nodes() else {
         panic!("expected two prisms")
     };
@@ -64,7 +64,7 @@ fn prism_requires_three_usable_lengths_and_a_fractional_ridge_position() {
         ),
     ] {
         let doc = parse(&format!("Prism {{ {body} }}")).unwrap();
-        let errors = analyze(&doc).unwrap_err();
+        let errors = analyze_scene(&doc).unwrap_err();
         assert_eq!(errors.len(), 1, "{body}");
         assert_eq!(errors[0].code, code, "{body}");
         assert!(errors[0].message.contains(property), "{body}: {errors:?}");
@@ -76,7 +76,7 @@ fn ridge_moves_along_x_without_opening_or_inverting_any_face() {
     for (fraction, ridge) in [(0., -2.), (0.25, -1.), (0.5, 0.), (1., 2.)] {
         let source = format!("Prism {{ width:4 height:2 depth:6 left_to_right:{fraction} }}");
         let doc = parse(&source).unwrap();
-        let scene = analyze(&doc).unwrap().into_scene().into_meshes();
+        let scene = analyze_scene(&doc).unwrap().into_scene().into_meshes();
         let mesh = scene.nodes()[0].geometry().unwrap();
         assert_eq!(mesh.indices.len(), 24, "eight triangles for {source}");
         for z in [-3., 3.] {
@@ -128,7 +128,7 @@ fn normals_stay_finite_for_extreme_aspect_ratios() {
         f32::MAX
     );
     let doc = parse(&source).unwrap();
-    let scene = analyze(&doc).unwrap().into_scene().into_meshes();
+    let scene = analyze_scene(&doc).unwrap().into_scene().into_meshes();
     let mesh = scene.nodes()[0].geometry().unwrap();
     assert!(
         mesh.positions.iter().flatten().all(|v| v.is_finite()),

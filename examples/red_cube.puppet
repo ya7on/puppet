@@ -8,3 +8,5 @@ Box cube {
     depth: 1
     material: red
 }
+
+Model { input: cube output: "red_cube.glb" }

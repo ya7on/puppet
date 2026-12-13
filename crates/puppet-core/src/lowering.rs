@@ -1,9 +1,11 @@
 //! Lower resolved objects into scene nodes and their shared resources.
+mod model;
 mod motion;
 mod plan;
 mod scene;
 mod subtree;
 
+pub use model::Model;
 pub use subtree::SubtreeError;
 
 use crate::{
@@ -21,6 +23,11 @@ use puppet_parser::{Diagnostic, Document};
 #[derive(Debug, PartialEq, Eq)]
 struct RegistryMismatch;
 
+enum Samples {
+    Collect,
+    Discard,
+}
+
 pub(crate) struct Lowering {
     registry: ClassRegistry,
     plans: Vec<Plan>,
@@ -31,6 +38,7 @@ pub(crate) struct Lowering {
 pub struct CheckReport {
     pub warnings: Vec<Diagnostic>,
     pub textures: Vec<MaterialTextures>,
+    pub outputs: Vec<String>,
 }
 
 /// A validated document and its non-fatal diagnostics.
@@ -39,6 +47,7 @@ pub struct Analysis<'doc> {
     tree: ObjectTree<'doc>,
     warnings: Vec<Diagnostic>,
     animations: Vec<motion::Motion>,
+    models: Vec<model::Spec>,
 }
 
 impl std::fmt::Debug for Analysis<'_> {
@@ -94,26 +103,50 @@ impl Lowering {
         &'doc self,
         document: &'doc Document,
     ) -> Result<Analysis<'doc>, Vec<Diagnostic>> {
-        let mut animations = Vec::new();
-        let (tree, warnings) = self.check_model(document, Some(&mut animations))?;
-        Ok(Analysis {
-            lowering: self,
-            tree,
-            warnings,
-            animations,
-        })
+        let analysis = self.compile(document, Samples::Collect)?;
+        analysis.require_outputs(document)?;
+        Ok(analysis)
+    }
+
+    pub fn analyze_scene<'doc>(
+        &'doc self,
+        document: &'doc Document,
+    ) -> Result<Analysis<'doc>, Vec<Diagnostic>> {
+        let analysis = self.compile(document, Samples::Collect)?;
+        if !analysis
+            .tree
+            .ids()
+            .any(|id| self.plan(analysis.tree[id].class_id).has_geometry())
+        {
+            let names: Vec<_> = self
+                .registry
+                .classes()
+                .iter()
+                .filter(|class| self.plan(class.id).has_geometry())
+                .map(|class| class.name)
+                .collect();
+            return Err(vec![diagnostics::missing_geometry(document, &names)]);
+        }
+        Ok(analysis)
     }
 
     pub fn check(&self, document: &Document) -> Result<Vec<Diagnostic>, Vec<Diagnostic>> {
-        self.check_model(document, None)
-            .map(|(_, warnings)| warnings)
+        let analysis = self.compile(document, Samples::Discard)?;
+        analysis.require_outputs(document)?;
+        Ok(analysis.warnings)
     }
 
     pub fn check_with_textures(&self, document: &Document) -> Result<CheckReport, Vec<Diagnostic>> {
-        let (tree, warnings) = self.check_model(document, None)?;
+        let analysis = self.compile(document, Samples::Discard)?;
+        analysis.require_outputs(document)?;
         Ok(CheckReport {
-            warnings,
-            textures: self.material_textures(&tree).collect(),
+            textures: analysis.material_textures().collect(),
+            warnings: analysis.warnings,
+            outputs: analysis
+                .models
+                .into_iter()
+                .map(|model| model.output)
+                .collect(),
         })
     }
 
@@ -126,28 +159,26 @@ impl Lowering {
         })
     }
 
-    fn check_model<'doc>(
+    fn compile<'doc>(
         &'doc self,
         document: &'doc Document,
-        animations: Option<&mut Vec<motion::Motion>>,
-    ) -> Result<(ObjectTree<'doc>, Vec<Diagnostic>), Vec<Diagnostic>> {
+        samples: Samples,
+    ) -> Result<Analysis<'doc>, Vec<Diagnostic>> {
         let tree = self.validate(document)?;
-        if !tree
-            .ids()
-            .any(|id| self.plan(tree[id].class_id).has_geometry())
-        {
-            let names: Vec<_> = self
-                .registry
-                .classes()
-                .iter()
-                .filter(|class| self.plan(class.id).has_geometry())
-                .map(|class| class.name)
-                .collect();
-            return Err(vec![diagnostics::missing_geometry(document, &names)]);
-        }
-        motion::compile(self, &tree, animations)?;
-        let warnings = lint::run(&tree);
-        Ok((tree, warnings))
+        let mut animations = Vec::new();
+        let output = match samples {
+            Samples::Collect => Some(&mut animations),
+            Samples::Discard => None,
+        };
+        motion::compile(self, &tree, output)?;
+        let models = model::collect(self, &tree)?;
+        Ok(Analysis {
+            lowering: self,
+            warnings: lint::run(&tree),
+            tree,
+            animations,
+            models,
+        })
     }
 
     fn validate<'doc>(

@@ -3,28 +3,26 @@ use std::{
     path::{Path, PathBuf, absolute},
 };
 
-use puppet_core::Scene;
+use std::process::ExitCode;
 
-use crate::{Assets, error::CliError, output, print_success};
+use puppet_core::analyze;
 
-pub fn run<'a>(
-    (scene, assets): (Scene, Assets),
-    input: &'a Path,
-    output: &'a Path,
+use crate::{error::CliError, load_assets, output, print_success, report, with_document};
+
+pub fn run(
+    input: &Path,
     open: Option<impl FnOnce(PathBuf) -> io::Result<()>>,
-) -> Result<(), CliError<'a>> {
-    let meshes = scene.into_meshes();
-    output::save(
-        input,
-        &assets.paths,
-        [(output, meshes)],
-        |path, meshes, file| {
-            puppet_gltf::write_glb_with_textures(&meshes, &assets.textures, file)
-                .map_err(|e| CliError::Export(path, e))
-        },
-    )?;
-    print_success("output path", output.display());
-    if let Some(open) = open
+) -> Result<(), ExitCode> {
+    let paths = with_document(input, |doc, render| {
+        let analysis = analyze(doc)?;
+        render(analysis.warnings());
+        Ok(export(input, &analysis))
+    })??;
+    for path in &paths {
+        print_success("output path", path.display());
+    }
+    if let Some(output) = paths.first()
+        && let Some(open) = open
         && let Err(error) = absolute(output).and_then(open)
     {
         let _ = writeln!(
@@ -34,6 +32,22 @@ pub fn run<'a>(
         );
     }
     Ok(())
+}
+
+fn export(input: &Path, analysis: &puppet_core::Analysis) -> Result<Vec<PathBuf>, ExitCode> {
+    let assets = load_assets(input, analysis.material_textures().collect())?;
+    let paths: Vec<_> = analysis
+        .models()
+        .map(|model| output::relative_to_source(input, model.output()))
+        .collect();
+    let outputs = paths.iter().map(PathBuf::as_path).zip(analysis.models());
+    output::save(input, &assets.paths, outputs, |path, model, file| {
+        let meshes = model.scene().into_meshes();
+        puppet_gltf::write_glb_with_textures(&meshes, &assets.textures, file)
+            .map_err(|e| CliError::Export(path, e))
+    })
+    .map_err(report)?;
+    Ok(paths)
 }
 
 #[cfg(test)]
@@ -49,14 +63,16 @@ mod tests {
         let dir = tempdir().unwrap();
         let input = dir.path().join("input.puppet");
         let output = dir.path().join("my model.glb");
-        fs::write(&input, "Box { width:1 height:2 depth:3 }").unwrap();
+        fs::write(
+            &input,
+            r#"Box part { width:1 height:2 depth:3 } Model { input:part output:"my model.glb" }"#,
+        )
+        .unwrap();
         fs::write(&output, "old model").unwrap();
 
         let mut opened = None;
         run(
-            crate::compile(&input).unwrap(),
             &input,
-            &output,
             Some(|path: PathBuf| {
                 gltf::Gltf::open(&path).unwrap();
                 opened = Some(path);
@@ -72,14 +88,12 @@ mod tests {
         let dir = tempdir().unwrap();
         let input = dir.path().join("input.puppet");
         let output = input.with_extension("glb");
-        fs::write(&input, "Box { width:1 height:2 depth:3 }").unwrap();
-        run(
-            crate::compile(&input).unwrap(),
+        fs::write(
             &input,
-            &output,
-            Some(|_| Err(io::Error::other("no viewer"))),
+            r#"Box part { width:1 height:2 depth:3 } Model { input:part output:"input.glb" }"#,
         )
         .unwrap();
+        run(&input, Some(|_| Err(io::Error::other("no viewer")))).unwrap();
         gltf::Gltf::open(output).unwrap();
     }
 
