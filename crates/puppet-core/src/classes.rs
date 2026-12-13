@@ -258,6 +258,63 @@ pub(crate) const MODEL: Class = Class {
     parameters: &[MODEL_INPUT, ANIMATIONS],
 };
 
+pub(crate) const TEXTURE_NODE: Class = Class {
+    is_abstract: true,
+    name: "TextureNode",
+    parent: Some(OBJECT.name),
+    parameters: &[],
+};
+
+pub(crate) const SEED: Parameter = Parameter {
+    name: "seed",
+    kind: Type::Int,
+    requirement: Requirement::Default(Value::Int(0)),
+    constraints: &[],
+};
+pub(crate) const NOISE: Class = Class {
+    is_abstract: true,
+    name: "Noise",
+    parent: Some(TEXTURE_NODE.name),
+    parameters: &[SEED],
+};
+
+pub(crate) const CELL_SCALE: Parameter = Parameter {
+    name: "scale",
+    requirement: Requirement::Default(Value::Int(256)),
+    constraints: &[
+        Constraint::Gt(Value::Int(0)),
+        Constraint::Lte(Value::Int(puppet_texture::MAX_SCALE)),
+    ],
+    kind: Type::Int,
+};
+pub(crate) const WHITE_NOISE: Class = Class {
+    is_abstract: false,
+    name: "WhiteNoise",
+    parent: Some(NOISE.name),
+    parameters: &[CELL_SCALE],
+};
+
+pub(crate) const TEXTURE_INPUT: Parameter = required("input", Type::Ref(TEXTURE_NODE.name));
+pub(crate) const PIXEL_WIDTH: Parameter = Parameter {
+    name: "width",
+    kind: Type::Int,
+    requirement: Requirement::Default(Value::Int(512)),
+    constraints: &[
+        Constraint::Gt(Value::Int(0)),
+        Constraint::Lte(Value::Int(puppet_texture::MAX_DIMENSION)),
+    ],
+};
+pub(crate) const PIXEL_HEIGHT: Parameter = Parameter {
+    name: "height",
+    ..PIXEL_WIDTH
+};
+pub(crate) const TEXTURE: Class = Class {
+    is_abstract: false,
+    name: "Texture",
+    parent: Some(RESOURCE.name),
+    parameters: &[TEXTURE_INPUT, PIXEL_WIDTH, PIXEL_HEIGHT],
+};
+
 pub(crate) const BUILTINS: &[Class] = &[
     OBJECT,
     SPATIAL,
@@ -274,6 +331,10 @@ pub(crate) const BUILTINS: &[Class] = &[
     TRACK,
     RESOURCE,
     MODEL,
+    TEXTURE_NODE,
+    NOISE,
+    WHITE_NOISE,
+    TEXTURE,
 ];
 
 pub(crate) mod box_help {

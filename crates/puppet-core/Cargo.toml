@@ -4,5 +4,6 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+puppet-texture.workspace = true
 robust.workspace = true
 puppet-parser.workspace = true

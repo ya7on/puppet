@@ -28,7 +28,7 @@ fn diagnostic_reference() -> String {
 #[command(
     name = "puppet",
     version,
-    about = "Build 3D models from Puppet source files",
+    about = "Build PNG textures and 3D models from Puppet source files",
     after_help = diagnostic_reference()
 )]
 struct Cli {
@@ -38,7 +38,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Check a .puppet file for errors and warnings without writing a model.
+    /// Check a .puppet file for errors and warnings without writing outputs.
     #[command(after_help = diagnostic_reference())]
     Check {
         /// Path to the .puppet source file.
@@ -46,7 +46,7 @@ enum Command {
         input: PathBuf,
     },
 
-    /// Build every model declared in a .puppet file.
+    /// Build every texture and model declared in a .puppet file.
     #[command(after_help = diagnostic_reference())]
     Bake {
         /// Path to the .puppet source file.

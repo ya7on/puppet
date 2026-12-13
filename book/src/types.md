@@ -8,10 +8,12 @@ Puppet has no type annotations or arithmetic expressions.
 | Type | Example | Where to use it |
 | --- | --- | --- |
 | [`Float`](#numeric-types) | `radius: 1.25` | Lengths, positions, angles, scale factors, [`metallic`](material.md#metallic) and [`roughness`](material.md#roughness) |
-| [`Int`](#numeric-types) | `segments: 8` | [Segment counts](properties.md#segments) |
+| [`Int`](#numeric-types) | `segments: 8` | [Segment counts](properties.md#segments), pixel counts and [seeds](noise.md#seed) |
 | [`Color`](#colors) | `albedo_color: #16876D` | The color of a [material](material.md) |
 | [`Ref<Material>`](#references) | `material: jade` | A shape's [material reference](names.md#references) |
-| [`String`](#strings) | `parameter: "position_y"` | [Property name](track.md#parameter) or [texture path](material.md#texture-files) |
+| [`String`](#strings) | `parameter: "position_y"` | [Property name](track.md#parameter), [output](resource.md#output) or [texture path](material.md#texture-files) |
+| [`Ref<TextureNode>`](#references) | `input: grain` | [Texture source](texture.md#input) |
+| [`Ref<Spatial>`](#references) | `input: ball` | [Model root](model.md#input) |
 | [`Any`](#any) | `[0 1.5]` contains an integer and a decimal | Elements of a [key](track.md#keys) |
 | [`Ref<Object>`](#references) | `target: ball` | [Track target](track.md#target) |
 | [`Array<T>`](#arrays) | `points: [[0 0] [1 0] [0 1]]` | [Polygon outlines](extruded-polygon.md#points), track lists and keys |

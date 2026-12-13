@@ -2,7 +2,8 @@
 
 use std::io::Write;
 
-use image::{Rgb, RgbImage};
+use image::Rgb;
+pub use image::RgbImage;
 pub use png::EncodingError;
 
 /// Upper bound per side. A full RGB8 buffer uses at most 48 MiB.

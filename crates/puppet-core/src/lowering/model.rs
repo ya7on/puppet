@@ -1,18 +1,14 @@
 //! Resolve explicit exports while the HIR still carries source spans.
-use std::collections::HashSet;
 
-use puppet_parser::{
-    Diagnostic, DiagnosticCode, Document,
-    span::{Span, Spanned},
-};
+use puppet_parser::{Diagnostic, DiagnosticCode, span::Spanned};
 
 use super::{Analysis, Lowering, Plan, subtree::Selection};
 use crate::{Scene, hir::ObjectTree, ids::InstanceId, types::Value};
 
 pub(super) struct Spec {
     pub(super) output: String,
-    root: InstanceId,
-    clips: Vec<InstanceId>,
+    pub(super) root: InstanceId,
+    pub(super) clips: Vec<InstanceId>,
 }
 
 /// A model declaration tied to the analysis that validated its references.
@@ -52,113 +48,15 @@ impl Model<'_> {
 impl Analysis<'_> {
     /// Declared model exports in source order.
     pub fn models(&self) -> impl Iterator<Item = Model<'_>> {
-        self.models.iter().map(|spec| Model {
+        self.exports.models.iter().map(|spec| Model {
             spec,
             analysis: self,
         })
     }
-
-    pub(super) fn require_outputs(&self, document: &Document) -> Result<(), Vec<Diagnostic>> {
-        if self.models.is_empty() {
-            let span = document.blocks.first().map_or(
-                Span {
-                    context: document.source,
-                    start: 0,
-                    end: 0,
-                },
-                |block| block.kind.span,
-            );
-            return Err(vec![
-                Diagnostic::new(
-                    DiagnosticCode::MissingDeclaration,
-                    span,
-                    "Expected at least one Model",
-                )
-                .with_label("no output declared")
-                .with_help(
-                    "Name a shape or Spatial and add Model { input: part output: \"part.glb\" }.",
-                ),
-            ]);
-        }
-        Ok(())
-    }
-}
-
-pub(super) fn collect(
-    lowering: &Lowering,
-    tree: &ObjectTree,
-) -> Result<Vec<Spec>, Vec<Diagnostic>> {
-    let mut models = Vec::new();
-    let mut errors = Vec::new();
-    let mut outputs = Outputs::default();
-    for id in tree.ids() {
-        let Plan::Model {
-            output,
-            input,
-            animations,
-        } = *lowering.plan(tree[id].class_id)
-        else {
-            continue;
-        };
-        let output = outputs.read(tree, tree.explicit(id, output), &mut errors);
-        let root = lowering.model_root(tree, tree.explicit(id, input), &mut errors);
-        let list = tree.properties(id)[animations].map(|a| a.value());
-        let clips = lowering.model_clips(tree, root, list, &mut errors);
-        models.push(Spec {
-            output: output.to_owned(),
-            root,
-            clips,
-        });
-    }
-    if errors.is_empty() {
-        Ok(models)
-    } else {
-        Err(errors)
-    }
-}
-
-#[derive(Default)]
-struct Outputs<'a>(HashSet<&'a str>);
-
-impl<'a> Outputs<'a> {
-    fn read(
-        &mut self,
-        tree: &'a ObjectTree,
-        path: Spanned<Value>,
-        errors: &mut Vec<Diagnostic>,
-    ) -> &'a str {
-        let output = tree.string(path.inner);
-        if output.trim().is_empty()
-            || output.contains('\0')
-            || std::path::Path::new(output).has_root()
-        {
-            errors.push(
-                Diagnostic::new(
-                    DiagnosticCode::InvalidValue,
-                    path.span,
-                    "Invalid output path",
-                )
-                .with_label("expected a relative file path")
-                .with_help("Use a filename relative to the source directory."),
-            );
-        } else if !self.0.insert(output) {
-            errors.push(
-                Diagnostic::new(
-                    DiagnosticCode::InvalidValue,
-                    path.span,
-                    format!("Duplicate output '{output}'"),
-                )
-                .with_label("output already declared")
-                .with_help("Choose a unique output path for each resource."),
-            );
-        }
-
-        output
-    }
 }
 
 impl Lowering {
-    fn model_root(
+    pub(super) fn model_root(
         &self,
         tree: &ObjectTree,
         input: Spanned<Value>,
@@ -183,7 +81,7 @@ impl Lowering {
         root
     }
 
-    fn model_clips(
+    pub(super) fn model_clips(
         &self,
         tree: &ObjectTree,
         root: InstanceId,

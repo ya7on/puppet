@@ -7,7 +7,10 @@ use crate::{
         RADIUS_BOTTOM, RADIUS_INNER, RADIUS_OUTER, RADIUS_TOP, ROTATION, ROUGHNESS,
         ROUGHNESS_TEXTURE, SCALE, SEGMENTS, SPATIAL, SPHERE, TARGET, TORUS, TRACK, TRACKS, WIDTH,
     },
-    classes::{ANIMATIONS, MODEL, MODEL_INPUT, OUTPUT},
+    classes::{
+        ANIMATIONS, CELL_SCALE, MODEL, MODEL_INPUT, OUTPUT, PIXEL_HEIGHT, PIXEL_WIDTH, SEED,
+        TEXTURE, TEXTURE_INPUT, WHITE_NOISE,
+    },
     geometry,
     parameter::{Parameter, Requirement},
     registry::ResolvedClass,
@@ -27,6 +30,16 @@ pub(super) struct TransformSlots {
 
 pub(super) enum Plan {
     Abstract,
+    Texture {
+        output: usize,
+        input: usize,
+        width: usize,
+        height: usize,
+    },
+    WhiteNoise {
+        seed: usize,
+        scale: usize,
+    },
     Model {
         output: usize,
         input: usize,
@@ -77,12 +90,27 @@ impl Plan {
         if class.is_abstract {
             return Ok(Self::Abstract);
         }
-        if class.name == MODEL.name {
-            let [output, input, animations] = bind_exact(
+        let resource = BindingError::IncompatibleResource(class.name);
+        if class.name == TEXTURE.name {
+            let [output, input, width, height] = bind_exact(
                 class,
-                [OUTPUT, MODEL_INPUT, ANIMATIONS],
-                BindingError::IncompatibleResource(class.name),
+                [OUTPUT, TEXTURE_INPUT, PIXEL_WIDTH, PIXEL_HEIGHT],
+                resource,
             )?;
+            return Ok(Self::Texture {
+                output,
+                input,
+                width,
+                height,
+            });
+        }
+        if class.name == WHITE_NOISE.name {
+            let [seed, scale] = bind_exact(class, [SEED, CELL_SCALE], resource)?;
+            return Ok(Self::WhiteNoise { seed, scale });
+        }
+        if class.name == MODEL.name {
+            let [output, input, animations] =
+                bind_exact(class, [OUTPUT, MODEL_INPUT, ANIMATIONS], resource)?;
             return Ok(Self::Model {
                 output,
                 input,

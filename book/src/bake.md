@@ -1,6 +1,7 @@
 # The bake command
 
-`bake` reads one UTF-8 file and writes each declared [Model](model.md)
+`bake` reads one UTF-8 file. It writes each [Texture](texture.md) to a PNG,
+then writes each declared [Model](model.md)
 to its own binary glTF 2.0 file. Each GLB embeds the [textures](material.md#texture-files)
 used by its meshes and the selected [animations](animation.md).
 Use [check](check.md) for validation without writing files.
@@ -37,7 +38,9 @@ Use `--open` to open the saved file in the default application for `.glb` files.
 cargo run -- bake --open examples/cube.puppet
 ```
 
-Puppet prints one path per line in declaration order and asks the operating system to open the first model.
+Puppet prints one path per line, PNGs first, then GLBs. Each group keeps
+declaration order. With `--open` Puppet asks the operating system to open
+the first model. In a texture-only file this flag has no effect.
 It does not wait for you to close the viewer. A failed bake never opens an
 older model.
 
@@ -49,7 +52,7 @@ wrong application, set your preferred glTF viewer as the default for `.glb` file
 
 | Exit code | Meaning |
 | --- | --- |
-| `0` | Success. Puppet saved all models and tried to print their paths to standard output. |
+| `0` | Success. Puppet saved all outputs and tried to print their paths to standard output. |
 | `1` | A [source, file or export error](errors.md) prevented the bake. |
 | `2` | Invalid or missing command-line arguments. |
 

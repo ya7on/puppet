@@ -6,7 +6,7 @@ The root [Cargo.toml](../Cargo.toml) defines the Rust workspace and dependency v
 | --- | --- |
 | [puppet-cli](puppet-cli/README.md) | Resolves paths, drives compilation, prints diagnostics, publishes files and optionally opens the first model. |
 | [puppet-parser](puppet-parser/README.md) | Tokenizes source text, builds a generic AST, and renders source diagnostics. |
-| [puppet-core](puppet-core/README.md) | Resolves built-in classes, validates and lints the object tree, builds a typed scene, and generates triangle meshes. |
+| [puppet-core](puppet-core/README.md) | Resolves built-in classes, validates and lints the object tree, prepares texture recipes, builds a typed scene, and generates triangle meshes. |
 | [puppet-gltf](puppet-gltf/README.md) | Encodes meshed scenes as self-contained GLB files. |
 | [puppet-texture](puppet-texture/README.md) | Samples deterministic CPU textures into RGB images and writes PNG streams. |
 
@@ -37,7 +37,9 @@ The [motion compiler](../crates/puppet-core/src/lowering/motion.rs) resolves
 explicit track lists, validates local components and samples corresponding
 XYZ channels after all declarations have values. It samples each key's
 outgoing curve before converting rotation intervals to short arcs. No parser or exporter code
-needs to resolve property names. After checking [model exports](../crates/puppet-core/src/lowering/model.rs) and their animation targets, [lint rules](../crates/puppet-core/src/lint/mod.rs)
+needs to resolve property names. The [resource collector](../crates/puppet-core/src/lowering/resource.rs)
+checks shared outputs, builds typed CPU texture recipes and validates model selections.
+After checking [model exports](../crates/puppet-core/src/lowering/model.rs) and their animation targets, [lint rules](../crates/puppet-core/src/lint/mod.rs)
 inspect the complete tree. They report warnings before lowering drops unused resources.
 
 Lowering owns the registry and binds a conversion explicitly for each concrete
@@ -48,7 +50,7 @@ Lowering assembles the nine spatial properties into a node
 The HIR borrows that registry so lowering can check its identity before
 reading class IDs or property slots. The [scene builder](../crates/puppet-core/src/lowering/scene.rs)
 projects this tree onto spatial nodes. Each shape and `Spatial` group attaches
-to its nearest spatial ancestor. `Object`, `Model`, `Material`, `Animation` and `Track` preserve grouping in
+to its nearest spatial ancestor. Non-spatial blocks preserve grouping in
 the HIR but contribute no nodes. The resulting `Scene<Primitive>` stores an
 ordered root list and a flat node table linked by scene-local `NodeId` values.
 Scene construction maps animation targets to those same IDs and supplies

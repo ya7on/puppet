@@ -5,7 +5,7 @@
 [![The Puppet Book](https://img.shields.io/badge/book-read_online-blue)](https://ya7on.github.io/puppet/)
 [![License: GPL v3](https://img.shields.io/badge/license-GPL_v3-orange)](LICENSE)
 
-Puppet builds one or more binary glTF files (`.glb`) from a text description. Combine shapes, position them in meters and give them materials.
+Puppet builds binary glTF models (`.glb`) and PNG textures from a text description. Combine shapes, position them in meters and give them materials.
 Each shape becomes a separate mesh node with its own transform and UVs.
 
 [The Puppet Book](https://ya7on.github.io/puppet/) · [First model](https://ya7on.github.io/puppet/first-model.html) · [Property index](https://ya7on.github.io/puppet/properties.html) · [Examples](examples/) · [Errors and warnings](https://ya7on.github.io/puppet/errors.html)
@@ -71,6 +71,22 @@ For example, add this block to `stand.puppet` to also save the ball alone.
 ```text
 Model { input: ball output: "parts/ball.glb" }
 ```
+
+## Generate a texture
+
+A file can contain just a [Texture](https://ya7on.github.io/puppet/texture.html).
+Save this example as `grain.puppet` and run `puppet bake grain.puppet`.
+
+```puppet
+WhiteNoise grain { seed: 7 scale: 128 }
+Texture { input: grain width: 512 height: 256 output: "grain.png" }
+```
+
+Each side defaults to 512 pixels and accepts 1 through 4096.
+`WhiteNoise` produces repeatable gray values. `seed` defaults to 0.
+`scale` counts cells per axis and defaults to 256. Use a positive
+integer up to 4294967295. To use the result on a material, bake the PNG
+first and reference it from a separate model file.
 
 ## Choose a shape
 
@@ -217,10 +233,10 @@ replace `cargo run --` with `puppet`.
 | Command | Result |
 | --- | --- |
 | [`cargo run -- check <INPUT>`](https://ya7on.github.io/puppet/check.html) | Validate the source, textures and animation samples without keeping generated frames or writing a file. |
-| [`cargo run -- bake [--open] <INPUT>`](https://ya7on.github.io/puppet/bake.html) | Save all declared models. Add `--open` to view the first GLB. |
+| [`cargo run -- bake [--open] <INPUT>`](https://ya7on.github.io/puppet/bake.html) | Save PNGs first, then GLBs. Add `--open` to view the first GLB. |
 
 An explicit input path overrides `PUPPET_INPUT`. Puppet creates missing
-directories and prints saved paths in declaration order. It refuses to
+directories and prints saved paths in bake order, preserving declaration order within each group. It refuses to
 overwrite the source file or an input texture. All exports finish before
 any file is replaced. Each replacement is atomic, so a filesystem failure
 during publication may leave some files updated.

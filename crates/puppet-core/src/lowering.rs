@@ -2,10 +2,12 @@
 mod model;
 mod motion;
 mod plan;
+mod resource;
 mod scene;
 mod subtree;
 
 pub use model::Model;
+pub use resource::{Resource, Texture};
 pub use subtree::SubtreeError;
 
 use crate::{
@@ -47,7 +49,7 @@ pub struct Analysis<'doc> {
     tree: ObjectTree<'doc>,
     warnings: Vec<Diagnostic>,
     animations: Vec<motion::Motion>,
-    models: Vec<model::Spec>,
+    exports: resource::Exports,
 }
 
 impl std::fmt::Debug for Analysis<'_> {
@@ -141,12 +143,11 @@ impl Lowering {
         analysis.require_outputs(document)?;
         Ok(CheckReport {
             textures: analysis.material_textures().collect(),
-            warnings: analysis.warnings,
             outputs: analysis
-                .models
-                .into_iter()
-                .map(|model| model.output)
+                .resources()
+                .map(|item| item.output().to_owned())
                 .collect(),
+            warnings: analysis.warnings,
         })
     }
 
@@ -171,13 +172,13 @@ impl Lowering {
             Samples::Discard => None,
         };
         motion::compile(self, &tree, output)?;
-        let models = model::collect(self, &tree)?;
+        let exports = resource::collect(self, &tree)?;
         Ok(Analysis {
             lowering: self,
             warnings: lint::run(&tree),
             tree,
             animations,
-            models,
+            exports,
         })
     }
 

@@ -6,6 +6,7 @@ work directly on each shape.
 
 | Group | Properties |
 | --- | --- |
+| Generation | [`seed`](#seed) · [`scale`](#scale) |
 | Exports | [`input`](#input) · [`output`](#output) · [`animations`](#animations) |
 | Dimensions | [`width`](#width) · [`height`](#height) · [`depth`](#depth) |
 | Prism ridge | [`left_to_right`](#left_to_right) |
@@ -19,7 +20,18 @@ work directly on each shape.
 | Surface | [`material`](#material) · [`albedo_color`](#albedo_color) · [`metallic`](#metallic) · [`roughness`](#roughness) |
 | Textures | [`albedo_texture`](#albedo_texture) · [`metallic_texture`](#metallic_texture) · [`roughness_texture`](#roughness_texture) |
 
+## seed
+
+[Noise](noise.md#seed) · Signed 64-bit Int. Defaults to 0.
+
+## scale
+
+[WhiteNoise](white-noise.md#scale) · Int from 1 through 4294967295.
+Defaults to 256 cells per axis.
+
 ## input
+
+[Texture](texture.md#input) · Required `Ref<TextureNode>`. Name an image source.
 
 [Model](model.md#input) · Required `Ref<Spatial>`. Name the shape or group to export.
 
@@ -52,12 +64,16 @@ Before the last key, an optional third string selects the outgoing interpolation
 
 ## width
 
+[Texture](texture.md#width) · Int from 1 through 4096. Defaults to 512 pixels.
+
 [Box](box.md#width), [Prism](prism.md#width) and [Plane](plane.md#width) · Required [Float](types.md#numeric-types).
 Full length along local X in meters. Must be positive.
 
 ## height
 
-Required [Float](types.md#numeric-types). Measure along local Y in meters before scaling.
+[Texture](texture.md#height) · Int from 1 through 4096. Defaults to 512 pixels.
+
+For shapes, this is a required [Float](types.md#numeric-types). Measure along local Y in meters before scaling.
 
 | Class | What to measure |
 | --- | --- |
