@@ -1,0 +1,8 @@
+[package]
+name = "puppet-texture"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+image.workspace = true
+png.workspace = true

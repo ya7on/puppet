@@ -4,6 +4,7 @@ members = [
     "crates/puppet-parser",
     "crates/puppet-core",
     "crates/puppet-gltf",
+    "crates/puppet-texture",
 ]
 resolver = "3"
 
@@ -21,6 +22,7 @@ chumsky = { version = "0.14", default-features = false, features = ["std"] }
 clap = { version = "4", features = ["derive", "env"] }
 gltf = { version = "1.4", default-features = false }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+png = "0.18"
 open = { version = "5.4.5", features = ["shellexecute-on-windows"] }
 sha2 = "0.11"
 tempfile = "3"
