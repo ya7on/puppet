@@ -1,3 +1,5 @@
+mod common;
+
 use puppet_core::{Mesh, Primitive, analyze};
 use puppet_parser::{DiagnosticCode, parse};
 
@@ -122,7 +124,7 @@ fn triangular_and_collinear_rims_have_no_degenerate_faces() {
 
 fn assert_surface(mesh: &Mesh, expected_area: f32) {
     let mut caps = [0.; 2];
-    let mut edges = Vec::new();
+    common::topology::assert_closed(mesh, "extruded polygon");
     for triangle in mesh.indices.as_chunks::<3>().0 {
         let [a, b, c] = triangle.map(|i| mesh.positions[i as usize]);
         let normal = mesh.normals[triangle[0] as usize];
@@ -142,16 +144,8 @@ fn assert_surface(mesh: &Mesh, expected_area: f32) {
             assert_eq!(a[1], cross[1].signum(), "outward cap at {a:?}");
             caps[usize::from(cross[1] > 0.)] += length / 2.;
         }
-        edges.extend([(a, b), (b, c), (c, a)]);
     }
     assert_eq!(caps, [expected_area; 2], "area of each cap");
-    for &(p, q) in &edges {
-        assert_eq!(
-            edges.iter().filter(|&&edge| edge == (q, p)).count(),
-            1,
-            "reverse edge for {p:?} to {q:?}"
-        );
-    }
 }
 
 #[test]
