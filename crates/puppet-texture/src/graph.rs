@@ -46,16 +46,17 @@ impl Graph {
         })
     }
 
-    fn reachable(&self, root: usize) -> Vec<usize> {
+    fn contributing_nodes(&self, root: usize) -> Vec<usize> {
         let mut needed = vec![false; self.nodes.len()];
         needed[root] = true;
         let mut selected = Vec::new();
         for &id in self.order.iter().rev() {
             if needed[id] {
                 selected.push(id);
-                if let Node::Mix { a, b, .. } = self.nodes[id] {
-                    needed[a] = true;
-                    needed[b] = true;
+                if let Node::Mix { a, b, factor } = self.nodes[id] {
+                    // Other consumers can still need an input with zero weight here.
+                    needed[a] |= factor < 1.0;
+                    needed[b] |= factor > 0.0;
                 }
             }
         }
@@ -71,7 +72,7 @@ pub struct Source {
 
 impl Source {
     pub fn render(&self, size: Size) -> RgbImage {
-        let order = self.graph.reachable(self.root);
+        let order = self.graph.contributing_nodes(self.root);
         let mut samples = vec![[0.0; 3]; self.graph.nodes.len()];
         size.rasterize(|pixel| {
             for &id in &order {
@@ -130,4 +131,37 @@ fn dependency_order(nodes: &[Node]) -> Result<Vec<usize>, GraphError> {
         }
     }
     Ok(order)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn zero_weight_inputs_are_skipped_unless_another_consumer_needs_them() {
+        let graph = Graph::new(vec![
+            Node::Black,
+            Node::WhiteNoise(WhiteNoise::new(0, 2).unwrap()),
+            Node::Mix {
+                a: 0,
+                b: 1,
+                factor: 0.0,
+            },
+            Node::Mix {
+                a: 0,
+                b: 1,
+                factor: 1.0,
+            },
+            Node::Mix {
+                a: 2,
+                b: 3,
+                factor: 0.5,
+            },
+        ])
+        .unwrap();
+        assert_eq!(graph.contributing_nodes(2), [0, 2], "only a contributes");
+        assert_eq!(graph.contributing_nodes(3), [1, 3], "only b contributes");
+        let pixels = graph.source(4).unwrap().render(Size::new(2, 2).unwrap());
+        assert_eq!(pixels.get_pixel(0, 0).0, [36; 3], "shared input retained");
+    }
 }

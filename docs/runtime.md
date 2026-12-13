@@ -162,7 +162,8 @@ with code `0`. It cannot detect viewer errors after the system accepts the reque
 
 [puppet-texture](puppet-texture/README.md) can also run independently.
 Construct a size and noise source before allocating pixels. Rendering
-evaluates reachable nodes in dependency order at normalized pixel centers.
+evaluates contributing nodes in dependency order at normalized pixel centers.
+Inputs with zero weight still undergo validation and can be skipped during sampling.
 Each Mix combines floating point values. Rendering quantizes only the final result
 to RGB8. Encoding borrows that buffer and writes the PNG header, image
 data and end marker. It returns errors from all three stages and the
