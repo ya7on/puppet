@@ -6,6 +6,7 @@ work directly on each shape.
 
 | Group | Properties |
 | --- | --- |
+| Blending | [`a`](#a) · [`b`](#b) · [`factor`](#factor) |
 | Generation | [`seed`](#seed) · [`scale`](#scale) |
 | Exports | [`input`](#input) · [`output`](#output) · [`animations`](#animations) |
 | Dimensions | [`width`](#width) · [`height`](#height) · [`depth`](#depth) |
@@ -19,6 +20,19 @@ work directly on each shape.
 | Animation | [`tracks`](#tracks) · [`target`](#target) · [`parameter`](#parameter) · [`keys`](#keys) |
 | Surface | [`material`](#material) · [`albedo_color`](#albedo_color) · [`metallic`](#metallic) · [`roughness`](#roughness) |
 | Textures | [`albedo_texture`](#albedo_texture) · [`metallic_texture`](#metallic_texture) · [`roughness_texture`](#roughness_texture) |
+
+## a
+
+[Blend](blend.md#a) · Required `Ref<TextureNode>`. First image source.
+
+## b
+
+[Blend](blend.md#b) · Required `Ref<TextureNode>`. Second image source.
+
+## factor
+
+[Mix](mix.md#factor) · Float from 0 through 1. Defaults to 0.5.
+Sets the share of the second input.
 
 ## seed
 

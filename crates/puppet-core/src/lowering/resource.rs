@@ -3,7 +3,8 @@ use puppet_parser::{
     Diagnostic, DiagnosticCode, Document,
     span::{Span, Spanned},
 };
-use puppet_texture::{RgbImage, Size, WhiteNoise};
+use puppet_texture::{RgbImage, Size, Source};
+mod sources;
 use std::collections::HashSet;
 
 use super::{Analysis, Lowering, Model, Plan, model};
@@ -19,7 +20,7 @@ pub(super) struct Exports {
 pub struct Texture {
     output: String,
     size: Size,
-    source: WhiteNoise,
+    source: Source,
 }
 
 impl Texture {
@@ -84,6 +85,7 @@ impl Analysis<'_> {
 }
 
 pub(super) fn collect(lowering: &Lowering, tree: &ObjectTree) -> Result<Exports, Vec<Diagnostic>> {
+    let sources = sources::compile(lowering, tree)?;
     let mut exports = Exports::default();
     let mut errors = Vec::new();
     let mut outputs = Outputs::default();
@@ -117,7 +119,7 @@ pub(super) fn collect(lowering: &Lowering, tree: &ObjectTree) -> Result<Exports,
                 exports.textures.push(Texture {
                     output: output.to_owned(),
                     size,
-                    source: noise(lowering, tree, source),
+                    source: sources.select(source),
                 });
             }
             _ => {}
@@ -128,13 +130,6 @@ pub(super) fn collect(lowering: &Lowering, tree: &ObjectTree) -> Result<Exports,
     } else {
         Err(errors)
     }
-}
-
-fn noise(lowering: &Lowering, tree: &ObjectTree, id: InstanceId) -> WhiteNoise {
-    let Plan::WhiteNoise { seed, scale } = *lowering.plan(tree[id].class_id) else {
-        unreachable!("validated texture input")
-    };
-    WhiteNoise::new(integer(tree, id, seed), integer(tree, id, scale)).expect("validated scale")
 }
 
 fn integer(tree: &ObjectTree, id: InstanceId, slot: usize) -> i64 {

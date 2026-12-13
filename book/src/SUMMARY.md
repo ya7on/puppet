@@ -25,6 +25,8 @@
         - [Model](model.md)
         - [Texture](texture.md)
     - [TextureNode](texture-node.md)
+        - [Blend](blend.md)
+            - [Mix](mix.md)
         - [Noise](noise.md)
             - [WhiteNoise](white-noise.md)
     - [Material](material.md)

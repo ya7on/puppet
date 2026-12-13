@@ -80,6 +80,7 @@ impl Builder<'_, '_> {
             Plan::Abstract => unreachable!("abstract class in validated tree"),
             Plan::Object
             | Plan::Texture { .. }
+            | Plan::Mix { .. }
             | Plan::WhiteNoise { .. }
             | Plan::Model { .. }
             | Plan::Material { .. }

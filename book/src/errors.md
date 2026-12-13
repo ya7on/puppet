@@ -176,7 +176,11 @@ Model { input: part output: "errors.glb" }
 
 Each [model](model.md) needs a distinct relative output, geometry under its input and animations that only target that subtree.
 
-Widths, heights and depths must stay positive when halved.
+A [Mix](mix.md) must never depend on itself. For example, `Mix m { a: m b: grain }`
+creates a cycle. Replace `a: m` with an independent source. Puppet checks
+both references even when the factor is 0 or 1.
+
+Shape widths, heights and depths must stay positive when halved.
 Use a nonempty quoted path for each [texture](material.md#texture-files).
 
 Each scale factor must be greater than zero. Both `metallic` and `roughness`

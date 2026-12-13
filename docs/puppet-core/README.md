@@ -32,7 +32,8 @@ Lookup is case-sensitive. Any block can contain any class. Nesting does
 not supply property values. A document requires at least one Model or Texture.
 Both inherit output from abstract Resource. A Model selects a subtree with geometry.
 A Texture selects a TextureNode. The abstract Noise class extends abstract
-TextureNode and supplies the seed inherited by WhiteNoise. Optional instance names are unique across the document.
+TextureNode and supplies the seed inherited by WhiteNoise. Abstract Blend extends
+TextureNode and supplies the two texture inputs inherited by Mix. Optional instance names are unique across the document.
 
 | Parameter | Type | Omission | Meaning |
 | --- | --- | --- | --- |
@@ -40,6 +41,8 @@ TextureNode and supplies the seed inherited by WhiteNoise. Optional instance nam
 | `input` | `Ref<Spatial>` | Required | Model root |
 | `input` | `Ref<TextureNode>` | Required | Texture source |
 | `width`, `height` | Int | Default `512` | Texture dimensions in pixels from 1 through 4096 |
+| `a`, `b` | `Ref<TextureNode>` | Required | Blend inputs |
+| `factor` | Float | Default `0.5` | Contribution of b to Mix from 0 through 1 |
 | `seed` | Int | Default `0` | Signed 64-bit noise seed |
 | `scale` | Int | Default `256` | WhiteNoise cells per axis from 1 through 4294967295 |
 | `animations` | `Array<Ref<Animation>>` | Optional | Ordered clips selected for this model |
@@ -278,7 +281,8 @@ The parser and exporter remain independent of the class hierarchy.
 Use `analyze` and iterate over `analysis.resources()` to export a complete file.
 The iterator yields `Resource::Texture` followed by `Resource::Model`,
 preserving declaration order within each group. A texture stores a validated
-size and a CPU recipe. Call `size()` for dimensions or `render()` for RGB8
+size and a root in a shared CPU graph. All nodes, including unused ones,
+participate in cycle checking. A cycle reports P005 at the closing reference. Call `size()` for dimensions or `render()` for RGB8
 pixels. Checking never allocates a raster. Use `analysis.models()` to
 select just the GLBs.
 Each `Model` borrows the analysis. Its `output()` is relative to the source

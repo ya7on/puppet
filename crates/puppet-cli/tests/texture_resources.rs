@@ -84,3 +84,32 @@ fn mixed_batches_validate_all_paths_before_replacing_existing_files() {
     gltf::Gltf::open(art.join("part.glb")).unwrap();
     image::open(art.join("grain.png")).unwrap();
 }
+
+#[test]
+fn a_mix_can_feed_another_mix_and_an_independent_png() {
+    let tmp = tempdir().unwrap();
+    let art = tmp.path().join("art");
+    fs::create_dir(&art).unwrap();
+    fs::write(
+        art.join("input.puppet"),
+        r#"
+        Texture {input:last width:2 height:2 output:"last.png"}
+        Mix last {a:first b:dark factor:0.5}
+        Texture {input:first width:2 height:2 output:"first.png"}
+        Mix first {a:light b:dark}
+        WhiteNoise light {scale:2}
+        WhiteNoise dark {scale:2 seed:-1}
+    "#,
+    )
+    .unwrap();
+    let baked = run(tmp.path(), "bake");
+    assert_eq!(baked.stdout, b"art/last.png\nart/first.png\n", "{baked:?}");
+    for (name, expected) in [
+        ("first.png", [70, 105, 91, 132]),
+        ("last.png", [69, 146, 58, 173]),
+    ] {
+        let image = image::open(art.join(name)).unwrap().into_rgb8();
+        let values: Vec<_> = image.pixels().map(|pixel| pixel[0]).collect();
+        assert_eq!(values, expected, "{name}");
+    }
+}

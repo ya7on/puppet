@@ -67,6 +67,8 @@
    materials. The texture cache decodes each distinct path once. Missing
    or invalid images and mismatched metallic and roughness dimensions
    give `P006` before output directory creation.
+   The texture graph checks all branches for cycles before rendering,
+   including nodes without an output. The closing input gets P005.
    Model inputs must contain geometry. Every selected animation is unique
    within its list and targets only nodes inside the selected subtree.
    Both commands validate source-relative output paths. Check resolves
@@ -157,7 +159,8 @@ with code `0`. It cannot detect viewer errors after the system accepts the reque
 
 [puppet-texture](puppet-texture/README.md) can also run independently.
 Construct a size and noise source before allocating pixels. Rendering
-samples normalized pixel centers on the CPU, then quantizes the result
+evaluates reachable nodes in dependency order at normalized pixel centers.
+Each Mix combines floating point values. Rendering quantizes only the final result
 to RGB8. Encoding borrows that buffer and writes the PNG header, image
 data and end marker. It returns errors from all three stages and the
 final flush. The caller owns the stream.

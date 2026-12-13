@@ -88,6 +88,20 @@ Each side defaults to 512 pixels and accepts 1 through 4096.
 integer up to 4294967295. To use the result on a material, bake the PNG
 first and reference it from a separate model file.
 
+### Mix two sources
+
+Use the name of any [Mix](https://ya7on.github.io/puppet/mix.html) as
+another node's input. Both `a` and `b` are required. `factor` is the
+share of `b` from 0 to 1 and defaults to 0.5. Cycles are invalid.
+
+```puppet
+WhiteNoise coarse { scale: 16 }
+WhiteNoise fine { seed: 2 scale: 256 }
+Mix base { a: coarse b: fine factor: 0.25 }
+Mix finish { a: base b: fine }
+Texture { input: finish output: "mix.png" }
+```
+
 ## Choose a shape
 
 Each exported model needs at least one shape. Write one block per object.

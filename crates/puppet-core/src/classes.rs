@@ -315,6 +315,23 @@ pub(crate) const TEXTURE: Class = Class {
     parameters: &[TEXTURE_INPUT, PIXEL_WIDTH, PIXEL_HEIGHT],
 };
 
+pub(crate) const BLEND_A: Parameter = required("a", Type::Ref(TEXTURE_NODE.name));
+pub(crate) const BLEND_B: Parameter = required("b", Type::Ref(TEXTURE_NODE.name));
+pub(crate) const BLEND: Class = Class {
+    is_abstract: true,
+    name: "Blend",
+    parent: Some(TEXTURE_NODE.name),
+    parameters: &[BLEND_A, BLEND_B],
+};
+
+pub(crate) const FACTOR: Parameter = unit_float("factor", 0.5);
+pub(crate) const MIX: Class = Class {
+    is_abstract: false,
+    name: "Mix",
+    parent: Some(BLEND.name),
+    parameters: &[FACTOR],
+};
+
 pub(crate) const BUILTINS: &[Class] = &[
     OBJECT,
     SPATIAL,
@@ -335,6 +352,8 @@ pub(crate) const BUILTINS: &[Class] = &[
     NOISE,
     WHITE_NOISE,
     TEXTURE,
+    BLEND,
+    MIX,
 ];
 
 pub(crate) mod box_help {

@@ -38,6 +38,8 @@ Declare one or more models or textures. Each model selects a shape or a group wi
 | [Animation](animation.md) | Play tracks together | [`tracks`](animation.md#tracks) |
 | [Track](track.md) | Animate one component | [`target`](track.md#target), [`parameter`](track.md#parameter), [`keys`](track.md#keys) |
 | [TextureNode](texture-node.md) | Abstract base of image sources | None |
+| [Blend](blend.md) | Abstract two-input operation | [`a`](blend.md#a), [`b`](blend.md#b) |
+| [Mix](mix.md) | Interpolate two inputs | [`a`](blend.md#a), [`b`](blend.md#b) |
 | [Noise](noise.md) | Abstract source with a seed | None |
 | [WhiteNoise](white-noise.md) | Generate grayscale grain | None |
 | [Texture](texture.md) | Save a PNG | [`input`](texture.md#input), [`output`](resource.md#output) |
