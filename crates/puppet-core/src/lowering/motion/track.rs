@@ -107,25 +107,7 @@ fn read_keys(
                     .with_help("Write exactly two numbers inside each key."),
             ));
         };
-        let seconds = number(time, "time")?;
-        if seconds < 0. {
-            return Err(Box::new(
-                invalid(time.span, "Negative key time")
-                    .with_help("Use seconds starting at zero or later."),
-            ));
-        }
-        if let Some((last, span)) = previous
-            && seconds <= last
-        {
-            return Err(Box::new(
-                invalid(
-                    time.span,
-                    "Key times must strictly increase after Float conversion",
-                )
-                .with_related(span, "previous time")
-                .with_help("Order keys by time and separate equal or rounded timestamps."),
-            ));
-        }
+        let seconds = key_time(time, previous)?;
         let sample = number(value, parameter.name)?;
         if let Some(rule) = parameter.violation(Value::Float(sample)) {
             return Err(Box::new(rule.diagnostic(parameter.name, value.span)));
@@ -134,4 +116,27 @@ fn read_keys(
         previous = Some((seconds, time.span));
     }
     Ok(keys)
+}
+
+fn key_time(time: &Spanned<Value>, previous: Option<(f32, Span)>) -> Result<f32, Box<Diagnostic>> {
+    let seconds = number(time, "time")?;
+    if seconds < 0. {
+        return Err(Box::new(
+            invalid(time.span, "Negative key time")
+                .with_help("Use seconds starting at zero or later."),
+        ));
+    }
+    if let Some((last, span)) = previous
+        && seconds <= last
+    {
+        return Err(Box::new(
+            invalid(
+                time.span,
+                "Key times must strictly increase after Float conversion",
+            )
+            .with_related(span, "previous time")
+            .with_help("Order keys by time and separate equal or rounded timestamps."),
+        ));
+    }
+    Ok(seconds)
 }

@@ -100,12 +100,7 @@ impl Builder<'_, '_> {
     }
 
     fn material_id(&mut self, reference: Option<Value>) -> MaterialId {
-        let target = reference.map(|value| {
-            let Value::Ref(id) = value else {
-                unreachable!("bound material reference")
-            };
-            id
-        });
+        let target = reference.map(Value::reference);
         if let Some(&id) = self.materials.get(&target) {
             return id;
         }

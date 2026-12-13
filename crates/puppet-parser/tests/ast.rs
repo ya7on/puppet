@@ -374,3 +374,19 @@ fn malformed_or_glued_strings_fail_during_parsing() {
         assert_eq!(errors[0].code, DiagnosticCode::InvalidSyntax, "{input}");
     }
 }
+
+#[test]
+fn string_errors_explain_delimiters_and_escaping() {
+    for source in [
+        r#"Track {parameter:"oops"#,
+        "Track {parameter:\"a\nb\"}",
+        r#"Track {parameter:"a\q"}"#,
+    ] {
+        let errors = parse(source).unwrap_err();
+        assert!(errors[0].message.contains("string"), "{source} {errors:?}");
+        assert!(
+            errors[0].help.as_deref().unwrap().contains("Escape"),
+            "{source}"
+        );
+    }
+}

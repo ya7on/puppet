@@ -78,7 +78,7 @@ impl GltfBuilder {
         self.root.push(json::Node {
             name: node.name.clone(),
             translation: Some(node.transform.position),
-            rotation: Some(rotation(node.transform.rotation)),
+            rotation: Some(rotation(node.transform.rotation.map(f64::from))),
             scale: Some(node.transform.scale),
             mesh,
             ..Default::default()
@@ -115,10 +115,10 @@ impl GltfBuilder {
 }
 
 /// Compose intrinsic YXZ rotations as q_y * q_x * q_z in glTF's XYZW order.
-fn rotation(degrees: [f32; 3]) -> json::scene::UnitQuaternion {
+fn rotation(degrees: [f64; 3]) -> json::scene::UnitQuaternion {
     // Reduce before converting to radians to preserve the phase of large angles.
     let [(sx, cx), (sy, cy), (sz, cz)] =
-        degrees.map(|angle| ((f64::from(angle) % 360.).to_radians() / 2.).sin_cos());
+        degrees.map(|angle| ((angle % 360.).to_radians() / 2.).sin_cos());
     json::scene::UnitQuaternion([
         (cy * sx * cz + sy * cx * sz) as f32,
         (sy * cx * cz - cy * sx * sz) as f32,

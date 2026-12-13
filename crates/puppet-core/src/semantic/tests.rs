@@ -358,3 +358,37 @@ fn arrays_resolve_forward_references_and_keep_element_order() {
         "tree-local indices cannot be defaults"
     );
 }
+
+#[test]
+fn any_preserves_nested_arrays_and_concrete_values_including_references() {
+    let registry = ClassRegistry::new(&[
+        crate::classes::OBJECT,
+        Class {
+            name: "Data",
+            parent: Some("Object"),
+            parameters: &[Parameter {
+                name: "values",
+                kind: Type::Any,
+                constraints: &[],
+                requirement: Requirement::Required,
+            }],
+        },
+    ])
+    .unwrap();
+    let doc = parse(r##"Data d { values:[1 2.5 #010203 "ball" [item]] } Object item {}"##).unwrap();
+    let tree = validate(&doc, &registry).unwrap();
+    let items = tree.elements(tree.explicit(tree.roots[0], 0).inner);
+    assert_eq!(items[0].inner, Value::Int(1), "integer");
+    assert_eq!(items[1].inner, Value::Float(2.5), "decimal");
+    assert_eq!(
+        items[2].inner,
+        Value::Color(crate::Color([1, 2, 3])),
+        "color"
+    );
+    assert_eq!(tree.string(items[3].inner), "ball", "string");
+    assert_eq!(
+        tree.elements(items[4].inner)[0].inner,
+        Value::Ref(tree.roots[1]),
+        "forward reference"
+    );
+}

@@ -50,7 +50,7 @@ impl Motion {
                 for (axis, value) in base.into_iter().enumerate() {
                     if !channel.animated[axis] {
                         for key in &mut channel.keys {
-                            key.value[axis] = value;
+                            key.value[axis] = f64::from(value);
                         }
                     }
                 }

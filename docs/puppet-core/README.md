@@ -261,7 +261,8 @@ turns when the exporter converts degrees to quaternions.
 `Scene::animations()` exposes each optional name and its channels in
 declaration order. A `Channel` identifies a target `NodeId` and a
 `TransformProperty`. Its `Keyframe` values contain seconds and a local
-XYZ triple. Meshing preserves all channels. See [jump](../../examples/jump.puppet).
+XYZ triple. The sampled values use f64 so intermediate angles remain distinct
+even with large starting rotations. Meshing preserves all channels. See [jump](../../examples/jump.puppet).
 
 ## Geometry
 

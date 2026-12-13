@@ -20,6 +20,12 @@ fn jump_has_three_local_channels_and_a_complete_positive_turn() {
     let jump = glb.animations().next().unwrap();
     assert_eq!(jump.name(), Some("jump"), "clip name");
     assert_eq!(jump.channels().count(), 3, "one channel per transform");
+    let paths: Vec<_> = jump.channels().map(|c| c.target().property()).collect();
+    assert_eq!(
+        paths,
+        [Property::Translation, Property::Scale, Property::Rotation],
+        "jump paths"
+    );
     for channel in jump.channels() {
         let node = channel.target().node();
         assert_eq!(node.name(), Some("character"), "group target");
@@ -129,4 +135,35 @@ fn only_named_references_in_tracks_create_glb_channels() {
         Track idle {target:ball parameter:"scale_x" keys:[[0 1]]}"#,
     );
     assert_eq!(glb.animations().len(), 0, "unreferenced track");
+}
+
+#[test]
+fn large_initial_angle_preserves_the_direction_of_each_arc() {
+    let glb = export(
+        r#"Sphere ball {radius:1}
+        Animation turn {tracks:[x]}
+        Track x {target:ball parameter:"rotation_x" keys:[[0 2147483648][1 2147483904]]}"#,
+    );
+    let animation = glb.animations().next().unwrap();
+    let channel = animation.channels().next().unwrap();
+    let ReadOutputs::Rotations(keys) = channel
+        .reader(|_| glb.blob.as_deref())
+        .read_outputs()
+        .unwrap()
+    else {
+        panic!("expected rotations")
+    };
+    let samples: Vec<_> = keys.into_f32().collect();
+    let mut total = 0.;
+    for pair in samples.windows(2) {
+        let [x, _, _, w] = pair[0];
+        let [next_x, _, _, next_w] = pair[1];
+        let delta = 2.
+            * (w * next_x - x * next_w)
+                .atan2(x * next_x + w * next_w)
+                .to_degrees();
+        assert!(delta > 0. && delta < 180., "unexpected step {delta}");
+        total += delta;
+    }
+    assert!((total - 256.).abs() < 0.001, "total turn {total}");
 }

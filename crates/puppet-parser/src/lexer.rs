@@ -28,6 +28,8 @@ impl fmt::Display for Token<'_> {
 }
 
 pub(crate) fn lex(id: SourceId, source: &str) -> Result<Vec<(Token<'_>, Span)>, Vec<Diagnostic>> {
+    const INVALID_STRING: &str = "Invalid string literal";
+
     // Keep an exponent sign inside the rejected suffix, e.g. one error for 1e+3.
     let suffix = one_of("eE")
         .then(one_of("+-"))
@@ -75,17 +77,17 @@ pub(crate) fn lex(id: SourceId, source: &str) -> Result<Vec<(Token<'_>, Span)>, 
             }
             Token::Color(literal)
         });
+    let contents = choice((
+        none_of(['"', '\\'])
+            .filter(|c: &char| !text::Char::is_newline(c))
+            .ignored(),
+        just('\\').then(one_of(['"', '\\'])).ignored(),
+    ))
+    .repeated()
+    .then_ignore(just('"'))
+    .map_err(|err: Rich<'_, char, Span>| Rich::custom(*err.span(), INVALID_STRING));
     let string = just('"')
-        .ignore_then(
-            choice((
-                none_of(['"', '\\'])
-                    .filter(|c: &char| !text::Char::is_newline(c))
-                    .ignored(),
-                just('\\').then(one_of(['"', '\\'])).ignored(),
-            ))
-            .repeated(),
-        )
-        .then_ignore(just('"'))
+        .ignore_then(contents)
         .to_slice()
         .map(Token::String);
     let token = choice((
@@ -124,6 +126,11 @@ pub(crate) fn lex(id: SourceId, source: &str) -> Result<Vec<(Token<'_>, Span)>, 
                 .map(|error| {
                     let span = *error.span();
                     if let RichReason::Custom(message) = error.reason() {
+                        if message == INVALID_STRING {
+                            return Diagnostic::new(DiagnosticCode::InvalidSyntax, span, message)
+                                .with_label("expected a closing quote or a valid escape")
+                                .with_help(r#"Close the string on the same line. Escape quotes with \" and backslashes with \\."#);
+                        }
                         if source[span.into_range()].starts_with('#') {
                             return Diagnostic::new(DiagnosticCode::InvalidSyntax, span, message)
                                 .with_label("expected #RRGGBB")

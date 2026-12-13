@@ -26,28 +26,29 @@ pub enum TransformProperty {
 pub struct Keyframe {
     pub time: f32,
     /// Local XYZ components, in meters, intrinsic YXZ degrees or scale factors.
-    pub value: [f32; 3],
+    /// Double precision preserves small increments on top of large initial angles.
+    pub value: [f64; 3],
 }
 
 pub(crate) type Axis = Vec<(f32, f32)>;
 
-fn lerp(a: f32, b: f32, t: f64) -> f32 {
-    // Opposite finite extrema can overflow a single-precision difference.
-    (f64::from(a) * (1. - t) + f64::from(b) * t) as f32
+fn lerp(a: f64, b: f64, t: f64) -> f64 {
+    // Preserve a constant component even at the largest Float magnitudes.
+    if a == b { a } else { a * (1. - t) + b * t }
 }
 
-fn at(keys: &Axis, time: f32) -> f32 {
+fn at(keys: &Axis, time: f32) -> f64 {
     let i = keys.partition_point(|&(t, _)| t < time);
     if i == keys.len() {
-        return keys[i - 1].1;
+        return f64::from(keys[i - 1].1);
     }
     let (end, b) = keys[i];
     if i == 0 || end == time {
-        return b;
+        return f64::from(b);
     }
     let (start, a) = keys[i - 1];
     let t = (f64::from(time) - f64::from(start)) / (f64::from(end) - f64::from(start));
-    lerp(a, b, t)
+    lerp(f64::from(a), f64::from(b), t)
 }
 
 pub(crate) fn combine(
@@ -83,8 +84,7 @@ fn subdivide(keys: &mut Vec<Keyframe>, a: Keyframe, b: Keyframe) -> Result<(), &
     const SINGLE_AXIS_STEP: f64 = 120.;
     const COMPOUND_STEP: f64 = 4.;
     const MAX_STEPS: usize = 4096;
-    let changes: [f64; 3] =
-        std::array::from_fn(|i| (f64::from(b.value[i]) - f64::from(a.value[i])).abs());
+    let changes: [f64; 3] = std::array::from_fn(|i| (b.value[i] - a.value[i]).abs());
     let compound = changes.iter().filter(|&&d| d > 0.).count() > 1;
     let limit = if compound {
         COMPOUND_STEP
@@ -98,7 +98,7 @@ fn subdivide(keys: &mut Vec<Keyframe>, a: Keyframe, b: Keyframe) -> Result<(), &
     let mut last = a.time;
     for i in 1..steps {
         let t = i as f64 / steps as f64;
-        let time = lerp(a.time, b.time, t);
+        let time = lerp(f64::from(a.time), f64::from(b.time), t) as f32;
         if time <= last || time >= b.time {
             return Err("Rotation keys are too close for intermediate times");
         }

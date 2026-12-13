@@ -13,36 +13,9 @@ impl GltfBuilder {
         let mut samplers = Vec::new();
         let mut channels = Vec::new();
         for channel in &source.channels {
-            let keys = &channel.keys;
-            let mut times = self.samples(Type::Scalar, keys.len(), keys.iter().map(|k| k.time));
-            times.min = Some([keys[0].time].into());
-            times.max = Some([keys.last().unwrap().time].into());
-            let input = self.root.push(times);
-            let (property, values) = match channel.property {
-                TransformProperty::Rotation => (
-                    Property::Rotation,
-                    self.samples(Type::Vec4, keys.len(), rotations(keys)),
-                ),
-                transform => {
-                    let property = if transform == TransformProperty::Position {
-                        Property::Translation
-                    } else {
-                        Property::Scale
-                    };
-                    (
-                        property,
-                        self.samples(Type::Vec3, keys.len(), keys.iter().flat_map(|k| k.value)),
-                    )
-                }
-            };
+            let (property, data) = self.sampler(channel);
             let sampler = Index::new(samplers.len() as u32);
-            samplers.push(Sampler {
-                input,
-                output: self.root.push(values),
-                interpolation: Valid(Interpolation::Linear),
-                extensions: None,
-                extras: Default::default(),
-            });
+            samplers.push(data);
             channels.push(Channel {
                 sampler,
                 target: Target {
@@ -62,6 +35,38 @@ impl GltfBuilder {
             extensions: None,
             extras: Default::default(),
         });
+    }
+
+    fn sampler(&mut self, channel: &puppet_core::Channel) -> (Property, Sampler) {
+        let keys = &channel.keys;
+        let mut times = self.samples(Type::Scalar, keys.len(), keys.iter().map(|k| k.time));
+        times.min = Some([keys[0].time].into());
+        times.max = Some([keys.last().unwrap().time].into());
+        let input = self.root.push(times);
+        let property = match channel.property {
+            TransformProperty::Position => Property::Translation,
+            TransformProperty::Scale => Property::Scale,
+            TransformProperty::Rotation => Property::Rotation,
+        };
+        let values = if property == Property::Rotation {
+            self.samples(Type::Vec4, keys.len(), rotations(keys))
+        } else {
+            self.samples(
+                Type::Vec3,
+                keys.len(),
+                keys.iter().flat_map(|k| k.value.map(|v| v as f32)),
+            )
+        };
+        (
+            property,
+            Sampler {
+                input,
+                output: self.root.push(values),
+                interpolation: Valid(Interpolation::Linear),
+                extensions: None,
+                extras: Default::default(),
+            },
+        )
     }
 }
 
