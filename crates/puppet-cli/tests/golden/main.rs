@@ -76,6 +76,7 @@ const BOX: Hashes<'static> = Hashes {
     bin: "36308ca4fe86064a3d4f8cbb6263ad0785b80c4a5b5a5561e6733a56fe0bbdac",
 };
 
+mod animations;
 mod cylinders;
 mod hierarchy;
 mod materials;
@@ -104,6 +105,7 @@ fn every_fixture_has_a_test() {
     let mut files = BTreeSet::new();
     collect_models(root, &mut files);
     let registered: BTreeSet<_> = [
+        animations::FILES,
         cylinders::FILES,
         hierarchy::FILES,
         materials::FILES,

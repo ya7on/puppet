@@ -1,0 +1,3 @@
+Plane tile { width: 2 depth: 1 scale_x: 0.25 scale_z: 4 }
+Track stretch_y { target: tile parameter: "scale_y" keys: [[0 1 "ease_in_out"] [2 5]] }
+Animation stretch { tracks: [stretch_y] }

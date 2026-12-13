@@ -1,0 +1,3 @@
+Plane tile { width: 2 depth: 1 }
+Track turn { target: tile parameter: "rotation_x" keys: [[0 0 "ease_in"] [1 -360]] }
+Animation spin { tracks: [turn] }
