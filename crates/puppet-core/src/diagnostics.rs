@@ -73,7 +73,19 @@ impl Declaration {
     }
 }
 
-pub(crate) fn unknown_block(kind: &Spanned<String>, registry: &ClassRegistry) -> Diagnostic {
+pub(crate) fn invalid_block(kind: &Spanned<String>, registry: &ClassRegistry) -> Diagnostic {
+    if registry
+        .get(&kind.inner)
+        .is_some_and(|class| class.is_abstract)
+    {
+        return Diagnostic::new(
+            DiagnosticCode::InvalidStructure,
+            kind.span,
+            format!("Cannot instantiate abstract class '{}'", kind.inner),
+        )
+        .with_label("abstract class")
+        .with_help("Use a concrete subclass as the block type.");
+    }
     let diagnostic = Diagnostic::new(
         DiagnosticCode::InvalidStructure,
         kind.span,
@@ -83,6 +95,7 @@ pub(crate) fn unknown_block(kind: &Spanned<String>, registry: &ClassRegistry) ->
     let names = registry
         .classes()
         .iter()
+        .filter(|class| !class.is_abstract)
         .map(|class| class.name)
         .collect::<Vec<_>>();
     match names.as_slice() {

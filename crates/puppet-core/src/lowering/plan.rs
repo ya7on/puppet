@@ -25,6 +25,7 @@ pub(super) struct TransformSlots {
 }
 
 pub(super) enum Plan {
+    Abstract,
     Object,
     Spatial(TransformSlots),
     Animation {
@@ -66,6 +67,9 @@ impl Plan {
     }
 
     pub(super) fn bind(class: &ResolvedClass) -> Result<Self, BindingError> {
+        if class.is_abstract {
+            return Ok(Self::Abstract);
+        }
         let invalid = BindingError::IncompatibleAnimation(class.name);
         if class.name == ANIMATION.name {
             let [tracks] = bind_exact(class, [TRACKS], invalid)?;

@@ -11,7 +11,7 @@ use crate::{diagnostics::Declaration, ids::InstanceId, registry::ResolvedClass};
 
 struct Symbol<'a> {
     span: Span,
-    // Unknown classes already have a diagnostic. Keep their names for duplicate checks.
+    // Unknown and abstract classes already have a diagnostic. Keep their names for duplicate checks.
     target: Option<(InstanceId, &'a ResolvedClass)>,
 }
 

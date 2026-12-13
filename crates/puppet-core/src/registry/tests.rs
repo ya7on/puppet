@@ -7,6 +7,7 @@ use crate::{
 };
 
 const BASE: Class = Class {
+    is_abstract: false,
     name: "Base",
     parent: None,
     parameters: &[],
@@ -105,6 +106,7 @@ fn rejects_local_duplicates_and_inherited_redefinitions() {
         ..BASE
     };
     let descendant = Class {
+        is_abstract: false,
         name: "Descendant",
         parent: Some("Derived"),
         parameters: &[Parameter {
