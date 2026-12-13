@@ -33,9 +33,6 @@ Run these commands from the workspace root to install
 ```sh
 cargo install mdbook --version 0.5.4 --locked
 mdbook build book
-cargo build --locked -p puppet-cli
-python3 -B -m unittest discover -s book
-python3 book/verify.py
 mdbook serve book --open
 ```
 
@@ -48,11 +45,7 @@ Use the [reference guide](../book/src/reference.md) for navigation and keep
 setup steps in the tutorials. Give each language rule a descriptive heading,
 a valid example and a link to the relevant diagnostic for invalid values.
 Use `puppet` fences for complete models and `text` for invalid examples or
-fragments. [The verifier](../book/verify.py) uses the Python 3 standard library
-to check local chapter links, images and fragments, then runs `puppet check`
-on the rendered examples. It copies [texture inputs](../examples/textures/)
-beside the temporary source files so relative paths resolve. The unused material example produces an expected
-`W001` warning.
+fragments.
 
 Under **Built-in classes**, give each [class](../crates/puppet-core/src/classes.rs)
 its own page and nest it under its direct parent in the summary. State its
@@ -76,10 +69,9 @@ Use the code alone as the heading, for example `## P005`. mdBook generates
 printed code in the URL. Give each section a title, an example and a fix.
 Check the matching fragment in `target/book/errors.html` after editing the book.
 
-For pull requests that change the book, examples or its workflow, the
-[Book workflow](../.github/workflows/book.yml) uploads a `puppet-book` preview.
-Extract the archive and open `index.html`. Only pushes to `master` publish the
-verified book to GitHub Pages using the `book` environment.
+The [Book workflow](../.github/workflows/book.yml) runs only on pushes to
+`master`. It builds the book and publishes it to GitHub Pages using the
+`book` environment.
 
 ## Tests and coverage
 
@@ -105,21 +97,6 @@ Run `cargo llvm-cov --workspace --open` to view the HTML report in a browser.
 CI uploads the LCOV report to [Codecov](https://app.codecov.io/gh/ya7on/puppet)
 even when coverage falls below 95%. Codecov requires authentication for
 repository branches, so CI uses GitHub OIDC. The README badge tracks `master`.
-
-## Check memory benchmark
-
-On macOS or Linux, compare peak resident memory for one clip and eight
-clips sharing a dense rotation track. Run from the workspace root.
-
-```sh
-cargo build --release --locked -p puppet-cli
-python3 crates/puppet-cli/benches/check_memory.py
-```
-
-The benchmark reports the median of three processes per case. Each clip
-requires 32 intervals of 4096 steps. Compare both cases on the same host.
-The validator keeps the source keys and merged times, so the peak should
-stay close as clips reuse the track. Absolute memory varies by platform.
 
 ## GLB golden tests
 
