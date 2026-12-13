@@ -390,3 +390,53 @@ fn string_errors_explain_delimiters_and_escaping() {
         );
     }
 }
+
+#[test]
+fn mixed_bad_literals_keep_their_own_spans_and_hints_in_source_order() {
+    let source = "// café\nShape { x:1cm tint:#12é456 y:3..4 }";
+    let errors = parse_source(SourceId(42), source).unwrap_err();
+    let cases = [
+        (
+            "1cm",
+            "unexpected suffix",
+            "expected a number like 1 or -0.5",
+            "Omit units",
+        ),
+        (
+            "#12é456",
+            "Malformed color literal",
+            "expected #RRGGBB",
+            "Use exactly six",
+        ),
+        (
+            "3..4",
+            "one decimal point",
+            "expected a number like 1 or -0.5",
+            "Omit units",
+        ),
+    ];
+    assert_eq!(
+        errors.len(),
+        cases.len(),
+        "one report per malformed literal"
+    );
+    for (error, (literal, reason, label, hint)) in errors.iter().zip(cases) {
+        assert_eq!(error.code, DiagnosticCode::InvalidSyntax, "{literal}");
+        assert_eq!(error.span.context, SourceId(42), "source for {literal}");
+        assert_eq!(
+            &source[error.span.into_range()],
+            literal,
+            "range for {literal}"
+        );
+        assert!(
+            error.message.contains(reason),
+            "{literal}: {}",
+            error.message
+        );
+        assert_eq!(error.label, label, "label for {literal}");
+        assert!(
+            error.help.as_deref().unwrap().starts_with(hint),
+            "help for {literal}"
+        );
+    }
+}
