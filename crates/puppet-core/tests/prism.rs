@@ -1,3 +1,5 @@
+mod common;
+
 use puppet_core::{Mesh, Primitive, analyze};
 use puppet_parser::{
     DiagnosticCode::{InvalidStructure, InvalidValue, MissingDeclaration},
@@ -91,7 +93,7 @@ fn ridge_moves_along_x_without_opening_or_inverting_any_face() {
 }
 
 fn assert_closed_roof(mesh: &Mesh, ridge: f32) {
-    let mut edges = Vec::new();
+    common::topology::assert_closed(mesh, &format!("prism ridge {ridge}"));
     let inside = [ridge / 3., -1. / 3., 0.]; // Cross-section centroid.
     for triangle in mesh.indices.as_chunks::<3>().0 {
         let [a, b, c] = triangle.map(|i| i as usize);
@@ -114,14 +116,6 @@ fn assert_closed_roof(mesh: &Mesh, ridge: f32) {
         }
         let outward: f32 = (0..3).map(|i| normal[i] * (p[i] - inside[i])).sum();
         assert!(outward > 0., "inward face at {p:?} with ridge {ridge}");
-        edges.extend([(p, q), (q, r), (r, p)]);
-    }
-    for &(from, to) in &edges {
-        assert_eq!(
-            edges.iter().filter(|&&edge| edge == (to, from)).count(),
-            1,
-            "open edge {from:?} to {to:?}"
-        );
     }
 }
 

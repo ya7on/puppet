@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+mod common;
 
 use puppet_core::{Mesh, Primitive, Scene, analyze};
 use puppet_parser::{
@@ -349,9 +349,8 @@ fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
 }
 
 fn assert_closed_and_outward(mesh: &Mesh, expected_triangles: usize, source: &str) {
-    let mut edges = HashSet::new();
-    let (triangles, tail) = mesh.indices.as_chunks::<3>();
-    assert!(tail.is_empty(), "{source}");
+    common::topology::assert_closed(mesh, source);
+    let triangles = mesh.indices.as_chunks::<3>().0;
     assert_eq!(triangles.len(), expected_triangles, "{source}");
     for &[a, b, c] in triangles {
         let [p, q, r] = [a, b, c].map(|i| mesh.positions[i as usize]);
@@ -361,17 +360,6 @@ fn assert_closed_and_outward(mesh: &Mesh, expected_triangles: usize, source: &st
         assert!(
             dot(cross, mesh.normals[a as usize]) > 0.,
             "{source}: inward or degenerate face {a} {b} {c}"
-        );
-        // UV seams and poles split indices at the same geometric point.
-        let [a, b, c] = [p, q, r].map(|point| point.map(f32::to_bits));
-        for edge in [(a, b), (b, c), (c, a)] {
-            assert!(edges.insert(edge), "{source}: repeated edge {edge:?}");
-        }
-    }
-    for &(a, b) in &edges {
-        assert!(
-            edges.contains(&(b, a)),
-            "{source}: open edge {a:?} to {b:?}"
         );
     }
 }
