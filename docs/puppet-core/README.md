@@ -31,7 +31,9 @@ the shared `material` parameter alongside its shape parameters.
 `Material` extends `Object` directly and defines color, surface factors and texture paths.
 Lookup is case-sensitive. Any block can contain any class. Nesting does
 not supply property values. A document requires at least one Model or Texture.
-Both inherit output from Resource. A plain Resource validates its output
+Both inherit output from Resource. Validation rejects paths starting with a
+root or a platform-specific prefix, including `C:part.glb` on Windows.
+A plain Resource validates its output
 without reserving a destination or creating a file. A Model selects a
 subtree with geometry. A Texture selects a TextureNode. TextureNode and
 Noise both produce black. WhiteNoise uses the seed it inherits from Noise.

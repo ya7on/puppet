@@ -5,7 +5,10 @@ use puppet_parser::{
 };
 use puppet_texture::{RgbImage, Size, Source};
 mod sources;
-use std::collections::HashSet;
+use std::{
+    collections::HashSet,
+    path::{Component, Path},
+};
 
 use super::{Analysis, Lowering, Model, Plan, model};
 use crate::{hir::ObjectTree, ids::InstanceId, types::Value};
@@ -145,7 +148,11 @@ fn integer(tree: &ObjectTree, id: InstanceId, slot: usize) -> i64 {
 }
 
 pub(super) fn validate_output(path: &str, span: Span) -> Option<Diagnostic> {
-    if path.trim().is_empty() || path.contains('\0') || std::path::Path::new(path).has_root() {
+    let first = Path::new(path).components().next();
+    if path.trim().is_empty()
+        || path.contains('\0')
+        || matches!(first, Some(Component::Prefix(_) | Component::RootDir))
+    {
         return Some(
             Diagnostic::new(DiagnosticCode::InvalidValue, span, "Invalid output path")
                 .with_label("expected a relative file path")
