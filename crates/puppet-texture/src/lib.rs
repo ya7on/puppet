@@ -1,5 +1,8 @@
 //! Deterministic CPU textures with a single RGB8 conversion at output.
 
+mod graph;
+pub use graph::{Graph, GraphError, Input, Node, Source};
+
 use std::io::Write;
 
 use image::Rgb;

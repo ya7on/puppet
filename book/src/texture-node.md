@@ -3,7 +3,8 @@
 [Object](object.md) → **TextureNode**
 
 An image source supplies values to a [Texture](texture.md#input).
-It has no properties and creates no scene node. It is abstract, so
+A source can also feed either input of a [Mix](mix.md).
+TextureNode has no properties and creates no scene node. It is abstract, so
 writing a `TextureNode` block gives [P003](errors.md#p003).
 
 ```puppet

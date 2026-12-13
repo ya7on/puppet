@@ -8,8 +8,8 @@ use crate::{
         ROUGHNESS_TEXTURE, SCALE, SEGMENTS, SPATIAL, SPHERE, TARGET, TORUS, TRACK, TRACKS, WIDTH,
     },
     classes::{
-        ANIMATIONS, CELL_SCALE, MODEL, MODEL_INPUT, OUTPUT, PIXEL_HEIGHT, PIXEL_WIDTH, SEED,
-        TEXTURE, TEXTURE_INPUT, WHITE_NOISE,
+        ANIMATIONS, BLEND_A, BLEND_B, CELL_SCALE, FACTOR, MIX, MODEL, MODEL_INPUT, OUTPUT,
+        PIXEL_HEIGHT, PIXEL_WIDTH, SEED, TEXTURE, TEXTURE_INPUT, WHITE_NOISE,
     },
     geometry,
     parameter::{Parameter, Requirement},
@@ -35,6 +35,11 @@ pub(super) enum Plan {
         input: usize,
         width: usize,
         height: usize,
+    },
+    Mix {
+        a: usize,
+        b: usize,
+        factor: usize,
     },
     WhiteNoise {
         seed: usize,
@@ -103,6 +108,10 @@ impl Plan {
                 width,
                 height,
             });
+        }
+        if class.name == MIX.name {
+            let [a, b, factor] = bind_exact(class, [BLEND_A, BLEND_B, FACTOR], resource)?;
+            return Ok(Self::Mix { a, b, factor });
         }
         if class.name == WHITE_NOISE.name {
             let [seed, scale] = bind_exact(class, [SEED, CELL_SCALE], resource)?;

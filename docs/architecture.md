@@ -39,6 +39,9 @@ XYZ channels after all declarations have values. It samples each key's
 outgoing curve before converting rotation intervals to short arcs. No parser or exporter code
 needs to resolve property names. The [resource collector](../crates/puppet-core/src/lowering/resource.rs)
 checks shared outputs, builds typed CPU texture recipes and validates model selections.
+The [texture compiler](../crates/puppet-core/src/lowering/resource/sources.rs)
+maps HIR references to dense indices and graph errors back to source spans.
+The CPU library owns dependency order, sampling and mixing.
 After checking [model exports](../crates/puppet-core/src/lowering/model.rs) and their animation targets, [lint rules](../crates/puppet-core/src/lint/mod.rs)
 inspect the complete tree. They report warnings before lowering drops unused resources.
 

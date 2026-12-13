@@ -29,6 +29,32 @@ assert_eq!(pixels.dimensions(), size.dimensions());
   upper 24 bits give an intensity in [0, 1] shared by all three channels.
   Rendering rounds each channel to its nearest byte without gamma correction.
 
+## Combining sources
+
+`Graph::new` accepts nodes in declaration order. Inputs are zero-based
+indices and may point forward. The constructor returns a shared graph
+or a `GraphError` for an invalid factor, missing input or cycle. For
+an input error, the index and `Input::A` or `Input::B` identify the edge.
+
+```rust
+use puppet_texture::{Graph, Node, Size, WhiteNoise};
+
+let graph = Graph::new(vec![
+    Node::Mix { a: 1, b: 2, factor: 0.25 },
+    Node::WhiteNoise(WhiteNoise::new(0, 16).unwrap()),
+    Node::WhiteNoise(WhiteNoise::new(1, 256).unwrap()),
+]).unwrap();
+let source = graph.source(0).unwrap();
+let image = source.render(Size::new(512, 512).unwrap());
+```
+
+`source` returns `None` for an unknown root. Each source stores a shared
+graph handle and a root index. An iterative traversal checks all nodes
+and orders inputs before consumers. Rendering selects the reachable
+subset once per output and reuses one floating point RGB slot per node
+across pixels. A shared input runs once per pixel. Each channel uses
+`a * (1 - factor) + b * factor` with a finite factor from 0 through 1.
+
 ## Output
 
 `render` returns an `image::RgbImage`. Call `write_png` with a borrowed
