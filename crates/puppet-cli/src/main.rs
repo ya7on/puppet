@@ -2,6 +2,7 @@ mod bake;
 mod error;
 
 use std::{
+    collections::HashSet,
     fmt::Display,
     fs,
     io::{self, Write},
@@ -80,14 +81,23 @@ fn run(command: Command) -> Result<(), ExitCode> {
             output,
             open,
         } => {
-            let scene = compile(&input, |analysis| analysis.into_scene())?;
+            let model = compile(&input, |analysis| analysis.into_scene())?;
             let output = output.unwrap_or_else(|| input.with_extension("glb"));
-            bake::run(scene, &input, &output, open.then_some(open::that_detached)).map_err(report)
+            bake::run(model, &input, &output, open.then_some(open::that_detached)).map_err(report)
         }
     }
 }
 
-fn compile<T>(input: &Path, finish: impl FnOnce(Analysis<'_>) -> T) -> Result<T, ExitCode> {
+#[derive(Default)]
+struct Assets {
+    textures: puppet_gltf::Textures,
+    paths: HashSet<PathBuf>,
+}
+
+fn compile<T>(
+    input: &Path,
+    finish: impl FnOnce(Analysis<'_>) -> T,
+) -> Result<(T, Assets), ExitCode> {
     let source = fs::read_to_string(input).map_err(|error| report(CliError::Read(input, error)))?;
     let render = |diagnostics: &[Diagnostic]| {
         let _ = write_diagnostics(
@@ -106,7 +116,19 @@ fn compile<T>(input: &Path, finish: impl FnOnce(Analysis<'_>) -> T) -> Result<T,
     let analysis = analyze(&document).map_err(fail)?;
     render(analysis.warnings());
 
-    Ok(finish(analysis))
+    let mut paths = HashSet::new();
+    let directory = input.parent().unwrap_or(Path::new("."));
+    let textures = puppet_gltf::Textures::load(analysis.material_textures(), |name| {
+        let path = directory.join(name).canonicalize()?;
+        if !path.metadata()?.is_file() {
+            return Err(io::Error::other("expected a regular image file"));
+        }
+        let bytes = fs::read(&path)?;
+        paths.insert(path);
+        Ok(bytes)
+    })
+    .map_err(|message| report(CliError::Texture(input, message)))?;
+    Ok((finish(analysis), Assets { textures, paths }))
 }
 
 fn print_success(description: &str, value: impl Display) {

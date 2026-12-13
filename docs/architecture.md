@@ -56,8 +56,10 @@ first-use order, sharing one default material across shapes with no explicit
 reference and preserving each referenced declaration separately. The registry, HIR and
 lowering stay private to `puppet-core` behind `analyze`.
 
-Both commands call `analyze` and print `Analysis::warnings()`. The `check`
-command stops there. Only `bake` calls `Analysis::into_scene()` and converts
+Both commands call `analyze` and print `Analysis::warnings()`. The CLI supplies
+a file reader to `puppet_gltf::Textures::load` for all paths exposed by
+`Analysis::material_textures()`. The exporter decodes and validates the
+images without accessing the filesystem. The `check` command stops there. Only `bake` calls `Analysis::into_scene()` and converts
 the resulting scene to meshes. Each primitive generates its own UV layout
 alongside the positions and normals. The exporter writes the resulting
 coordinates as `TEXCOORD_0`.
@@ -65,7 +67,8 @@ The exporter maps `Scene<Mesh>`
 to a typed `gltf::json::Root` and an embedded buffer. It preserves root and child links and encodes each node's
 intrinsic YXZ rotation as a unit quaternion. It converts sRGB colors
 to linear factors, copies metallic and roughness unchanged and assigns
-material indices to mesh primitives. It writes the GLB to a
+material indices to mesh primitives. It embeds opaque albedo images and
+packs linear roughness and metallic maps into green and blue channels. It writes the GLB to a
 caller-supplied stream without interpreting Puppet block types. Animation samplers use typed channels and the same YXZ conversion as static nodes.
 Only the CLI accesses files.
 

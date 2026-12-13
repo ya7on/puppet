@@ -4,7 +4,7 @@ mod plan;
 mod scene;
 
 use crate::{
-    Primitive, Scene, diagnostics, geometry,
+    MaterialTextures, Primitive, Scene, diagnostics, geometry,
     hir::ObjectTree,
     ids::ClassId,
     lint,
@@ -44,6 +44,16 @@ impl Analysis<'_> {
     /// Source warnings in declaration order.
     pub fn warnings(&self) -> &[Diagnostic] {
         &self.warnings
+    }
+
+    /// Texture inputs in declaration order, including unused materials.
+    pub fn material_textures(&self) -> impl Iterator<Item = MaterialTextures> + '_ {
+        self.tree.ids().filter_map(|id| {
+            let Plan::Material { textures, .. } = self.lowering.plan(self.tree[id].class_id) else {
+                return None;
+            };
+            Some(MaterialTextures::read(&self.tree, id, *textures))
+        })
     }
 
     /// Build the scene only when the caller needs geometry.
@@ -110,11 +120,16 @@ impl Lowering {
         semantic::validate(
             document,
             &self.registry,
-            |class, index, value, tree| {
-                let Plan::Primitive { geometry, .. } = self.plan(class.id) else {
-                    return None;
-                };
-                geometry.validate_argument(index, class.parameters[index].name, value, tree)
+            |class, index, value, tree| match self.plan(class.id) {
+                Plan::Primitive { geometry, .. } => {
+                    geometry.validate_argument(index, class.parameters[index].name, value, tree)
+                }
+                Plan::Material { textures, .. }
+                    if textures.contains(&index) && tree.string(value.inner).trim().is_empty() =>
+                {
+                    Some(diagnostics::empty_texture(value.span))
+                }
+                _ => None,
             },
             |class, slots, errors| {
                 if let Plan::Primitive { geometry, .. } = self.plan(class.id) {

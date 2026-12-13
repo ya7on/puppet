@@ -24,7 +24,7 @@ use puppet_parser::{Diagnostic, Document};
 pub use animation::{Animation, Channel, Keyframe, TransformProperty};
 pub use lowering::Analysis;
 use lowering::Lowering;
-pub use material::{Color, Material, MaterialId};
+pub use material::{Color, Material, MaterialId, MaterialTextures};
 pub use mesh::Mesh;
 use registry::ClassRegistry;
 

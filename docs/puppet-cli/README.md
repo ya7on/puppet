@@ -2,7 +2,11 @@
 
 The `puppet` executable uses `clap` in [main.rs](../../crates/puppet-cli/src/main.rs)
 to dispatch commands. Both commands call `compile` to read the UTF-8 source,
-parse it, analyze the document and render diagnostics. A callback consumes
+parse it, analyze the document and render diagnostics. Both commands load
+all material images through `puppet_gltf::Textures::load`. The CLI resolves
+relative names against the source directory and tracks canonical texture
+paths to protect the inputs. Missing files, invalid PNG or JPEG data and
+mismatched scalar map dimensions give `P006`. A callback consumes
 the analysis while the AST is still in scope. Only `bake` requests a scene. [bake.rs](../../crates/puppet-cli/src/bake.rs)
 handles mesh generation, export and output file I/O.
 
@@ -32,9 +36,9 @@ cargo run -- bake --open examples/box.puppet -o target/box.glb
 ```
 
 The command creates missing output directories before comparing the canonical
-paths of the source and any existing destination. This lets the CLI detect
+paths of the source and textures with any existing destination. This lets the CLI detect
 paths such as `new/../input.puppet` that resolve to the source only after
-directory creation. If the paths match, the command exits with code `1`.
+directory creation. If the destination matches any input, the command exits with code `1`.
 Otherwise, it writes a temporary file in the destination directory and
 replaces the destination only after a successful export.
 

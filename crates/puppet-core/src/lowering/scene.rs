@@ -3,8 +3,10 @@ use std::collections::HashMap;
 
 use super::{Lowering, Plan, motion::Motion};
 use crate::{
-    Material, MaterialId, Node, NodeContent, NodeId, Primitive, Scene, Transform, hir::ObjectTree,
-    ids::InstanceId, types::Value,
+    Material, MaterialId, MaterialTextures, Node, NodeContent, NodeId, Primitive, Scene, Transform,
+    hir::{Argument, ObjectTree},
+    ids::InstanceId,
+    types::Value,
 };
 
 pub(super) fn build(lowering: &Lowering, tree: &ObjectTree, animations: Vec<Motion>) -> Scene {
@@ -118,6 +120,7 @@ impl Builder<'_, '_> {
             albedo,
             metallic,
             roughness,
+            textures,
         } = self.lowering.plan(instance.class_id)
         else {
             unreachable!("validated material target")
@@ -127,11 +130,30 @@ impl Builder<'_, '_> {
         let Value::Color(albedo_color) = value(albedo) else {
             unreachable!("bound color type")
         };
+        let textures = MaterialTextures::read(tree, id, *textures);
+        let metallic = match properties[*metallic].expect("bound metallic factor") {
+            Argument::Default(_) if textures.metallic.is_some() => 1.,
+            argument => argument.value().float(),
+        };
         Material {
             name: instance.name.map(str::to_owned),
             albedo_color,
-            metallic: value(metallic).float(),
+            metallic,
+            textures,
             roughness: value(roughness).float(),
+        }
+    }
+}
+
+impl MaterialTextures {
+    pub(super) fn read(tree: &ObjectTree, id: InstanceId, slots: [usize; 3]) -> Self {
+        let properties = tree.properties(id);
+        let [albedo, metallic, roughness] =
+            slots.map(|slot| properties[slot].map(|arg| tree.string(arg.value()).to_owned()));
+        Self {
+            albedo,
+            metallic,
+            roughness,
         }
     }
 }

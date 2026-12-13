@@ -4,11 +4,17 @@ use gltf::json::{
 };
 use puppet_core::Material;
 
-pub(super) fn encode(material: &Material) -> json::Material {
+pub(super) fn encode(
+    material: &Material,
+    base_color_texture: Option<json::texture::Info>,
+    metallic_roughness_texture: Option<json::texture::Info>,
+) -> json::Material {
     let [r, g, b] = material.albedo_color.0.map(linear);
     json::Material {
         name: material.name.clone(),
         pbr_metallic_roughness: PbrMetallicRoughness {
+            base_color_texture,
+            metallic_roughness_texture,
             base_color_factor: PbrBaseColorFactor([r, g, b, 1.0]),
             metallic_factor: StrengthFactor(material.metallic),
             roughness_factor: StrengthFactor(material.roughness),

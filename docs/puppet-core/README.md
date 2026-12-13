@@ -16,7 +16,7 @@ position, rotation and scale. `Box`, `Plane`, `Cylinder`, `Sphere`, `Capsule`,
 `Torus`, `Prism` and `ExtrudedPolygon` extend `Spatial` directly. Each declares
 the shared `material` parameter alongside its shape parameters.
 `Animation` and `Track` extend `Object` directly and contribute no spatial node.
-`Material` extends `Object` directly and defines `albedo_color`, `metallic` and `roughness`.
+`Material` extends `Object` directly and defines color, surface factors and texture paths.
 Lookup is case-sensitive. Any block can contain any class. Nesting does
 not supply property values. The document must contain at least one shape
 at any depth. Optional instance names are unique across the document.
@@ -41,7 +41,8 @@ at any depth. Optional instance names are unique across the document.
 | `scale_x`, `scale_y`, `scale_z` | Float | Default `1` per axis | Positive local scale factors |
 | `material` | `Ref<Material>` | Optional | Surface shared by primitives |
 | `albedo_color` | Color | Default `#FFFFFF` | Opaque sRGB color |
-| `metallic` | Float | Default `0` | Nonmetal to metal, 0 through 1 |
+| `albedo_texture`, `metallic_texture`, `roughness_texture` | String | Optional | Nonempty image path for the corresponding factor |
+| `metallic` | Float | Default `0`, or `1` with a metallic texture | Nonmetal to metal, 0 through 1 |
 | `roughness` | Float | Default `1` | Smooth to rough, 0 through 1 |
 
 ## Parameter types and constraints
@@ -136,7 +137,7 @@ Each plan checks the geometry roles of
 its own slots. The cylinder plan tests the allowed intervals for radii and
 segment counts at their boundaries, so equivalent constraints bind regardless
 of declaration order. All shapes bind the shared material reference.
-The material plan binds the color and both factor slots by name, checking
+The material plan binds color, both factors and three texture slots by name, checking
 their types, defaults and constraints. Binding records the
 property slots and rejects additional properties, including inherited and
 optional ones. An unsupported class or an incompatible layout
@@ -235,6 +236,13 @@ For a shape, use the `MaterialId` from `node.material()` to read
 on first use. Unused and anonymous declarations stay out of the table.
 Shapes without a reference share one unnamed `Material::DEFAULT`, allocated
 on first use. Its values also define the property defaults in the registry.
+
+`Analysis::material_textures()` yields `MaterialTextures` for every material
+in declaration order, including unused materials. Each field holds an
+optional path. Empty or whitespace-only paths give `P005`. File resolution
+belongs to the caller. Lowering preserves these paths in `Material::textures`
+and uses a metallic factor of one when a metallic map is present and the
+argument has `Default` origin. An explicit zero stays zero.
 
 To add a primitive using existing parameter types, declare and register its
 class, implement lowering and mesh generation for its geometry, and test it.

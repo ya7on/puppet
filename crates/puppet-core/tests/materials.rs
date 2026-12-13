@@ -399,3 +399,54 @@ fn a_material_declared_inside_a_shape_needs_an_explicit_reference() {
         );
     }
 }
+
+#[test]
+fn texture_paths_and_explicit_factors_survive_meshing() {
+    let doc = parse(
+        r#"
+        Material unused { albedo_texture:"other.png" }
+        Material iron { metallic_texture:"iron.png" }
+        Material paint {
+            metallic:0 metallic_texture:"iron.png"
+            roughness_texture:"rough.png" roughness:0.5
+            albedo_texture:"paint blue.jpg"
+        }
+        Sphere { radius:1 material:iron }
+        Plane { width:1 depth:1 material:paint }
+    "#,
+    )
+    .unwrap();
+    let analysis = analyze(&doc).unwrap();
+    let inputs: Vec<_> = analysis.material_textures().collect();
+    assert_eq!(inputs[0].albedo.as_deref(), Some("other.png"));
+    let scene = analysis.into_scene().into_meshes();
+    let [iron, paint] = scene.materials() else {
+        panic!()
+    };
+    assert_eq!(iron.textures, inputs[1]);
+    assert_eq!(iron.metallic, 1.);
+    assert_eq!(paint.textures, inputs[2]);
+    assert_eq!(paint.textures.metallic.as_deref(), Some("iron.png"));
+    assert_eq!(paint.textures.albedo.as_deref(), Some("paint blue.jpg"));
+    assert_eq!(paint.textures.roughness.as_deref(), Some("rough.png"));
+    assert_eq!(paint.metallic, 0.);
+    assert_eq!(paint.roughness, 0.5);
+}
+
+#[test]
+fn textures_require_nonempty_quoted_paths() {
+    for property in ["albedo_texture", "metallic_texture", "roughness_texture"] {
+        for (literal, message) in [
+            ("red", "Expected a string"),
+            ("\"\"", "Empty texture path"),
+            ("\"  \"", "Empty texture path"),
+        ] {
+            check_error(
+                &format!("Material {{ {property}:{literal} }}"),
+                InvalidValue,
+                literal,
+                message,
+            );
+        }
+    }
+}

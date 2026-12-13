@@ -8,16 +8,18 @@ use puppet_core::Scene;
 use puppet_gltf::ExportError;
 use tempfile::NamedTempFile;
 
-use crate::{error::CliError, print_success};
+use crate::{Assets, error::CliError, print_success};
 
 pub fn run<'a>(
-    scene: Scene,
+    (scene, assets): (Scene, Assets),
     input: &'a Path,
     output: &'a Path,
     open: Option<impl FnOnce(PathBuf) -> io::Result<()>>,
 ) -> Result<(), CliError<'a>> {
     let meshes = scene.into_meshes();
-    save(input, output, |file| puppet_gltf::write_glb(&meshes, file))?;
+    save(input, output, &assets, |file| {
+        puppet_gltf::write_glb_with_textures(&meshes, &assets.textures, file)
+    })?;
     print_success("output path", output.display());
     if let Some(open) = open
         && let Err(error) = absolute(output).and_then(open)
@@ -34,6 +36,7 @@ pub fn run<'a>(
 fn save<'a>(
     input: &'a Path,
     output: &'a Path,
+    assets: &Assets,
     export: impl FnOnce(&mut fs::File) -> Result<(), ExportError>,
 ) -> Result<(), CliError<'a>> {
     let directory = output
@@ -45,9 +48,14 @@ fn save<'a>(
     if output
         .try_exists()
         .map_err(|error| CliError::Resolve(output, error))?
-        && resolve(input)? == resolve(output)?
     {
-        return Err(CliError::SameFile { input, output });
+        let destination = resolve(output)?;
+        if resolve(input)? == destination {
+            return Err(CliError::SameFile { input, output });
+        }
+        if assets.paths.contains(&destination) {
+            return Err(CliError::OverwriteTexture(output));
+        }
     }
     // Publish a complete model in one rename, even when replacing an existing output.
     let mut file =
@@ -116,7 +124,10 @@ mod tests {
         let output = tmp.path().join("model.glb");
         fs::write(&output, b"previous").unwrap();
 
-        let failure = save(&input, &output, |_| panic!("unexpected export")).unwrap_err();
+        let failure = save(&input, &output, &Assets::default(), |_| {
+            panic!("unexpected export")
+        })
+        .unwrap_err();
         let report = failure.to_string();
         assert!(report.starts_with("error[P006]: "), "{report}");
         assert!(report.contains(&format!("path: {}", input.display())));
@@ -140,12 +151,13 @@ mod tests {
         for (error, code) in [
             (ExportError::from(gltf::Error::from(json_error)), "P007"),
             (ExportError::SizeLimit, "P007"),
+            (ExportError::Texture("missing map".into()), "P007"),
             (
                 ExportError::Write(io::Error::from(io::ErrorKind::WriteZero)),
                 "P006",
             ),
         ] {
-            let failure = save(&input, &output, |file| {
+            let failure = save(&input, &output, &Assets::default(), |file| {
                 file.write_all(b"partial").unwrap();
                 Err(error)
             })
@@ -169,6 +181,8 @@ mod tests {
                 assert!(report.contains("split the model"));
                 assert!(source.source().is_none());
                 assert!(!report.contains("cause:"));
+            } else if matches!(source, ExportError::Texture(_)) {
+                assert!(report.contains("Cannot export texture: missing map"));
             } else {
                 let cause = source.source().unwrap();
                 assert!(report.contains(&format!("cause: {cause}")));

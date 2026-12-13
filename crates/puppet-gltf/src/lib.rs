@@ -1,6 +1,9 @@
 //! Export a validated, meshed Puppet scene as a self-contained binary glTF 2.0 file.
 
 mod builder;
+mod textures;
+
+pub use textures::Textures;
 
 use std::{
     error::Error,
@@ -18,6 +21,7 @@ use builder::GltfBuilder;
 pub enum ExportError {
     Encode(gltf::Error),
     SizeLimit,
+    Texture(String),
     Write(io::Error),
 }
 
@@ -33,6 +37,7 @@ impl From<gltf::Error> for ExportError {
 impl fmt::Display for ExportError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
+            Self::Texture(reason) => return write!(f, "Cannot export texture: {reason}"),
             Self::Encode(_) => "GLB export failed",
             Self::SizeLimit => "Scene exceeds the GLB size limit",
             Self::Write(_) => "Cannot write GLB data",
@@ -44,7 +49,7 @@ impl Error for ExportError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::Encode(error) => Some(error),
-            Self::SizeLimit => None,
+            Self::SizeLimit | Self::Texture(_) => None,
             Self::Write(error) => Some(error),
         }
     }
@@ -52,7 +57,16 @@ impl Error for ExportError {
 
 /// Write the scene in declaration order, keeping node transforms separate from geometry.
 pub fn write_glb(scene: &Scene<Mesh>, writer: impl Write) -> Result<(), ExportError> {
-    let (root, bin) = GltfBuilder::new().build(scene);
+    write_glb_with_textures(scene, &Textures::default(), writer)
+}
+
+/// Embed maps from the supplied texture set using the scene's generated UVs.
+pub fn write_glb_with_textures(
+    scene: &Scene<Mesh>,
+    textures: &Textures,
+    writer: impl Write,
+) -> Result<(), ExportError> {
+    let (root, bin) = GltfBuilder::new().build(scene, textures)?;
     let json = root.to_vec().map_err(gltf::Error::from)?;
     let header = Header {
         magic: *b"glTF",

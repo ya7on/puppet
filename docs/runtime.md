@@ -58,6 +58,11 @@
    resolved reference produces one `W001`, including anonymous materials.
    Both commands print warnings in source order to stderr. Warnings leave
    the exit status and stdout unchanged.
+   Valid texture paths are nonempty quoted strings. Both commands read
+   images relative to the source directory, including those on unused
+   materials. The texture cache decodes each distinct path once. Missing
+   or invalid images and mismatched metallic and roughness dimensions
+   give `P006` before output directory creation.
    At this point `check` prints `OK` to stdout and exits successfully.
    It ignores `PUPPET_OUTPUT` and leaves the filesystem unchanged.
 4. Only `bake` continues. It chooses the output path and lowers the tree
@@ -69,6 +74,7 @@
    traversal and fills unanimated axes from their local defaults or overrides.
    Omitted components default to zero for position and rotation and one
    for scale. Material defaults are white, metallic 0 and roughness 1.
+   A metallic map changes only an omitted metallic factor to 1.
    Each referenced declaration enters the scene once. The first shape
    without a reference creates a shared unnamed material with these defaults.
    The mesh stage converts primitives to
@@ -78,7 +84,7 @@
    Circular rings start at local −Z and advance toward −X. The mesh assigns
    a UV pair to each vertex and splits vertices at seams and poles.
    The CLI creates missing output directories, then rejects an output path
-   that resolves to the source file. It creates a temporary file alongside
+   that resolves to the source file or a texture. It creates a temporary file alongside
    the destination only after this check passes.
 5. [puppet-gltf](puppet-gltf/README.md) builds a typed glTF document and packs
    the mesh data, including `TEXCOORD_0`, into one aligned binary buffer. Only roots enter the scene list.
@@ -86,6 +92,8 @@
    a rotation quaternion converted from intrinsic YXZ degrees and scale.
    Each mesh primitive references its material by index. The exporter
    converts opaque albedo to linear RGB and copies both surface factors.
+   It embeds used albedo maps and packed roughness and metallic pairs
+   as PNGs with distinct, aligned buffer views. Shared maps reuse indices.
    It writes each animation's LINEAR samplers after the meshes, using
    scalar seconds and local XYZ vectors or XYZW quaternions.
    The exporter serializes the document, checks the padded GLB size, and

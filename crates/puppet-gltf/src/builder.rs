@@ -1,6 +1,7 @@
 mod animation;
 mod buffer;
 mod material;
+mod texture;
 
 use gltf::json::{
     self, Index,
@@ -33,12 +34,19 @@ impl GltfBuilder {
         }
     }
 
-    pub(super) fn build(mut self, scene: &Scene<Mesh>) -> (json::Root, Vec<u8>) {
-        let materials: Vec<_> = scene
-            .materials()
-            .iter()
-            .map(|source| self.root.push(material::encode(source)))
-            .collect();
+    pub(super) fn build(
+        mut self,
+        scene: &Scene<Mesh>,
+        textures: &crate::Textures,
+    ) -> Result<(json::Root, Vec<u8>), crate::ExportError> {
+        let mut cache = texture::Cache::default();
+        let mut materials = Vec::with_capacity(scene.materials().len());
+        for source in scene.materials() {
+            let (base, surface) = cache
+                .encode(&mut self, textures, &source.textures)
+                .map_err(crate::ExportError::Texture)?;
+            materials.push(self.root.push(material::encode(source, base, surface)));
+        }
         let nodes: Vec<_> = scene
             .nodes()
             .iter()
@@ -61,7 +69,7 @@ impl GltfBuilder {
             extras: Default::default(),
         }));
         self.root.buffers[self.buffer.value()].byte_length = self.bytes.len().into();
-        (self.root, self.bytes)
+        Ok((self.root, self.bytes))
     }
 
     fn node(

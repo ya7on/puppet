@@ -16,5 +16,6 @@ puppet-gltf.workspace = true
 tempfile.workspace = true
 
 [dev-dependencies]
+image.workspace = true
 gltf = { workspace = true, features = ["names", "utils"] }
 sha2.workspace = true

@@ -41,6 +41,12 @@ pub(crate) fn missing_geometry(document: &Document, names: &[&str]) -> Diagnosti
         .with_help(help)
 }
 
+pub(crate) fn empty_texture(span: Span) -> Diagnostic {
+    Diagnostic::new(DiagnosticCode::InvalidValue, span, "Empty texture path")
+        .with_label("expected a file path")
+        .with_help("Provide a PNG or JPEG path or omit this property.")
+}
+
 pub(crate) enum Declaration {
     Name,
     Property(&'static str),
