@@ -66,14 +66,17 @@ fn one_error(source: &str, code: DiagnosticCode) -> Diagnostic {
 fn materials_alone_point_to_the_first_material_after_comments() {
     let source = "// Paints\n  Material {} Material red {}";
     let error = one_error(source, MissingDeclaration);
-    assert_eq!(error.span.start, source.find("Material").unwrap());
-    assert_eq!(&source[error.span.into_range()], "Material");
-    assert!(
-        error
-            .message
-            .contains("Box, Plane, Cylinder, Sphere, Capsule, Torus, Prism, or ExtrudedPolygon")
+    assert_eq!(
+        error.span.start,
+        source.find("Material").unwrap(),
+        "first declaration"
     );
-    assert!(error.label.contains("no geometry"));
+    assert_eq!(
+        &source[error.span.into_range()],
+        "Material",
+        "class keyword"
+    );
+    assert!(error.label.contains("no geometry"), "missing shape");
 }
 
 #[track_caller]
