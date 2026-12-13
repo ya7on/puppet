@@ -295,6 +295,84 @@ fn generated_and_external_sizes_are_checked_before_any_writes_even_for_unused_ma
 
 #[cfg(unix)]
 #[test]
+fn material_links_find_generated_maps_before_the_first_bake() {
+    use std::os::unix::fs::symlink;
+    let tmp = tempdir().unwrap();
+    let dir = tmp.path();
+    fs::create_dir(dir.join("links")).unwrap();
+    symlink("../maps/paint.png", dir.join("links/color.png")).unwrap();
+    symlink(dir.join("links/color.png"), dir.join("alias.png")).unwrap();
+    fs::write(
+        dir.join("scene.puppet"),
+        r#"
+        WhiteNoise grain {scale:1}
+        Texture {input:grain output:"maps/paint.png" width:1 height:1}
+        Material paint {albedo_texture:"alias.png" metallic_texture:"links/color.png"}
+        Sphere part {radius:1 material:paint}
+        Model {input:part output:"part.glb"}
+    "#,
+    )
+    .unwrap();
+
+    let check = run(dir, &["check", "scene.puppet"]);
+    assert_eq!(check.stdout, b"OK\n", "{check:?}");
+    assert!(!dir.join("maps").exists(), "check created a directory");
+    let bake = run(dir, &["bake", "scene.puppet"]);
+    assert!(bake.status.success(), "{bake:?}");
+    let glb = Gltf::open(dir.join("part.glb")).unwrap();
+    let pbr = glb.materials().next().unwrap().pbr_metallic_roughness();
+    let png = image::open(dir.join("maps/paint.png")).unwrap().into_rgb8();
+    assert_eq!(
+        pixels(&glb, pbr.base_color_texture().unwrap()),
+        png,
+        "chained link"
+    );
+    let packed = pixels(&glb, pbr.metallic_roughness_texture().unwrap());
+    assert_eq!(
+        packed[(0, 0)][2],
+        png[(0, 0)][0],
+        "relative link to the metal map"
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn unresolved_material_links_still_report_external_input_errors() {
+    use std::os::unix::fs::symlink;
+    let tmp = tempdir().unwrap();
+    let dir = tmp.path();
+    symlink("cycle.png", dir.join("cycle.png")).unwrap();
+    symlink("missing.png", dir.join("broken.png")).unwrap();
+    for name in ["cycle.png", "broken.png"] {
+        fs::write(
+            dir.join("scene.puppet"),
+            format!(
+                r#"
+            Noise grain {{}}
+            Texture {{input:grain output:"out/map.png"}}
+            Material paint {{albedo_texture:"{name}"}}
+        "#
+            ),
+        )
+        .unwrap();
+        for command in ["check", "bake"] {
+            let result = run(dir, &[command, "scene.puppet"]);
+            let stderr = String::from_utf8_lossy(&result.stderr);
+            assert_eq!(result.status.code(), Some(1), "{command} {name}");
+            assert!(
+                stderr.contains("P006") && stderr.contains(name),
+                "{command}: {stderr}"
+            );
+            assert!(
+                !dir.join("out").exists(),
+                "{command} created an output directory"
+            );
+        }
+    }
+}
+
+#[cfg(unix)]
+#[test]
 fn generated_paths_use_parent_aliases_but_protect_external_symlink_targets() {
     use std::os::unix::fs::symlink;
     let tmp = tempdir().unwrap();

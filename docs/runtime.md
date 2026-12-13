@@ -65,7 +65,8 @@
    the exit status and stdout unchanged.
    Valid texture paths are nonempty quoted strings. Both commands resolve
    maps against PNG destinations relative to the source directory, including
-   those on unused materials. A generated map supplies its declared dimensions.
+   those on unused materials. A symbolic link to a declared output works
+   before the first bake. A generated map supplies its declared dimensions.
    An existing file at that output is never decoded. The texture cache
    decodes each distinct external path once. Missing or invalid external
    images and mismatched metallic and roughness dimensions

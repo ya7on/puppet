@@ -249,10 +249,11 @@ Model { input: bead output: "bead.glb" }
 
 Use PNG or JPEG paths relative to the `.puppet` file. A path matching
 a [Texture output](examples/speckle.puppet) uses its newly generated
-pixels, even when an older file exists. Other maps load from disk.
-The color tints
-the opaque sRGB image. Metallic and roughness multiply linear grayscale
-maps (red channel). Those two maps must match in size when used together.
+pixels, even when an older file exists. A symbolic link to that output
+also works before the first bake. Other maps load from disk.
+The color tints the opaque sRGB image. Metallic and roughness multiply
+linear grayscale maps (red channel). Those two maps must match in size
+when used together.
 `check` validates the images. `bake` embeds them in the GLB using the
 [generated UVs](https://ya7on.github.io/puppet/uv.html). UVs are fixed.
 
