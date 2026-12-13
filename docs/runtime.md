@@ -12,14 +12,14 @@
    nesting beyond 32 levels produce `P001`.
 3. [puppet-core](puppet-core/README.md) resolves built-in inheritance on first
    use, validates constraints and typed defaults, and checks that each registered
-   concrete class has a conversion that handles all its properties. Later compilations
+   class has a conversion that handles all its properties. Later compilations
    reuse the registry and conversions.
    The first pass visits all blocks in depth-first source order, assigns
    instance IDs and collects names in one file-wide table. The second
    checks each block's class and properties, recording child IDs separately.
-   Lookup is case-sensitive. An unrecognized spelling such as `box` or an
-   abstract class used as a block type produces `P003`. Both leave child
-   declarations available for independent checks. The validator converts numeric and color literals directly and
+   Lookup is case-sensitive. Any registered class can start a block.
+   An unknown class such as `box` produces `P003`. Puppet still checks its
+   child declarations independently. The validator converts numeric and color literals directly and
    consults the symbol table for references. A reference resolves to an
    instance ID when the target has the declared type or a subclass. Missing
    targets and type mismatches produce `P005`. The validator applies general
@@ -46,6 +46,7 @@
    after rounding, including on the implicit closing edge.
    A complete file needs a Model or Texture declaration. A missing export produces
    P004 on the first class keyword or the start of an empty file.
+   A plain Resource requires a relative output string and reserves no destination.
    All tracks are checked against their targets after reference resolution.
    Any-valued key elements retain concrete types. Only numeric components of
    local transforms can be animated. The motion compiler rejects empty lists,
@@ -71,6 +72,8 @@
    give `P006` before output directory creation.
    The texture graph checks all branches for cycles before rendering,
    including nodes without an output. The closing input gets P005.
+   TextureNode and Noise sample black. Blend passes through its first
+   input and checks both references. Mix defaults to equal shares.
    Model inputs must contain geometry. Every selected animation is unique
    within its list and targets only nodes inside the selected subtree.
    Both commands validate source-relative output paths. Check resolves
@@ -159,7 +162,8 @@ with code `0`. It cannot detect viewer errors after the system accepts the reque
 
 [puppet-texture](puppet-texture/README.md) can also run independently.
 Construct a size and noise source before allocating pixels. Rendering
-evaluates reachable nodes in dependency order at normalized pixel centers.
+evaluates contributing nodes in dependency order at normalized pixel centers.
+Inputs with zero weight still undergo validation and can be skipped during sampling.
 Each Mix combines floating point values. Rendering quantizes only the final result
 to RGB8. Encoding borrows that buffer and writes the PNG header, image
 data and end marker. It returns errors from all three stages and the

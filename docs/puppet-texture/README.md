@@ -31,6 +31,9 @@ assert_eq!(pixels.dimensions(), size.dimensions());
 
 ## Combining sources
 
+`Node::Black` produces `[0, 0, 0]` at every pixel. A `Node::Mix` with factor
+zero passes through its first input and still validates its second input.
+
 `Graph::new` accepts nodes in declaration order. Inputs are zero-based
 indices and may point forward. The constructor returns a shared graph
 or a `GraphError` for an invalid factor, missing input or cycle. For
@@ -50,9 +53,10 @@ let image = source.render(Size::new(512, 512).unwrap());
 
 `source` returns `None` for an unknown root. Each source stores a shared
 graph handle and a root index. An iterative traversal checks all nodes
-and orders inputs before consumers. Rendering selects the reachable
+and orders inputs before consumers. Rendering selects the contributing
 subset once per output and reuses one floating point RGB slot per node
-across pixels. A shared input runs once per pixel. Each channel uses
+across pixels. A zero-weight input is skipped unless another node needs it.
+A shared input runs once per pixel. Each channel uses
 `a * (1 - factor) + b * factor` with a finite factor from 0 through 1.
 
 ## Output

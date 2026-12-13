@@ -24,10 +24,12 @@ work directly on each shape.
 ## a
 
 [Blend](blend.md#a) · Required `Ref<TextureNode>`. First image source.
+A plain Blend passes this input through.
 
 ## b
 
 [Blend](blend.md#b) · Required `Ref<TextureNode>`. Second image source.
+Blend checks this input. Mix uses it according to the factor.
 
 ## factor
 
@@ -37,6 +39,7 @@ Sets the share of the second input.
 ## seed
 
 [Noise](noise.md#seed) · Signed 64-bit Int. Defaults to 0.
+WhiteNoise uses the seed. A plain Noise stays black.
 
 ## scale
 
@@ -52,7 +55,8 @@ Defaults to 256 cells per axis.
 ## output
 
 [Resource](resource.md#output) · Required [String](types.md#strings).
-A unique file path relative to the source directory.
+A file path relative to the source directory. Each Model and Texture
+needs a unique path. A plain Resource writes no file.
 
 ## animations
 

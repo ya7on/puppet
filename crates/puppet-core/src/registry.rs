@@ -4,7 +4,6 @@ use std::collections::{HashMap, HashSet};
 use crate::{constraints, ids::ClassId, parameter::Parameter, types::Type};
 
 pub(crate) struct Class {
-    pub is_abstract: bool,
     pub name: &'static str,
     pub parent: Option<&'static str>,
     pub parameters: &'static [Parameter],
@@ -24,7 +23,6 @@ pub(crate) enum RegistryError {
 #[derive(Clone)]
 pub(crate) struct ResolvedClass {
     pub id: ClassId,
-    pub is_abstract: bool,
     pub name: &'static str,
     lineage: HashSet<&'static str>,
     pub parameters: Vec<Parameter>,
@@ -98,14 +96,12 @@ impl ClassRegistry {
             self.resolve(parent, pending)?;
             ResolvedClass {
                 id: ClassId(self.classes.len()),
-                is_abstract: class.is_abstract,
                 name,
                 ..self.classes[self.names[parent].0].clone()
             }
         } else {
             ResolvedClass {
                 id: ClassId(self.classes.len()),
-                is_abstract: class.is_abstract,
                 name,
                 lineage: HashSet::new(),
                 parameters: Vec::new(),

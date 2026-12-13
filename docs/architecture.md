@@ -45,8 +45,8 @@ The CPU library owns dependency order, sampling and mixing.
 After checking [model exports](../crates/puppet-core/src/lowering/model.rs) and their animation targets, [lint rules](../crates/puppet-core/src/lint/mod.rs)
 inspect the complete tree. They report warnings before lowering drops unused resources.
 
-Lowering owns the registry and binds a conversion explicitly for each concrete
-class. Abstract classes contribute inherited slots and reference types.
+Lowering owns the registry and binds a conversion for every registered class.
+Each class can appear as a block and serve as a reference type.
 Validation and lowering share the same plan and property slots.
 Lowering assembles the nine spatial properties into a node
 `Transform` with position, rotation in degrees and positive scale.

@@ -21,7 +21,7 @@ fn unknown_block_lists_all_classes_in_declaration_order() {
     );
     assert_eq!(
         error.label,
-        "unknown block, expected one of: Object, Spatial, Box, Plane, Cylinder, Sphere, Capsule, Torus, Prism, ExtrudedPolygon, Material, Animation, Track, Model, WhiteNoise, Texture, Mix",
+        "unknown block, expected one of: Object, Spatial, Box, Plane, Cylinder, Sphere, Capsule, Torus, Prism, ExtrudedPolygon, Material, Animation, Track, Resource, Model, TextureNode, Noise, WhiteNoise, Texture, Blend, Mix",
         "complete built-in catalog"
     );
     assert_eq!(

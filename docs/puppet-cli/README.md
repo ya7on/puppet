@@ -20,7 +20,8 @@ matching path spellings. Unreferenced buffers are dropped immediately.
 [bake.rs](../../crates/puppet-cli/src/bake.rs)
 handles PNG generation, mesh generation, GLB export and launching the viewer.
 [output.rs](../../crates/puppet-cli/src/output.rs) resolves source-relative
-paths and stages an ordered batch of outputs. Each Texture supplies one PNG and each Model one GLB. Parent directories are created before checking the destinations for
+paths and stages an ordered batch of outputs. Each Texture supplies one PNG and each Model one GLB.
+A plain Resource contributes no path to this batch. Parent directories are created before checking the destinations for
 aliases and conflicts. When several names share a directory, an isolated
 temporary directory on that volume detects case and Unicode aliases even
 for missing files. Staging closes each temporary file before starting the

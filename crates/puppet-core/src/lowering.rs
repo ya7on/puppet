@@ -198,6 +198,13 @@ impl Lowering {
                 Plan::Primitive { geometry, .. } => {
                     geometry.validate_argument(index, class.parameters[index].name, value, tree)
                 }
+                Plan::Resource { output }
+                | Plan::Model { output, .. }
+                | Plan::Texture { output, .. }
+                    if index == *output =>
+                {
+                    resource::validate_output(tree.string(value.inner), value.span)
+                }
                 Plan::Material { textures, .. }
                     if textures.contains(&index) && tree.string(value.inner).trim().is_empty() =>
                 {

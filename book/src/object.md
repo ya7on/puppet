@@ -22,7 +22,7 @@ into `parts` has no effect. Use [Spatial](spatial.md) to move parts together.
 
 ## Reading the class tree
 
-Only concrete classes can start blocks. An abstract class can supply inherited properties. Classes inherit the properties
+Every built-in class can start a block. Classes inherit the properties
 of their parent class. For example, follow the path to a box.
 
 [Object](object.md) → [Spatial](spatial.md) → [Box](box.md)

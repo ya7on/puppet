@@ -101,7 +101,7 @@ pub(super) fn collect(lowering: &Lowering, tree: &ObjectTree) -> Result<Exports,
                 input,
                 animations,
             } => {
-                let output = outputs.read(tree, tree.explicit(id, output), &mut errors);
+                let output = outputs.reserve(tree, tree.explicit(id, output), &mut errors);
                 let root = lowering.model_root(tree, tree.explicit(id, input), &mut errors);
                 let list = tree.properties(id)[animations].map(|a| a.value());
                 let clips = lowering.model_clips(tree, root, list, &mut errors);
@@ -117,7 +117,7 @@ pub(super) fn collect(lowering: &Lowering, tree: &ObjectTree) -> Result<Exports,
                 width,
                 height,
             } => {
-                let output = outputs.read(tree, tree.explicit(id, output), &mut errors);
+                let output = outputs.reserve(tree, tree.explicit(id, output), &mut errors);
                 let source = tree.explicit(id, input).inner.reference();
                 let size = Size::new(integer(tree, id, width), integer(tree, id, height))
                     .expect("validated image dimensions");
@@ -144,31 +144,29 @@ fn integer(tree: &ObjectTree, id: InstanceId, slot: usize) -> i64 {
     n
 }
 
+pub(super) fn validate_output(path: &str, span: Span) -> Option<Diagnostic> {
+    if path.trim().is_empty() || path.contains('\0') || std::path::Path::new(path).has_root() {
+        return Some(
+            Diagnostic::new(DiagnosticCode::InvalidValue, span, "Invalid output path")
+                .with_label("expected a relative file path")
+                .with_help("Use a filename relative to the source directory."),
+        );
+    }
+    None
+}
+
 #[derive(Default)]
 struct Outputs<'a>(HashSet<&'a str>);
 
 impl<'a> Outputs<'a> {
-    fn read(
+    fn reserve(
         &mut self,
         tree: &'a ObjectTree,
         path: Spanned<Value>,
         errors: &mut Vec<Diagnostic>,
     ) -> &'a str {
         let output = tree.string(path.inner);
-        if output.trim().is_empty()
-            || output.contains('\0')
-            || std::path::Path::new(output).has_root()
-        {
-            errors.push(
-                Diagnostic::new(
-                    DiagnosticCode::InvalidValue,
-                    path.span,
-                    "Invalid output path",
-                )
-                .with_label("expected a relative file path")
-                .with_help("Use a filename relative to the source directory."),
-            );
-        } else if !self.0.insert(output) {
+        if !self.0.insert(output) {
             errors.push(
                 Diagnostic::new(
                     DiagnosticCode::InvalidValue,
@@ -176,7 +174,7 @@ impl<'a> Outputs<'a> {
                     format!("Duplicate output '{output}'"),
                 )
                 .with_label("output already declared")
-                .with_help("Choose a unique output path for each resource."),
+                .with_help("Choose a unique output path for each Model or Texture."),
             );
         }
 

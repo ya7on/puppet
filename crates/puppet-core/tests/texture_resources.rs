@@ -57,8 +57,13 @@ fn texture_blocks_preserve_spatial_parenting_and_batch_order() {
 #[test]
 fn both_analysis_modes_reject_invalid_and_unused_texture_declarations() {
     for (bad, reason) in [
-        ("Noise {}", "abstract class"),
-        ("TextureNode {}", "abstract class"),
+        ("Noise {seed:1.5}", "integer"),
+        ("TextureNode {seed:1}", "Unknown property"),
+        ("Noise same {} TextureNode same {}", "Duplicate name"),
+        (
+            r#"Resource {output:"reserved.png"}"#,
+            "Expected at least one",
+        ),
         ("WhiteNoise n {}", "Expected at least one"),
         ("WhiteNoise n {scale:0}", "positive"),
         ("WhiteNoise n {scale:4294967296}", "4294967295"),

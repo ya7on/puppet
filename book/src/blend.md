@@ -2,18 +2,18 @@
 
 [Object](object.md) → [TextureNode](texture-node.md) → **Blend**
 
-This abstract class defines two required image inputs. A direct `Blend`
-block gives [P003](errors.md#p003). A blend contributes pixels to a
-[Texture](texture.md) and adds no scene node.
+A plain `Blend` returns its first input, `a`. Both inputs are required
+and checked for cycles. To combine their pixels, use [Mix](mix.md).
+A blend adds no scene node.
 
 ```puppet
-WhiteNoise large { scale: 8 }
-WhiteNoise small { scale: 128 }
-Mix combined { a: large b: small }
-Texture { input: combined output: "combined.png" }
+WhiteNoise grain { scale: 8 }
+TextureNode black {}
+Blend selected { a: grain b: black }
+Texture { input: selected output: "grain.png" }
 ```
 
-Give the blend a [name](names.md) to use its result. Any
+The PNG contains the grain pattern unchanged. Give the blend a [name](names.md) to use its result. Any
 [child blocks](syntax.md#nesting) are allowed.
 
 ## Properties
