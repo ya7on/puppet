@@ -77,7 +77,8 @@ to linear factors, copies metallic and roughness unchanged and assigns
 material indices to mesh primitives. It embeds opaque albedo images and
 packs linear roughness and metallic maps into green and blue channels. It writes the GLB to a
 caller-supplied stream without interpreting Puppet block types. Animation samplers use typed channels and the same YXZ conversion as static nodes.
-Only the CLI accesses files.
+Only the CLI accesses files. Its [output module](../crates/puppet-cli/src/output.rs)
+validates destinations together and stages files before publication.
 
 [`DiagnosticCode`](../crates/puppet-parser/src/diagnostics.rs) defines the
 seven error codes, the `W001` warning and their severities. Use the most relevant class for a new validation

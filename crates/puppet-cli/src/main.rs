@@ -1,5 +1,6 @@
 mod bake;
 mod error;
+mod output;
 
 use std::{
     collections::HashSet,
@@ -101,9 +102,8 @@ struct Assets {
 
 fn load_assets(input: &Path, inputs: Vec<MaterialTextures>) -> Result<Assets, ExitCode> {
     let mut paths = HashSet::new();
-    let directory = input.parent().unwrap_or(Path::new("."));
     let textures = puppet_gltf::Textures::load(inputs.into_iter(), |name| {
-        let path = directory.join(name).canonicalize()?;
+        let path = output::relative_to_source(input, name).canonicalize()?;
         if !path.metadata()?.is_file() {
             return Err(io::Error::other("expected a regular image file"));
         }

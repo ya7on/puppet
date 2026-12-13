@@ -1,14 +1,11 @@
 use std::{
-    fs,
     io::{self, Write},
     path::{Path, PathBuf, absolute},
 };
 
 use puppet_core::Scene;
-use puppet_gltf::ExportError;
-use tempfile::NamedTempFile;
 
-use crate::{Assets, error::CliError, print_success};
+use crate::{Assets, error::CliError, output, print_success};
 
 pub fn run<'a>(
     (scene, assets): (Scene, Assets),
@@ -17,9 +14,15 @@ pub fn run<'a>(
     open: Option<impl FnOnce(PathBuf) -> io::Result<()>>,
 ) -> Result<(), CliError<'a>> {
     let meshes = scene.into_meshes();
-    save(input, output, &assets, |file| {
-        puppet_gltf::write_glb_with_textures(&meshes, &assets.textures, file)
-    })?;
+    output::save(
+        input,
+        &assets.paths,
+        [(output, meshes)],
+        |path, meshes, file| {
+            puppet_gltf::write_glb_with_textures(&meshes, &assets.textures, file)
+                .map_err(|e| CliError::Export(path, e))
+        },
+    )?;
     print_success("output path", output.display());
     if let Some(open) = open
         && let Err(error) = absolute(output).and_then(open)
@@ -33,47 +36,10 @@ pub fn run<'a>(
     Ok(())
 }
 
-fn save<'a>(
-    input: &'a Path,
-    output: &'a Path,
-    assets: &Assets,
-    export: impl FnOnce(&mut fs::File) -> Result<(), ExportError>,
-) -> Result<(), CliError<'a>> {
-    let directory = output
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .unwrap_or(Path::new("."));
-    fs::create_dir_all(directory).map_err(|error| CliError::CreateDirectory(directory, error))?;
-    // A path like new/../input.puppet may only resolve once new exists.
-    if output
-        .try_exists()
-        .map_err(|error| CliError::Resolve(output, error))?
-    {
-        let destination = resolve(output)?;
-        if resolve(input)? == destination {
-            return Err(CliError::SameFile { input, output });
-        }
-        if assets.paths.contains(&destination) {
-            return Err(CliError::OverwriteTexture(output));
-        }
-    }
-    // Publish a complete model in one rename, even when replacing an existing output.
-    let mut file =
-        NamedTempFile::new_in(directory).map_err(|error| CliError::Write(output, error))?;
-    export(file.as_file_mut()).map_err(|error| CliError::Export(output, error))?;
-    file.persist(output)
-        .map_err(|error| CliError::Write(output, error.error))?;
-    Ok(())
-}
-
-fn resolve(path: &Path) -> Result<PathBuf, CliError<'_>> {
-    path.canonicalize()
-        .map_err(|error| CliError::Resolve(path, error))
-}
-
 #[cfg(test)]
 mod tests {
-    use std::error::Error;
+    use puppet_gltf::ExportError;
+    use std::{error::Error, fs};
 
     use super::*;
     use tempfile::tempdir;
@@ -124,9 +90,12 @@ mod tests {
         let output = tmp.path().join("model.glb");
         fs::write(&output, b"previous").unwrap();
 
-        let failure = save(&input, &output, &Assets::default(), |_| {
-            panic!("unexpected export")
-        })
+        let failure = output::save(
+            &input,
+            &Default::default(),
+            [(output.as_path(), ())],
+            |_, _, _| panic!("unexpected export"),
+        )
         .unwrap_err();
         let report = failure.to_string();
         assert!(report.starts_with("error[P006]: "), "{report}");
@@ -157,10 +126,15 @@ mod tests {
                 "P006",
             ),
         ] {
-            let failure = save(&input, &output, &Assets::default(), |file| {
-                file.write_all(b"partial").unwrap();
-                Err(error)
-            })
+            let failure = output::save(
+                &input,
+                &Default::default(),
+                [(output.as_path(), error)],
+                |path, error, file| {
+                    file.write_all(b"partial").unwrap();
+                    Err(CliError::Export(path, error))
+                },
+            )
             .unwrap_err();
             assert_eq!(fs::read(&output).unwrap(), b"previous");
             assert_eq!(fs::read_dir(tmp.path()).unwrap().count(), 2);

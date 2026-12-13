@@ -95,7 +95,10 @@
    a UV pair to each vertex and splits vertices at seams and poles.
    The CLI creates missing output directories, then rejects an output path
    that resolves to the source file or a texture. It creates a temporary file alongside
-   the destination only after this check passes.
+   the destination only after this check passes. The output module creates
+   all parent directories before validating destinations. For a missing file
+   it combines the canonical directory with the requested filename. A repeated
+   destination fails before any writer runs.
 5. [puppet-gltf](puppet-gltf/README.md) builds a typed glTF document and packs
    the mesh data, including `TEXCOORD_0`, into one aligned binary buffer. Only roots enter the scene list.
    Nodes link their children by index and carry local translation,
