@@ -9,39 +9,39 @@ const CYLINDER: Hashes<'static> = Hashes {
 golden_tests! {
     "cylinders";
     cone_down => Hashes {
-        glb: "c2c1ccb8fe47e6c522d73f640951d06dc67290e64225ccf11d048ec9321d0171",
-        json: "a914c55c9c03db6a37e983cb3befa5e37843cbe8ea71f5a4f61a86d377f5b0f1",
+        glb: "6e95122dea66f622836ed3da84b7314cca010c128c77670363b89a8ef13c1e14",
+        json: "a0a3bd3a6d10a1a3c704e348123eeae3c2ac7d78fb2d515397bfd5564055a979",
         bin: "25af929eee11941651c3454d56c81b199d5946f5f250bba6e275cb96ae552a9f",
     },
     cone_flat => Hashes {
-        glb: "17bb668df9757bb77c9669777f98f826fc865fee0a0fa5c5abc3d0072940c662",
-        json: "b271af31c5ac98722077d6026f7abcc91b55d1b4b93d48305353387728289eda",
+        glb: "65764a0616d1310d99ae22b9310383deb8705f2bc520134459dc7caa0ff1ed18",
+        json: "9d3381250b522fe702700d8621f89704186949b8c70e317e6f157a44ff8944ea",
         bin: "e764fc5ce11d898e5c7f26651542888abd690c48e68a921496e9db5d1f3aebb9",
     },
     cone_tall => Hashes {
-        glb: "227252198bd18f972410271c7a26daa74e4b6a0849ffff764d9dd0033c25c9b9",
-        json: "cc25e575950ba98a1e5ebb892ae6bfacb1086efd00759a31a7133983a8d96f10",
+        glb: "da6eba9200df3b8ce12721cf25fbc0ff8234f55d1a3712541f6f957c0e3f858b",
+        json: "5dafa8ad67fd911d06418b3ea4d709fc603bb828a3ba4ae0dbb1686228a376c4",
         bin: "af00c6bdc44debdda4542923c86155d079d71b4c59710b93e343a2a33318b9e3",
     },
     cone_tips => Hashes {
-        glb: "827f9d5c44965ac3b51529ca1ea5d3eb09fcebcf5810e7b388e1567a06af4115",
-        json: "41b26c40fad9b80216db7e82753be77ec49a2834d78fa12ef7fad39199d51064",
+        glb: "01a3d1ba7fdda5b9006922cae812aa064c6a737709c80aacba8899bf1b10ed9e",
+        json: "c96e2214a9bcd1e3a140b837ba01e0286baeb78ec653fd9d5d2692382db10676",
         bin: "2124c5ae1963ac49b9d5023c2112e8e808e2a9fe403c1e4774c07d78760fadc4",
     },
     cone_up => Hashes {
-        glb: "07bc14233c5072c9f8e9b823891c14d312f1b519d864fc7ad3d890e9b21c6733",
-        json: "a914c55c9c03db6a37e983cb3befa5e37843cbe8ea71f5a4f61a86d377f5b0f1",
+        glb: "b658831eafdd4da25237223d056095a2c658c7973853d239c61bf928b9e34e26",
+        json: "a0a3bd3a6d10a1a3c704e348123eeae3c2ac7d78fb2d515397bfd5564055a979",
         bin: "2de9bbee826f1f91660422450ccff53e27122770ae94d8170fd75b8d5ea2a8f8",
     },
     cylinder => CYLINDER,
     cylinder_almost_straight => Hashes {
-        glb: "69b33d7400f58f2a70b02ec80efbff98ed9d51aa32ded1089533c9481fae35e6",
-        json: "97e0a2f88d149066f95341b24c1c78b4c7c946bcbac68f6ba3e9cde69b5f4bea",
+        glb: "3b2fd19c5baa7bf013711c1d35c8c092d77fdab6d2a99b696ac03c04e9b7c06b",
+        json: "066638e25dde15e5bfae7142508653d71bc0e16006e57627becd069358a049b5",
         bin: "094091e5da44c32b653f516d8345edbc27d95163d060e1f7bfb9207e9115a51c",
     },
     cylinder_flared => Hashes {
-        glb: "cbb938eb616e9d5db556c2a8c93c4152b9a29711c60c210ce12fa53e62bc037c",
-        json: "1870d9f19cc6770104e9ba0dd3ae9dfa7fc0fce3cf894396c7b6ff570ebde45a",
+        glb: "50e8fcce176ea2598988eab85ec5ff7e1aff585cca72db8ca3ff555cdd615458",
+        json: "d39d75b76e0f4a2d96d2054fe64bef9c0cc1fb906ec99f02b653588abd82c1b4",
         bin: "566ccc534e3b1b45c5ddc95810007c88587743e5386e47bcc4674165d1a6d030",
     },
     cylinder_segments_3 => Hashes {
@@ -111,13 +111,13 @@ golden_tests! {
         bin: "3f5ab73bb7876299de34d36fc831713f85d7fc630c71882039200e5645155f0b",
     },
     cylinder_split_normals => Hashes {
-        glb: "b20d6e5f0238232d153f23b7763e284748e767a07643186367c931b1fa57093a",
-        json: "3d221ba98ee00d90e2df73c682beed0302db13bf643d746c8c92d4f4563ebde9",
+        glb: "b05e5371fad8df89612e089985ebdefdd4782ca1c5ac98cacaa5e6ce3b98f525",
+        json: "a37c77c1d0455418243b441141fa0a8fe19b604a1cad23d2f29158294db95efc",
         bin: "ec756d847d3cfa100dba48bdf5c1e21c62601609a50697c802ffc9045d9639d1",
     },
     cylinder_subnormal => Hashes {
-        glb: "d5dbd18484d0e82a30d58e11e23ac2e7c9d465e6075225a69641f3fa18739eb5",
-        json: "3ed0d9b4f399b755d7748accbd085957f0b83e756fdd493521d69a821019d959",
+        glb: "8027975222b7eb8f9940e67ed51ad5fc6535376003121aa249dd00a1c13e8913",
+        json: "730e635773cb721a9ed34c92397acc265c05d096af3dda7bd2482d1cc792f033",
         bin: "2f08a8e1bff1b91dd6edd486936f52e4d451d1c927db538c056b05a6806b53ec",
     },
     cylinder_tapered => Hashes {

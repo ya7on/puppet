@@ -12,7 +12,7 @@ use std::{
 };
 
 use clap::{Parser, Subcommand};
-use puppet_core::{MaterialTextures, Scene, analyze, check_with_textures};
+use puppet_core::{MaterialTextures, check_with_textures};
 use puppet_parser::{Diagnostic, DiagnosticCode, Document, parse, write_diagnostics};
 
 use error::CliError;
@@ -46,18 +46,14 @@ enum Command {
         input: PathBuf,
     },
 
-    /// Compile a .puppet file into a .glb model.
+    /// Build every model declared in a .puppet file.
     #[command(after_help = diagnostic_reference())]
     Bake {
         /// Path to the .puppet source file.
         #[arg(env = "PUPPET_INPUT")]
         input: PathBuf,
 
-        /// Output path. Defaults to the input path with a .glb extension.
-        #[arg(short, long, env = "PUPPET_OUTPUT")]
-        output: Option<PathBuf>,
-
-        /// Open the generated model in the default application.
+        /// Open the first generated model in the default application.
         #[arg(long)]
         open: bool,
     },
@@ -73,24 +69,23 @@ fn main() -> ExitCode {
 fn run(command: Command) -> Result<(), ExitCode> {
     match command {
         Command::Check { input } => {
-            let inputs = with_document(&input, |doc, render| {
+            let checked = with_document(&input, |doc, render| {
                 let report = check_with_textures(doc)?;
                 render(&report.warnings);
-                Ok(report.textures)
+                Ok(report)
             })?;
-            load_assets(&input, inputs)?;
+            let assets = load_assets(&input, checked.textures)?;
+            let paths: Vec<_> = checked
+                .outputs
+                .iter()
+                .map(|name| output::relative_to_source(&input, name))
+                .collect();
+            output::check(&input, &assets.paths, paths.iter().map(PathBuf::as_path))
+                .map_err(report)?;
             print_success("check result", "OK");
             Ok(())
         }
-        Command::Bake {
-            input,
-            output,
-            open,
-        } => {
-            let model = compile(&input)?;
-            let output = output.unwrap_or_else(|| input.with_extension("glb"));
-            bake::run(model, &input, &output, open.then_some(open::that_detached)).map_err(report)
-        }
+        Command::Bake { input, open } => bake::run(&input, open.then_some(open::that_detached)),
     }
 }
 
@@ -113,16 +108,6 @@ fn load_assets(input: &Path, inputs: Vec<MaterialTextures>) -> Result<Assets, Ex
     })
     .map_err(|message| report(CliError::Texture(input, message)))?;
     Ok(Assets { textures, paths })
-}
-
-fn compile(input: &Path) -> Result<(Scene, Assets), ExitCode> {
-    let (scene, inputs) = with_document(input, |doc, render| {
-        let analysis = analyze(doc)?;
-        render(analysis.warnings());
-        let inputs = analysis.material_textures().collect();
-        Ok((analysis.into_scene(), inputs))
-    })?;
-    Ok((scene, load_assets(input, inputs)?))
 }
 
 fn with_document<T>(

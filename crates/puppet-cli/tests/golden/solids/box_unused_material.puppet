@@ -1,2 +1,4 @@
 Material unused { albedo_color: #123456 }
-Box { width: 2 height: 1 depth: 0.5 }
+Box part { width: 2 height: 1 depth: 0.5 }
+
+Model { input: part output: "model.glb" }

@@ -4,8 +4,7 @@ The `puppet` executable uses `clap` in [main.rs](../../crates/puppet-cli/src/mai
 to dispatch commands. Both commands use `with_document` to read UTF-8 source,
 parse it and render diagnostics. The `check` command calls
 `puppet_core::check_with_textures` to get warnings and texture paths while
-validating animation samples without collecting them. Only `bake` calls
-`compile` to analyze the document and build a scene.
+validating animation samples without collecting them. Only `bake` uses `analyze` and builds the selected scenes.
 
 Both commands load all material images through `puppet_gltf::Textures::load`.
 The CLI resolves relative names against the source directory and tracks
@@ -14,8 +13,7 @@ or JPEG data and mismatched scalar map dimensions give `P006`.
 [bake.rs](../../crates/puppet-cli/src/bake.rs)
 handles mesh generation, GLB export and launching the viewer.
 [output.rs](../../crates/puppet-cli/src/output.rs) resolves source-relative
-paths and stages an ordered batch of outputs. The current command supplies
-one GLB. Parent directories are created before checking the destinations for
+paths and stages an ordered batch of outputs. Each Model supplies one GLB. Parent directories are created before checking the destinations for
 aliases and conflicts. When several names share a directory, an isolated
 temporary directory on that volume detects case and Unicode aliases even
 for missing files. Staging closes each temporary file before starting the
@@ -32,20 +30,19 @@ cargo run -- check examples/box.puppet
 An explicit input path overrides `PUPPET_INPUT`. On success, `check` prints
 `OK` to stdout and exits with code `0`. Input or source errors go to stderr
 with exit code `1`. Invalid arguments, including a missing input, give code `2`.
-The command stops before building a scene or accessing output paths. It ignores `PUPPET_OUTPUT` and accepts no bake options.
+The command checks output paths against inputs and each other without creating directories or building a scene.
 
-## `puppet bake [--open] <INPUT> [-o <OUTPUT>]`
+## `puppet bake [--open] <INPUT>`
 
 | Argument | Environment fallback | If both are absent |
 | --- | --- | --- |
 | `INPUT` | `PUPPET_INPUT` | Usage error |
-| `-o`, `--output` | `PUPPET_OUTPUT` | Replace the input extension with `.glb` |
 | `--open` | None | Save without opening |
 
 Run from the repository root with a UTF-8 source file.
 
 ```sh
-cargo run -- bake --open examples/box.puppet -o target/box.glb
+cargo run -- bake --open examples/box.puppet
 ```
 
 The command creates missing output directories before comparing the canonical
@@ -55,8 +52,8 @@ directory creation. If the destination matches any input, the command exits with
 Otherwise, it writes a temporary file in the destination directory and
 replaces the destination only after a successful export.
 
-After saving, the CLI writes the path to stdout.
-With `--open`, it then calls `open::that_detached`
+Model.output is relative to the input directory. After saving all models, the CLI writes paths to stdout in declaration order.
+With `--open`, it then calls `open::that_detached` for the first model
 even if printing failed. The operating system chooses the application. A launch error produces
 a warning on stderr and leaves the successful exit code unchanged.
 
@@ -91,7 +88,7 @@ help link to the catalog index.
 
 Source errors retain their Ariadne reports. For a mistyped reference the
 header points to the use, and the excerpt also marks the target declaration.
-A nonempty model with no shape at any depth points to the first class keyword.
+A nonempty source without an export points to the first class keyword.
 The output preserves the hierarchy of spatial groups and shapes.
 Both commands validate explicit animation references and key values. Only
 `bake` writes the animations to the GLB. Playback belongs to the viewer.

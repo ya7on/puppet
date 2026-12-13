@@ -5,6 +5,8 @@ property's [type](types.md), allowed values and behavior when omitted.
 
 ```puppet
 Sphere ball { radius: 0.5 position_y: 0.5 }
+
+Model { input: ball output: "values.glb" }
 ```
 
 Write local and [inherited properties](names.md#classes-and-objects) in

@@ -1,80 +1,80 @@
 use super::Hashes;
 
 const DEFAULT_PAINT: Hashes<'static> = Hashes {
-    glb: "197fd8000c68815be81ebc809764df8db7aa738ef806d782453a7c3a4bc20b3b",
-    json: "ce95220acfe805e288e1b395cdaaa9c772fb617fdfbda029a69950dcaf1b8f05",
+    glb: "710b8e6ffc3d42f48ba87ebe797f83c5c21645fedcd6945e86fd3665f68cf412",
+    json: "c6f70459be529751fec09bf7da67b2aa118906a6ee724835ac2246ddf8f7f5a6",
     bin: "fe3495d7bc7f959aa8650bd0534f7f07ef4864a631308810900d56ca9d95a13b",
 };
 
 const SRGB: Hashes<'static> = Hashes {
-    glb: "553023c8d74e8701db077a7f43b9ce5ed4d522d9404e94e0ab6af797ebe132fb",
-    json: "4ba788adc55309146ee49e15e7a5477f9bfbcc80361b3885b637e810a3f731ec",
+    glb: "65baaefad736a667fe4a48f519eeb8d7c5ad78b5c624d951c26fdde7c952856d",
+    json: "20b55dd828f816c475f9dfed53a7a6e8b6120a3ec1ee4431dc58115250d87434",
     bin: DEFAULT_PAINT.bin,
 };
 
 golden_tests! {
     "materials";
     material_black => Hashes {
-        glb: "3a728bbb4397d904bf16fd729c8d6a6da1f762f297912a9044cd3066ccf0b2f3",
-        json: "0cdec2e7032a5835007cde6432bd095d17bbf91022e675bd2f4146e946d0ac84",
+        glb: "bd11b3e5283e540b4d2786168ad865f21992f30f440013b7f520c0b4e7efe6b1",
+        json: "760a97e6483a29275b36a3824c59373b1c402bfa31e1717334eb11e22df5d71c",
         bin: DEFAULT_PAINT.bin,
     },
     material_blue => Hashes {
-        glb: "23498b75039ca03d3f37bb8e0160d072cc83296a68aea5a48077990328e45275",
-        json: "b8920dcd29d405c10fce14e5d2fbaaad0953cd0f3ec1fdd5aab09b310d4f9313",
+        glb: "e1c6095187a16008ad370fecc8e31effa9e386286f04a95df9d7bc8697b52722",
+        json: "cfdf1645664fe67820c866061965a856322971c5eaa5b03b032f70f3e40085ab",
         bin: DEFAULT_PAINT.bin,
     },
     material_default => DEFAULT_PAINT,
     material_explicit_defaults => DEFAULT_PAINT,
     material_factors => Hashes {
-        glb: "021fcf8da3223c3b6ae20d3101d3fa3ebb38db8ce4fd69e586887f7db2fd2a38",
-        json: "900630d8605673cc04b7f63c9a0a2ac0767b1af8d7074f67b240a1eed8ddb962",
+        glb: "09500fca17045f017e4e2534d2e641a628ba8106c2dcccbd99e0e1d98b5b0b86",
+        json: "08a13e6d0ec353d3453d0903ac1bb0b7743c90719886f4ff05ee453bff3388b2",
         bin: "9dde5ee7b5a5b98775c564f6c17bd59ccca94b7433ed0787d7b117daf56fdf4b",
     },
     material_forward => DEFAULT_PAINT,
     material_fractional => Hashes {
-        glb: "fdbb02dd5a4feffe15b9aaaa7d0e003f80eefd0c294e65e62a63994abb44924f",
-        json: "47e354f30d39c985b5d3a005e764c012278bf864cdcf32e20bba9a644d068a75",
+        glb: "c3c33a265e0d0255a6317d703936d9608def75ebd868c716e9646690b4ee1d97",
+        json: "0a82f1b3d7ec54cff01f02c607544ff7e9537e36dc5cb5a10684fa3e815739ed",
         bin: DEFAULT_PAINT.bin,
     },
     material_green => Hashes {
-        glb: "5567a79abda7c7e6a815ea839ad145eeb8e923e8a2606bb7ffadd4046bbad4db",
-        json: "d3e51e674fd9da271847746019d2ad3c81ce4b4ba0fd401ee283aea29610859d",
+        glb: "347516a35b2280cdb30e5f77e9a2a016eadcf988e11be88f472f672dee0da124",
+        json: "00389d041b9ed89bf5441c8f32b661077aa70729c000e9f313d3e4146fcafbec",
         bin: DEFAULT_PAINT.bin,
     },
     material_identical_values => Hashes {
-        glb: "cb0ae460657e4cd7b252e0daa7f77aec01508ae338bfe788c4ab76943a87be73",
-        json: "f65c00ae2d61c6589b612edc0fc0ce6f38c26a9ed430075ec5711725a3015237",
+        glb: "ba62c8489bfa980950f071bb2d3999bbcff12b140b65e7ca956fd16277b0dd09",
+        json: "655882256ccbeb175cd07ffba7d73f7074b16386106001c101faca0b125de6a0",
         bin: "4c620e9d7dbc551c376923f7af282fc4f61e2652f91c9dd73e212d4368643816",
     },
     material_metallic => Hashes {
-        glb: "860ae5b9f68e84b88e0a1d14d18f5f0f6033856aa0c112562897dca5e7ead80b",
-        json: "93441f2ad89c629a5b97cbbadd7f828d4eb3399d78d8c2bd20e5b0b1a1c12423",
+        glb: "dc09dde16c12624407f8d88aa098ed43e495e973a1185d3c8e627187fdda3c45",
+        json: "08991e8e9876a83b09f327707cf9f3e6c8d1558a08c4b6acd0399620d38e82c6",
         bin: DEFAULT_PAINT.bin,
     },
     material_order => Hashes {
-        glb: "1b2650b9f42daa70599420da19d3eb807eed541f1ab17573c2059b65a766044c",
-        json: "550a9b1b7f5706d5bf3677dbcbf533c5a7fa2af54148cde49974a5aad886a546",
+        glb: "a62b198c701d0570ee1dee179e3ac581729783366110decc105f09e38350c046",
+        json: "b7ef287551970cb1551f207a2ce1bb702471d6b454a1f4e4eefbc1d52b24c1c3",
         bin: "38f05fe7a6f902e2bc20848e1f955bcb4551ea4a213252527afc07cb5d4e7abe",
     },
     material_red => Hashes {
-        glb: "6053b0d298ee49aa65fd85cc6b8927d6c7f2912bb56f131b6bc49a5cc861b437",
-        json: "c8567aa30b9b5efb47d7bd22bb8dd56e67a3d641d4d0720797f77e986c69a81a",
+        glb: "2e80ccd7ab0c6f527e9d02a25ef68eea30bda17e2312fcc3c76dbd7e5f0a5faf",
+        json: "2662d608149fdbcdbafdde837cefd15e3dbb3d6982b59319d058cf1f3c682604",
         bin: DEFAULT_PAINT.bin,
     },
     material_roughness => Hashes {
-        glb: "aac243ecd2b77b294c1fee9cd1569fd3efffaeef5e0c728adecc2eecfcad8142",
-        json: "e734a15390a942a4df0084f63b6eec50a2ce1e77d246556bc8d9962409c3f4dd",
+        glb: "22f1c6d141fdbb3fd7a700f7d899799c7eb319bd0657539cb4f3d1a6111200ac",
+        json: "f633c24412254928261bc14f2e3c4174e4cdabe8be2e324abdcd8c76108efbbb",
         bin: DEFAULT_PAINT.bin,
     },
     material_shared => Hashes {
-        glb: "99e4c25628977b54031f11f98783bb234cec324297d6ba101df9ed3c2ad13641",
-        json: "4a0594d980ceb190271a347d564f8594ad292942c0d25c67539435d5c011bde0",
+        glb: "b8fc9492484a9bba671d004757cd83adc14f0061810319448eb2f5feb57c3b34",
+        json: "6668b224099a59845054b7b6fe8acbe431d727529d485c2a66ce24a08490d523",
         bin: "4c620e9d7dbc551c376923f7af282fc4f61e2652f91c9dd73e212d4368643816",
     },
     material_srgb_boundary => Hashes {
-        glb: "718275d68c426b2916b3e8446749637ee8095501a3cca6594250e114a5c76f59",
-        json: "6e11bff97066bcdb6c57f7b255ffc9ee9e8dee05a32794933503fe690559c90d",
+        glb: "0c67fa5183602f1b5293b3cb61153bd4cc083ded7ee9acc47b46f6fd2f6ff1cc",
+        json: "8289bb69e0408c35c06e2227eb1c54be9df1536f7b6ed21167f00bb2c7370007",
         bin: DEFAULT_PAINT.bin,
     },
     material_srgb_lowercase => SRGB,

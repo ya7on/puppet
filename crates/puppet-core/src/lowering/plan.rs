@@ -7,6 +7,7 @@ use crate::{
         RADIUS_BOTTOM, RADIUS_INNER, RADIUS_OUTER, RADIUS_TOP, ROTATION, ROUGHNESS,
         ROUGHNESS_TEXTURE, SCALE, SEGMENTS, SPATIAL, SPHERE, TARGET, TORUS, TRACK, TRACKS, WIDTH,
     },
+    classes::{ANIMATIONS, MODEL, MODEL_INPUT, OUTPUT},
     geometry,
     parameter::{Parameter, Requirement},
     registry::ResolvedClass,
@@ -26,6 +27,11 @@ pub(super) struct TransformSlots {
 
 pub(super) enum Plan {
     Abstract,
+    Model {
+        output: usize,
+        input: usize,
+        animations: usize,
+    },
     Object,
     Spatial(TransformSlots),
     Animation {
@@ -57,6 +63,7 @@ pub(crate) enum BindingError {
     },
     IncompatibleGroup(&'static str),
     IncompatibleMaterial,
+    IncompatibleResource(&'static str),
     IncompatibleAnimation(&'static str),
     IncompatiblePrimitive(&'static str),
 }
@@ -69,6 +76,18 @@ impl Plan {
     pub(super) fn bind(class: &ResolvedClass) -> Result<Self, BindingError> {
         if class.is_abstract {
             return Ok(Self::Abstract);
+        }
+        if class.name == MODEL.name {
+            let [output, input, animations] = bind_exact(
+                class,
+                [OUTPUT, MODEL_INPUT, ANIMATIONS],
+                BindingError::IncompatibleResource(class.name),
+            )?;
+            return Ok(Self::Model {
+                output,
+                input,
+                animations,
+            });
         }
         let invalid = BindingError::IncompatibleAnimation(class.name);
         if class.name == ANIMATION.name {

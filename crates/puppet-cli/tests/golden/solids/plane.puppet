@@ -1,1 +1,3 @@
 Plane ground { width: 12.5 depth: 8.25 }
+
+Model { input: ground output: "model.glb" }

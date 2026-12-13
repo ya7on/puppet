@@ -2,8 +2,8 @@
 
 [Object](object.md) → **Animation**
 
-Use an `Animation` to play several [tracks](track.md) together. Each block
-exports one animation in the GLB. Give it a name to find it in a viewer.
+Use an `Animation` to play several [tracks](track.md) together. Give it a name
+and list it in [Model.animations](model.md#animations) to include it in a GLB.
 The viewer controls playback and looping.
 
 ```puppet
@@ -17,6 +17,8 @@ Animation bounce {
         keys: [[0 0.5] [0.5 2] [1 0.5]]
     }
 }
+
+Model { input: ball animations: [bounce] output: "animation.glb" }
 ```
 
 ## Properties

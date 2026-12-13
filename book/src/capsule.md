@@ -6,7 +6,9 @@ A straight middle with a hemisphere at each end. The long axis follows local Y.
 The height includes both rounded ends.
 
 ```puppet
-Capsule { radius: 0.5 height: 1.4 }
+Capsule part { radius: 0.5 height: 1.4 }
+
+Model { input: part output: "capsule.glb" }
 ```
 
 Optional [name](names.md) · Any [child blocks](syntax.md#nesting)
@@ -65,5 +67,5 @@ The body reaches Y = 1.4 m. The head touches its top. Both shapes share
 [one material](material.md#share-a-material).
 
 ```sh
-cargo run -- bake examples/figure.puppet -o output/figure.glb
+cargo run -- bake examples/figure.puppet
 ```

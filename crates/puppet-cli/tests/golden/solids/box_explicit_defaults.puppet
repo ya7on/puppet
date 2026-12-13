@@ -1,5 +1,5 @@
 // Same output as box_implicit_defaults.puppet, including the unnamed default material.
-Box {
+Box part {
     depth: 0.500
     width: 2.0
     height: 1.00
@@ -7,3 +7,5 @@ Box {
     rotation_x: 0 rotation_y: 0 rotation_z: 0
     position_x: 0 position_y: 0 position_z: 0
 }
+
+Model { input: part output: "model.glb" }

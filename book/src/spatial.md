@@ -12,6 +12,8 @@ Spatial pair {
     Sphere left { radius: 0.5 position_x: -1 }
     Sphere right { radius: 0.5 position_x: 1 }
 }
+
+Model { input: pair output: "spatial.glb" }
 ```
 
 The centers lie at X = 2 m and X = 4 m. Moving `pair` moves both spheres.
@@ -64,6 +66,8 @@ while keeping the local origin fixed. Zero and negative factors produce
 
 ```puppet
 Sphere bead { radius: 0.25 scale_x: 2 position_y: 0.25 }
+
+Model { input: bead output: "spatial.glb" }
 ```
 
 The bead is 1 m wide and 0.5 m tall. Its bottom touches Y = 0.

@@ -10,13 +10,13 @@ golden_tests! {
     "tori";
     torus => RING,
     torus_large => Hashes {
-        glb: "6efa4974419fb3268596ea4abd3d1102ddc615bae7e41cc022cc83ffd856673a",
-        json: "eb973e7303c5f07395dc1a9445445d3dec870cf74d9eba97170d8a6a12cbcc78",
+        glb: "7ddd3f8c8bd11fb8880a3fedf9982ef398c0c7562edb9562c3d70aef5e3107a3",
+        json: "5059854b670dadef17c8e5cde2ea2d72b99dd0e0ceb14dd0e35d5fa45f9d39b7",
         bin: "c6e651546f47f144a9da14a096a6e349291d26ed02c9dcd818cdd3bad8e38bc2",
     },
     torus_narrow_tube => Hashes {
-        glb: "a6fceb07eb97344ccd365402a6b753961b260d768e2a5dd10c77000a17b9c49b",
-        json: "7d2175aaf5b279dd7218a2b574d6965952d2545c766f8c61b0fa57c12503cd9f",
+        glb: "db748ec4747f1ce111824debcce3051beb810e1adad51f49bdf0619a0c4b5ab5",
+        json: "f555f17ac8a38936852dc560f7a1ab20247ae877a8748df521ba40383ad063ad",
         bin: "8fbfc23c8952b3c8d946aecd508be2bd402cc27e61b034f9986a380f0321a7ae",
     },
     torus_segments_3 => Hashes {
@@ -91,8 +91,8 @@ golden_tests! {
         bin: "5c9231074c191fcad185b3b7f4820a2484c86f4565c2a6ea99ddfd67f6bc52f4",
     },
     torus_tiny_hole => Hashes {
-        glb: "2123a9f3a7f85e41bd0da56085b99107902b026d98d6791ec9f140a27bf35ebd",
-        json: "c5aef20bd45654620d30e15a78fc5b8b25f3fea6e6d1feb4f1ace4adf92de952",
+        glb: "f21d891dfe7f40cd350f7b50a64bc2322126b21a6ce434cdd565a43b41e245e1",
+        json: "1579baed9e2a767736525c1e9f10e706a0d9d58a8d894b0170764ad05f9ad3b2",
         bin: "d33ffcf1c286388a65f9690df7ff732d443ea0375addd9ffa09d6da7ee1aae01",
     },
 }

@@ -1,2 +1,4 @@
-Plane { width: 1 depth: 1 material: paint }
+Plane part { width: 1 depth: 1 material: paint }
 Material paint {}
+
+Model { input: part output: "model.glb" }

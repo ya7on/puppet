@@ -1,17 +1,17 @@
 mod common;
 
-use puppet_core::{Mesh, Primitive, analyze};
+use puppet_core::{Mesh, Primitive, analyze_scene};
 use puppet_parser::{DiagnosticCode, parse};
 
 fn meshes(points: &str) -> puppet_core::Scene<Mesh> {
     let doc = parse(&format!("ExtrudedPolygon {{points:[{points}] height:2}}")).unwrap();
-    analyze(&doc).unwrap().into_scene().into_meshes()
+    analyze_scene(&doc).unwrap().into_scene().into_meshes()
 }
 
 #[test]
 fn local_points_stay_relative_to_the_authored_origin() {
     let doc = parse("ExtrudedPolygon step {points:[[0 0][2 0][0 1.5]] height:0.2 position_x:3 material:clay} Material clay {}").unwrap();
-    let analysis = analyze(&doc).unwrap();
+    let analysis = analyze_scene(&doc).unwrap();
     assert!(analysis.warnings().is_empty(), "the material is used");
     let scene = analysis.into_scene();
     let [step] = scene.nodes() else {
@@ -54,7 +54,7 @@ fn invalid_contours_point_to_the_offending_input() {
     ] {
         let source = format!("ExtrudedPolygon {{height:1 points:{literal}}}");
         let doc = parse(&source).unwrap();
-        let errors = analyze(&doc).unwrap_err();
+        let errors = analyze_scene(&doc).unwrap_err();
         let [error] = errors.as_slice() else {
             panic!("{source}: {errors:?}")
         };
@@ -71,7 +71,7 @@ fn height_and_points_are_both_required_and_checked_independently() {
         ("points:[] height:0", DiagnosticCode::InvalidValue),
     ] {
         let doc = parse(&format!("ExtrudedPolygon {{{body}}}")).unwrap();
-        let errors = analyze(&doc).unwrap_err();
+        let errors = analyze_scene(&doc).unwrap_err();
         assert_eq!(
             errors.iter().map(|e| e.code).collect::<Vec<_>>(),
             [code, code],

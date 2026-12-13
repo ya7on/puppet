@@ -1,1 +1,3 @@
-Sphere { radius: 340282346638528859811704183484516925440 segments: 8 }
+Sphere part { radius: 340282346638528859811704183484516925440 segments: 8 }
+
+Model { input: part output: "model.glb" }

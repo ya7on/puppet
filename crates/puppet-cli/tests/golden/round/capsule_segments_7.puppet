@@ -1,1 +1,3 @@
-Capsule { radius: 0.5 height: 2 segments: 7 }
+Capsule part { radius: 0.5 height: 2 segments: 7 }
+
+Model { input: part output: "model.glb" }

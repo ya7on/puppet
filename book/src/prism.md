@@ -44,19 +44,23 @@ The local origin is the center of the bounding box. To put a 1 m high
 roof on a 2 m high wall, place the roof center at Y = 2.5 m.
 
 ```puppet
-Box wall { width: 2 height: 2 depth: 3 position_y: 1 }
-Prism roof {
-    width: 2
-    height: 1
-    depth: 3
-    position_y: 2.5
-    left_to_right: 0.25
+Spatial assembly {
+    Box wall { width: 2 height: 2 depth: 3 position_y: 1 }
+    Prism roof {
+        width: 2
+        height: 1
+        depth: 3
+        position_y: 2.5
+        left_to_right: 0.25
+    }
 }
+
+Model { input: assembly output: "prism.glb" }
 ```
 
 The five flat faces use separate [UV regions](uv.md#prism). To bake
 the centered roof on its own, run
 
 ```sh
-cargo run -- bake examples/prism.puppet -o output/prism.glb
+cargo run -- bake examples/prism.puppet
 ```

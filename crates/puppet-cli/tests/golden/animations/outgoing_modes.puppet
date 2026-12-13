@@ -5,3 +5,5 @@ Track move {
     keys: [[0 0 "ease_in"] [1 2 "ease_out"] [2 0 "ease_in_out"] [3 2] [4 0]]
 }
 Animation slide { tracks: [move] }
+
+Model { input: tile animations: [slide] output: "model.glb" }

@@ -6,3 +6,5 @@ Spatial parent {
         }
     }
 }
+
+Model { input: parent output: "model.glb" }

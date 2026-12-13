@@ -23,7 +23,7 @@ use puppet_parser::{Diagnostic, Document};
 
 pub use animation::{Animation, Channel, Keyframe, TransformProperty};
 use lowering::Lowering;
-pub use lowering::{Analysis, CheckReport, SubtreeError};
+pub use lowering::{Analysis, CheckReport, Model, SubtreeError};
 pub use material::{Color, Material, MaterialId, MaterialTextures};
 pub use mesh::Mesh;
 use registry::ClassRegistry;
@@ -48,6 +48,12 @@ pub fn analyze(document: &Document) -> Result<Analysis<'_>, Vec<Diagnostic>> {
     BUILTINS.analyze(document)
 }
 
+/// Analyze an in-memory scene fragment without requiring an output declaration.
+/// Use `analyze` for complete files.
+pub fn analyze_scene(document: &Document) -> Result<Analysis<'_>, Vec<Diagnostic>> {
+    BUILTINS.analyze_scene(document)
+}
+
 #[derive(Debug, PartialEq)]
 pub struct Scene<T = Primitive> {
     roots: Vec<NodeId>,
@@ -67,7 +73,7 @@ impl<T> Scene<T> {
         &self.nodes
     }
 
-    /// Animations in declaration order, targeting local node transforms.
+    /// Animations in selection order, or declaration order for a whole scene.
     pub fn animations(&self) -> &[Animation] {
         &self.animations
     }

@@ -189,7 +189,7 @@ fn unused_material_warns_on_both_commands_without_changing_success_output() {
     let dir = tmp.path();
     fs::write(
         dir.join("model.puppet"),
-        "Box {width:1 height:1 depth:1}\nMaterial spare {}",
+        "Box part {width:1 height:1 depth:1}\nMaterial spare {}\nModel {input:part output:\"model.glb\"}",
     )
     .unwrap();
 

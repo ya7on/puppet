@@ -1,7 +1,11 @@
-Material first {}
-Box a { width: 1 height: 1 depth: 1 material: second }
-Box b { width: 1 height: 1 depth: 1 position_x: 1 }
-Box c { width: 1 height: 1 depth: 1 position_x: 2 material: first }
-Box d { width: 1 height: 1 depth: 1 position_x: 3 material: second }
-Box e { width: 1 height: 1 depth: 1 position_x: 4 }
-Material second {}
+Spatial assembly {
+    Material first {}
+    Box a { width: 1 height: 1 depth: 1 material: second }
+    Box b { width: 1 height: 1 depth: 1 position_x: 1 }
+    Box c { width: 1 height: 1 depth: 1 position_x: 2 material: first }
+    Box d { width: 1 height: 1 depth: 1 position_x: 3 material: second }
+    Box e { width: 1 height: 1 depth: 1 position_x: 4 }
+    Material second {}
+}
+
+Model { input: assembly output: "model.glb" }

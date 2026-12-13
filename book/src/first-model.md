@@ -21,7 +21,7 @@ first run and passes everything after `--` to the program.
 
 ## Start with a cube
 
-Open `examples/cube.puppet` in a text editor. It contains one block.
+Open `examples/cube.puppet` in a text editor. Its `Model` block selects the cube and names the output file.
 
 ```puppet
 {{#include ../../examples/cube.puppet}}
@@ -40,10 +40,10 @@ cargo run -- check examples/cube.puppet
 If Puppet prints `OK`, bake the cube.
 
 ```sh
-cargo run -- bake examples/cube.puppet -o output/cube.glb
+cargo run -- bake examples/cube.puppet
 ```
 
-Puppet prints `output/cube.glb` when the file is ready. Open it in a glTF
+Puppet prints `examples/cube.glb` when the file is ready. Open it in a glTF
 viewer. The cube omits `position_x`, `position_y` and `position_z`, so its center is at the origin. Half
 of the cube lies below the ground plane at Y = 0.
 
@@ -58,10 +58,12 @@ Box step {
     depth: 0.4
     position_y: 0.1
 }
+
+Model { input: step output: "step.glb" }
 ```
 
 ```sh
-cargo run -- bake step.puppet -o output/step.glb
+cargo run -- bake step.puppet
 ```
 
 The step is 20 cm high. Its center is 10 cm above the ground, so its bottom

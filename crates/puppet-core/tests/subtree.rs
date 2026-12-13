@@ -1,4 +1,4 @@
-use puppet_core::{SubtreeError, analyze};
+use puppet_core::{SubtreeError, analyze_scene};
 use puppet_parser::parse;
 
 const RIG: &str = r#"
@@ -29,7 +29,7 @@ const RIG: &str = r#"
 #[test]
 fn selected_subtrees_rebase_links_and_materials_without_applying_ancestor_transforms() {
     let doc = parse(RIG).unwrap();
-    let analysis = analyze(&doc).unwrap();
+    let analysis = analyze_scene(&doc).unwrap();
     let head = analysis.subtree("head", &[]).unwrap();
     let [root, eye, nose] = head.nodes() else {
         panic!("expected head and its two shapes")
@@ -72,7 +72,7 @@ fn selected_subtrees_rebase_links_and_materials_without_applying_ancestor_transf
 #[test]
 fn clip_order_local_target_ids_and_unanimated_axes_follow_the_selection() {
     let doc = parse(RIG).unwrap();
-    let scene = analyze(&doc)
+    let scene = analyze_scene(&doc)
         .unwrap()
         .subtree("head", &["close", "rise"])
         .unwrap();
@@ -92,7 +92,7 @@ fn clip_order_local_target_ids_and_unanimated_axes_follow_the_selection() {
 #[test]
 fn selections_reject_ancestors_and_siblings_even_when_other_tracks_are_valid() {
     let doc = parse(RIG).unwrap();
-    let analysis = analyze(&doc).unwrap();
+    let analysis = analyze_scene(&doc).unwrap();
     for (animation, target) in [("mixed", "tail"), ("jump", "parent")] {
         let error = analysis.subtree("head", &[animation]).unwrap_err();
         assert_eq!(
@@ -113,7 +113,7 @@ fn selections_reject_ancestors_and_siblings_even_when_other_tracks_are_valid() {
 #[test]
 fn invalid_names_and_repeated_clips_fail_before_scene_construction() {
     let doc = parse(RIG).unwrap();
-    let analysis = analyze(&doc).unwrap();
+    let analysis = analyze_scene(&doc).unwrap();
     for (root, clips, expected) in [
         (
             "absent",

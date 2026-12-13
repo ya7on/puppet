@@ -1,4 +1,4 @@
-use puppet_core::{Primitive, analyze};
+use puppet_core::{Primitive, analyze_scene};
 use puppet_parser::{
     DiagnosticCode::{InvalidStructure, InvalidValue, MissingDeclaration},
     parse,
@@ -7,10 +7,10 @@ use puppet_parser::{
 #[test]
 fn floor_and_wall_keep_their_sizes_and_share_one_material() {
     let doc = parse(include_str!("../../../examples/plane.puppet")).unwrap();
-    let analysis = analyze(&doc).unwrap();
+    let analysis = analyze_scene(&doc).unwrap();
     assert!(analysis.warnings().is_empty(), "sand is in use");
     let scene = analysis.into_scene();
-    let [floor, wall] = scene.nodes() else {
+    let [_, floor, wall] = scene.nodes() else {
         panic!("expected two planes")
     };
     assert_eq!(
@@ -24,12 +24,12 @@ fn floor_and_wall_keep_their_sizes_and_share_one_material() {
         "wall"
     );
     let meshes = scene.into_meshes();
-    let wall = &meshes.nodes()[1];
+    let wall = &meshes.nodes()[2];
     assert_eq!(wall.name.as_deref(), Some("wall"), "second plane");
     assert_eq!(wall.transform.rotation, [90., 0., 0.], "wall faces +Z");
     assert_eq!(
         wall.material().unwrap(),
-        meshes.nodes()[0].material().unwrap(),
+        meshes.nodes()[1].material().unwrap(),
         "shared material"
     );
     assert_eq!(
@@ -51,7 +51,7 @@ fn plane_requires_only_width_and_depth_as_positive_lengths() {
         ("width:1 depth:-2", InvalidValue, "depth"),
     ] {
         let source = format!("Plane {{ {body} }}");
-        let errors = analyze(&parse(&source).unwrap()).expect_err(&source);
+        let errors = analyze_scene(&parse(&source).unwrap()).expect_err(&source);
         assert_eq!(errors.len(), 1, "{source}: {errors:?}");
         assert_eq!(errors[0].code, code, "{source}");
         assert!(errors[0].message.contains(detail), "{source}: {errors:?}");
@@ -62,7 +62,7 @@ fn plane_requires_only_width_and_depth_as_positive_lengths() {
 fn plane_rejects_each_dimension_that_rounds_to_zero_when_halved() {
     let tiny = f32::from_bits(1);
     let source = format!("Plane {{ depth:{tiny} width:{tiny} }}");
-    let errors = analyze(&parse(&source).unwrap()).unwrap_err();
+    let errors = analyze_scene(&parse(&source).unwrap()).unwrap_err();
     assert_eq!(errors.len(), 2, "{errors:?}");
     for (error, name) in errors.iter().zip(["depth", "width"]) {
         assert_eq!(error.code, InvalidValue, "{name}");

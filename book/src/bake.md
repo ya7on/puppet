@@ -1,54 +1,33 @@
 # The bake command
 
-`bake` reads one UTF-8 source file and writes a self-contained binary glTF
-2.0 model with [UV coordinates](uv.md) on every mesh. It embeds the
-[texture files](material.md#texture-files) used by the model. Each [animation](animation.md) becomes a separate animation in the same GLB. To validate the source without writing a file, use [`check`](check.md).
-
-The commands below use Cargo from the repository root. If the
-`puppet` executable is on your path, replace `cargo run --` with `puppet`.
+`bake` reads one UTF-8 file and writes each declared [Model](model.md)
+to its own binary glTF 2.0 file. Each GLB embeds the [textures](material.md#texture-files)
+used by its meshes and the selected [animations](animation.md).
+Use [check](check.md) for validation without writing files.
 
 ```text
-puppet bake [--open] <INPUT> [-o <OUTPUT>]
+puppet bake [--open] <INPUT>
 ```
 
 ## Choose the input and output
 
-| Command-line argument | Environment variable | If neither is set |
-| --- | --- | --- |
-| `<INPUT>` | `PUPPET_INPUT` | The command reports a usage error. |
-| `-o <OUTPUT>` or `--output <OUTPUT>` | `PUPPET_OUTPUT` | The input extension changes to `.glb` in the same directory. |
-
-Puppet resolves each path independently. A command-line argument takes
-precedence over its environment variable. You can use absolute paths or
-paths relative to the current working directory. Quote paths containing
-spaces.
-
-With no output override, this writes `examples/cube.glb`.
+Pass an input path or set `PUPPET_INPUT`. A command-line path takes precedence.
+Each [output](resource.md#output) is relative to the source file. Run this
+example from the repository root to create `examples/cube.glb`.
 
 ```sh
 cargo run -- bake examples/cube.puppet
 ```
 
-To write to another directory, include the output filename.
+To change the destination, edit the `Model` block in the file. For example,
+`output: "parts/cube.glb"` writes to `examples/parts/cube.glb`.
+Puppet creates missing directories and checks for conflicts with the
+source, input images and other outputs. See [P006](errors.md#p006).
 
-```sh
-cargo run -- bake examples/box.puppet --output "output/my tower.glb"
-```
-
-In a POSIX shell you can supply both paths for a single invocation.
-
-```sh
-PUPPET_INPUT=examples/cube.puppet PUPPET_OUTPUT=output/cube.glb cargo run -- bake
-```
-
-Puppet creates missing output directories before checking whether the output
-path points to the source or any declared texture. For example, if the input is `input.puppet` and
-the output is `new/../input.puppet`, Puppet reports [`P006`](errors.md#p006)
-and exits with code `1`. The source stays unchanged. The `new` directory may
-remain on disk.
-
-A successful bake **replaces an existing output file**. If the bake fails,
-any previous output remains in place.
+**A successful bake replaces existing files.** Puppet prepares every output
+before replacing any files. An encoding failure preserves previous outputs.
+The final replacements happen individually. If the operating system rejects
+one of them, earlier replacements remain in place.
 
 ## Open the model after baking
 
@@ -58,7 +37,7 @@ Use `--open` to open the saved file in the default application for `.glb` files.
 cargo run -- bake --open examples/cube.puppet
 ```
 
-Puppet prints the output path and asks the operating system to open that file.
+Puppet prints one path per line in declaration order and asks the operating system to open the first model.
 It does not wait for you to close the viewer. A failed bake never opens an
 older model.
 
@@ -70,7 +49,7 @@ wrong application, set your preferred glTF viewer as the default for `.glb` file
 
 | Exit code | Meaning |
 | --- | --- |
-| `0` | Success. Puppet saved the model and tried to print its path to standard output. |
+| `0` | Success. Puppet saved all models and tried to print their paths to standard output. |
 | `1` | A [source, file or export error](errors.md) prevented the bake. |
 | `2` | Invalid or missing command-line arguments. |
 
@@ -100,7 +79,7 @@ cargo run -- --version
 
 ## Scene hierarchy
 
-The GLB preserves each [spatial group](spatial.md) and shape as a node.
+Within the selected subtree the GLB preserves each [spatial group](spatial.md) and shape as a node.
 Only shapes have meshes. The nearest enclosing shape or spatial group
 becomes the parent. Nodes keep their local transforms and sibling order.
 See the [character example](hierarchy.md) for a complete scene tree.

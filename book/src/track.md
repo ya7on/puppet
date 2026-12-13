@@ -16,6 +16,8 @@ Track turn {
     keys: [[0 0 "ease_in"] [1 90] [2 0]]
 }
 Animation open { tracks: [turn] }
+
+Model { input: hinge animations: [open] output: "track.glb" }
 ```
 
 The door accelerates as it opens. After half a second it has turned

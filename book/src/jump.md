@@ -5,10 +5,10 @@ From the repository root run
 
 ```sh
 cargo run -- check examples/jump.puppet
-cargo run -- bake examples/jump.puppet -o output/jump.glb
+cargo run -- bake examples/jump.puppet
 ```
 
-Open `output/jump.glb` in a viewer that supports animations. Play `jump`
+Open `examples/jump.glb` in a viewer that supports animations. Play `jump`
 and scrub through the first second.
 
 ```puppet
@@ -31,7 +31,7 @@ direction. The last keys restore the opening pose.
 
 ## Try a second animation
 
-Append this block to the file and bake again.
+Append this block. Change `Model.animations` to `[jump straight_jump]` and bake again.
 
 ```text
 Animation straight_jump { tracks: [lift squash] }

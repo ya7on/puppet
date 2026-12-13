@@ -1,2 +1,4 @@
 Material paint { metallic: 0.3 roughness: 0.65 }
-Plane { width: 1 depth: 1 material: paint }
+Plane part { width: 1 depth: 1 material: paint }
+
+Model { input: part output: "model.glb" }

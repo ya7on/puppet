@@ -55,18 +55,16 @@ fn embeds_relative_maps_once_and_preserves_linear_samples_and_tints() {
             albedo_texture:"blue paint.png"
         }
         Material unused { albedo_texture:"rough.png" }
-        Plane { width:1 depth:1 material:paint }
-        Sphere { radius:1 material:muted }
+        Model { input:root output:"../out/model.glb" }
+        Spatial root { Plane { width:1 depth:1 material:paint }
+        Sphere { radius:1 material:muted } }
     "#,
     )
     .unwrap();
     let check = run(tmp.path(), &["check", "models/test.puppet"]);
     assert_eq!(check.stdout, b"OK\n", "{check:?}");
-    assert!(!dir.join("test.glb").exists());
-    let result = run(
-        tmp.path(),
-        &["bake", "models/test.puppet", "-o", "out/model.glb"],
-    );
+    assert!(!tmp.path().join("out").exists());
+    let result = run(tmp.path(), &["bake", "models/test.puppet"]);
     assert!(result.status.success(), "{result:?}");
     let glb = Gltf::open(tmp.path().join("out/model.glb")).unwrap();
     assert_eq!(glb.materials().len(), 2);
@@ -99,8 +97,8 @@ fn lone_maps_leave_the_other_factor_unchanged() {
         r#"
         Material a { metallic_texture:"map.png" roughness:0.5 }
         Material b { roughness_texture:"map.png" metallic:0.2 albedo_texture:"gray.jpg" }
-        Sphere {radius:1 material:a}
-        Sphere {radius:1 material:b}
+        Model {input:root output:"test.glb"} Spatial root { Sphere {radius:1 material:a}
+        Sphere {radius:1 material:b} }
     "#,
     )
     .unwrap();
@@ -149,7 +147,7 @@ fn both_commands_reject_bad_texture_inputs_before_writing() {
     ] {
         fs::write(
             dir.join("test.puppet"),
-            format!("Material unused {{ {properties} }} Sphere {{radius:1}}"),
+            format!("Material unused {{ {properties} }} Sphere ball {{radius:1}} Model {{input:ball output:\"test.glb\"}}"),
         )
         .unwrap();
         for command in ["check", "bake"] {
@@ -174,10 +172,10 @@ fn output_cannot_replace_an_input_texture() {
     let original = fs::read(dir.join("map.png")).unwrap();
     fs::write(
         dir.join("test.puppet"),
-        r#"Material m {albedo_texture:"map.png"} Sphere {radius:1 material:m}"#,
+        r#"Material m {albedo_texture:"map.png"} Sphere ball {radius:1 material:m} Model {input:ball output:"new/../map.png"}"#,
     )
     .unwrap();
-    let result = run(dir, &["bake", "test.puppet", "-o", "new/../map.png"]);
+    let result = run(dir, &["bake", "test.puppet"]);
     assert_eq!(result.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&result.stderr).contains("overwrite a texture"));
     assert_eq!(fs::read(dir.join("map.png")).unwrap(), original);

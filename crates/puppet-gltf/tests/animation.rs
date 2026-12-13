@@ -2,13 +2,13 @@ use gltf::{
     Gltf,
     animation::{Interpolation, Property, util::ReadOutputs},
 };
-use puppet_core::analyze;
+use puppet_core::analyze_scene;
 use puppet_gltf::write_glb;
 use puppet_parser::parse;
 
 fn export(source: &str) -> Gltf {
     let doc = parse(source).unwrap();
-    let scene = analyze(&doc).unwrap().into_scene().into_meshes();
+    let scene = analyze_scene(&doc).unwrap().into_scene().into_meshes();
     let mut bytes = Vec::new();
     write_glb(&scene, &mut bytes).unwrap();
     Gltf::from_slice(&bytes).unwrap()

@@ -12,7 +12,7 @@ a [number](types.md#numeric-types) in the `position_y` property.
 
 ## Place the base and tower
 
-Open `examples/box.puppet`. The two blocks share the same coordinate system.
+Open `examples/box.puppet`. The two boxes share the coordinate system of `assembly`.
 Both omit `position_x` and `position_z`. The two coordinates default to zero, so the centers
 line up when viewed from above.
 
@@ -28,18 +28,18 @@ line up when viewed from above.
    is at `0.5 + 2 / 2 = 1.5`. Its top reaches Y = 2.5.
 
 ```sh
-cargo run -- bake examples/box.puppet -o output/tower.glb
+cargo run -- bake examples/box.puppet
 ```
 
-Open `output/tower.glb` and look at the model from the front. The two parts
+Open `examples/box.glb` and look at the model from the front. The two parts
 touch but remain separate objects. Changing one does not move the other.
 
 ## Add a cap
 
-Copy the two blocks above into `tower.puppet` and append this third block
-after the last closing brace.
+Copy the example into `tower.puppet`. Add this third box inside `Spatial assembly`
+and change `output` in `Model` to `"capped.glb"`.
 
-```puppet
+```text
 Box cap {
     width: 1.5
     height: 0.2
@@ -49,7 +49,7 @@ Box cap {
 ```
 
 ```sh
-cargo run -- bake tower.puppet -o output/capped.glb
+cargo run -- bake tower.puppet
 ```
 
 The cap overhangs the tower by 0.25 m on each side. Its bottom is at

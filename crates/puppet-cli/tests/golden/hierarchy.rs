@@ -3,13 +3,13 @@ use super::{BOX, Hashes};
 golden_tests! {
     "hierarchy";
     empty_groups => Hashes {
-        glb: "4432acc27c2f580a839f9c758333e6cf038739ac5c2d442391fe29a6d65e3c33",
-        json: "41031330ab420cb308f037c9542663aea1e373e2f3cf790aed5ddac685e12fb5",
+        glb: "6513c973e5db55df0931c7fa67f0679ff3329ea8f5ca0724053fc531e9e3a9bf",
+        json: "8db13b4f405561053b41f7a64a124f9d448a4343259b0bea33a8fca7c5c4f060",
         bin: BOX.bin,
     },
     forward_nested => Hashes {
-        glb: "9d2cd9d6df1d9cbf4fab9b2f7ab234569f931e3638eae80ad6812e7d745ed343",
-        json: "8b9745ab183fbe1edd0f2620aa2227db05a4c44e20638e828f1ca1589751873d",
+        glb: "060fa00b90106a0aa5127e568544df52f50c335d159d89f45c9eb266d68d01ea",
+        json: "dfd0beb26eb31164a7c32e475d8fe47f024d23df82101ffc19c8f5173b498731",
         bin: "4c620e9d7dbc551c376923f7af282fc4f61e2652f91c9dd73e212d4368643816",
     },
     interleaved => Hashes {
@@ -18,18 +18,18 @@ golden_tests! {
         bin: "fe3495d7bc7f959aa8650bd0534f7f07ef4864a631308810900d56ca9d95a13b",
     },
     material_parent => Hashes {
-        glb: "89d5f5ce56dd141849ef2eb967a9d734533fa68a01cae248a4257cbff0635d70",
-        json: "0d161fba128f3da64898f43ca21f0c43980204f0004c731f2efb23d02d3771aa",
+        glb: "55d1a0b1896bf8dc15cb602788898a56bd99e2801271eb9e18bcae891d369251",
+        json: "8c4bf992d84408f254854d0daa198555881f8b7a32a433e2c5c3fedbc8903ae7",
         bin: "21d5d57d77d6b3d471681e8ff113ad451b6051d5bf8c5ea8a4ea02ac87cc7152",
     },
     max_depth => Hashes {
-        glb: "4ed2c6a4176e95877b8e1877411991a197c1c0fd1771072256d688a8d8b10474",
-        json: "a3c58a7c778908d0ac304d97c86a13831f2f387cdd89c5efe775ec6e811b4300",
+        glb: "f397ca7f62f98413d56bcc63e84477e5c02e8bbf1c515332378633792227cae9",
+        json: "836c1b8fbe079deeec7ed232584fb2e5d7d8fbe35a818dcc1f2b212d6e347fae",
         bin: BOX.bin,
     },
     mixed_roots => Hashes {
-        glb: "cb97c5576998e9d27928fc5f3e3240da4b86a7441c8fd95d0073d67ab3935aa5",
-        json: "45d2fc838160b61d01e653add59397d1adaf765fb5d4752b5126ae7bef0cb26b",
+        glb: "b944a14e56f6593df2661f674015158bf90a740aa546a557d6d6afb21e25e898",
+        json: "8df589a3f2a4cdf4a313f4363d743d5af567427d0468e4c0b86803ff2e41c4da",
         bin: "e8430f675903dcc60232f7fed6cdc78985f6aa183234dae17ee0781668a61a57",
     },
     nested_local => Hashes {

@@ -1,1 +1,3 @@
-Plane { width: 1024 depth: 0.125 }
+Plane part { width: 1024 depth: 0.125 }
+
+Model { input: part output: "model.glb" }

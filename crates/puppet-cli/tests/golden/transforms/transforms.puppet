@@ -4,3 +4,5 @@ Box panel {
     rotation_x: 17.5 rotation_y: -53 rotation_z: 123
     scale_x: 0.5 scale_y: 1.25 scale_z: 3
 }
+
+Model { input: panel output: "model.glb" }

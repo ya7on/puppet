@@ -6,6 +6,8 @@ A solid rectangular shape centered on its local origin. Equal dimensions form a 
 
 ```puppet
 Box cube { width: 1 height: 1 depth: 1 }
+
+Model { input: cube output: "box.glb" }
 ```
 
 Optional [name](names.md) · Any [child blocks](syntax.md#nesting)
@@ -41,6 +43,8 @@ Box shelf {
     position_y: 1.4
     position_z: -0.15
 }
+
+Model { input: shelf output: "box.glb" }
 ```
 
 ## Center and faces

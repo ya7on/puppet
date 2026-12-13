@@ -33,6 +33,8 @@ Cylinder prism {
     height: 2
     segments: 3
 }
+
+Model { input: prism output: "coordinates.glb" }
 ```
 
 Viewed from above, the back corner lies at Z = −1 and the opposite edge

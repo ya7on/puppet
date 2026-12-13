@@ -1,6 +1,6 @@
 mod common;
 
-use puppet_core::{Primitive, analyze};
+use puppet_core::{Primitive, analyze_scene};
 use puppet_parser::{
     DiagnosticCode::{DuplicateDeclaration, InvalidStructure, InvalidValue, MissingDeclaration},
     parse,
@@ -9,8 +9,8 @@ use puppet_parser::{
 #[test]
 fn mixed_model_keeps_class_order_positions_and_segment_defaults() {
     let doc = parse(include_str!("../../../examples/cylinder.puppet")).unwrap();
-    let scene = analyze(&doc).unwrap().into_scene();
-    let [foundation, base, tower, roof] = scene.nodes() else {
+    let scene = analyze_scene(&doc).unwrap().into_scene();
+    let [_, foundation, base, tower, roof] = scene.nodes() else {
         panic!("expected four parts")
     };
     assert!(matches!(
@@ -56,7 +56,7 @@ fn cylinders_use_the_shared_namespace_and_case_sensitive_class_lookup() {
                      cylinder {}",
     )
     .unwrap();
-    let errors = analyze(&doc).unwrap_err();
+    let errors = analyze_scene(&doc).unwrap_err();
     assert_eq!(errors.len(), 2, "duplicate name and lowercase class");
     assert_eq!(errors[0].code, DuplicateDeclaration, "shared namespace");
     assert!(errors[0].message.contains("post"), "duplicate name");
@@ -95,14 +95,14 @@ fn rejects_invalid_arguments_without_cascading_radius_errors() {
         ),
     ] {
         let source = format!("Cylinder {{height:1 {body}}}");
-        let errors = analyze(&parse(&source).unwrap()).unwrap_err();
+        let errors = analyze_scene(&parse(&source).unwrap()).unwrap_err();
         assert_eq!(errors.len(), 1, "{errors:?}");
         assert_eq!(errors[0].code, InvalidValue);
         assert!(errors[0].message.contains(reason), "{errors:?}");
         assert_eq!(&source[errors[0].span.into_range()], target);
     }
     let doc = parse("Cylinder { radius:1 Unknown {} } Cylinder {radius_top:0 height:0}").unwrap();
-    let errors = analyze(&doc).unwrap_err();
+    let errors = analyze_scene(&doc).unwrap_err();
     assert_eq!(
         errors.iter().map(|d| d.code).collect::<Vec<_>>(),
         [
@@ -130,7 +130,7 @@ fn each_ring_reports_its_own_error_even_when_the_other_radius_is_invalid() {
         (tiny.to_string(), "-1".to_owned()),
     ] {
         let source = format!("Cylinder {{height:1 radius_bottom:{bottom} radius_top:{top}}}");
-        let errors = analyze(&parse(&source).unwrap()).unwrap_err();
+        let errors = analyze_scene(&parse(&source).unwrap()).unwrap_err();
         assert_eq!(errors.len(), 2, "{source}: {errors:?}");
         if bottom == top {
             assert!(
@@ -155,7 +155,7 @@ fn each_ring_reports_its_own_error_even_when_the_other_radius_is_invalid() {
     }
 
     let source = format!("Cylinder {{height:1 radius_top:{tiny} radius_bottom:{tiny} segments:2}}");
-    let errors = analyze(&parse(&source).unwrap()).unwrap_err();
+    let errors = analyze_scene(&parse(&source).unwrap()).unwrap_err();
     assert_eq!(errors.len(), 1, "{source}: {errors:?}");
     assert!(errors[0].message.contains("segments"));
 }
@@ -164,7 +164,7 @@ fn each_ring_reports_its_own_error_even_when_the_other_radius_is_invalid() {
 fn tiny_dimensions_must_preserve_the_height_and_each_ring_sector() {
     let tiny = f32::from_bits(1);
     let source = format!("Cylinder {{height:{tiny} radius_bottom:{tiny} radius_top:0}}");
-    let errors = analyze(&parse(&source).unwrap()).unwrap_err();
+    let errors = analyze_scene(&parse(&source).unwrap()).unwrap_err();
     assert_eq!(errors.len(), 2);
     assert!(errors[0].message.contains("too small to halve"));
     assert!(errors[1].message.contains("segment count"));
@@ -172,7 +172,7 @@ fn tiny_dimensions_must_preserve_the_height_and_each_ring_sector() {
     for (height, radius) in [(f32::from_bits(2), tiny), (f32::MAX, f32::MAX)] {
         let source =
             format!("Cylinder {{height:{height} radius_top:{radius} radius_bottom:0 segments:4}}");
-        let scene = analyze(&parse(&source).unwrap())
+        let scene = analyze_scene(&parse(&source).unwrap())
             .unwrap()
             .into_scene()
             .into_meshes();
@@ -210,7 +210,7 @@ fn flat_normals_are_perpendicular_to_the_exported_triangle_edges() {
         let source = format!(
             "Cylinder {{radius_top:{top} radius_bottom:{bottom} height:{height} segments:{n}}}"
         );
-        let scene = analyze(&parse(&source).unwrap())
+        let scene = analyze_scene(&parse(&source).unwrap())
             .unwrap()
             .into_scene()
             .into_meshes();
@@ -249,7 +249,7 @@ fn closed_flat_faces_follow_both_radii_with_outward_winding() {
         let source = format!(
             "Cylinder part {{position_x:3 segments:{n} radius_bottom:{bottom} position_z:-1 height:4 radius_top:{top} position_y:2}}"
         );
-        let meshes = analyze(&parse(&source).unwrap())
+        let meshes = analyze_scene(&parse(&source).unwrap())
             .unwrap()
             .into_scene()
             .into_meshes();

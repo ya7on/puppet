@@ -3,3 +3,5 @@ Torus ring {
     radius_outer: 0.5
     segments: 16
 }
+
+Model { input: ring output: "torus.glb" }

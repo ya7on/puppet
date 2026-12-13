@@ -1,5 +1,5 @@
 // 31 spatial parents and a leaf reach the block nesting limit.
-Spatial {
+Spatial part {
   Spatial {
     Spatial {
       Spatial {
@@ -62,3 +62,5 @@ Spatial {
     }
   }
 }
+
+Model { input: part output: "model.glb" }

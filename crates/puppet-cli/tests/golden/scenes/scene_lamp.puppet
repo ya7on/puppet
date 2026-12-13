@@ -1,16 +1,20 @@
-Material brass { albedo_color: #D4AA58 metallic: 0.9 roughness: 0.25 }
+Spatial assembly {
+    Material brass { albedo_color: #D4AA58 metallic: 0.9 roughness: 0.25 }
 
-Cylinder base {
-    radius_bottom: 0.45 radius_top: 0.4 height: 0.1
-    position_y: 0.05 material: brass
+    Cylinder base {
+        radius_bottom: 0.45 radius_top: 0.4 height: 0.1
+        position_y: 0.05 material: brass
+    }
+    Cylinder stem {
+        radius_top: 0.04 radius_bottom: 0.04 height: 1
+        position_y: 0.6 segments: 12 material: brass
+    }
+    Sphere bulb { radius: 0.16 position_y: 1.25 }
+    Cylinder shade {
+        radius_bottom: 0.45 radius_top: 0.25 height: 0.45
+        position_y: 1.325 material: linen
+    }
+    Material linen { albedo_color: #F3E6CB }
 }
-Cylinder stem {
-    radius_top: 0.04 radius_bottom: 0.04 height: 1
-    position_y: 0.6 segments: 12 material: brass
-}
-Sphere bulb { radius: 0.16 position_y: 1.25 }
-Cylinder shade {
-    radius_bottom: 0.45 radius_top: 0.25 height: 0.45
-    position_y: 1.325 material: linen
-}
-Material linen { albedo_color: #F3E6CB }
+
+Model { input: assembly output: "model.glb" }

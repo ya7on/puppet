@@ -236,6 +236,28 @@ pub(crate) const ANIMATION: Class = Class {
     parameters: &[TRACKS],
 };
 
+pub(crate) const OUTPUT: Parameter = required("output", Type::String);
+pub(crate) const RESOURCE: Class = Class {
+    is_abstract: true,
+    name: "Resource",
+    parent: Some(OBJECT.name),
+    parameters: &[OUTPUT],
+};
+
+pub(crate) const MODEL_INPUT: Parameter = required("input", Type::Ref(SPATIAL.name));
+pub(crate) const ANIMATIONS: Parameter = Parameter {
+    name: "animations",
+    kind: Type::Array(&Type::Ref(ANIMATION.name)),
+    requirement: Requirement::Optional,
+    constraints: &[],
+};
+pub(crate) const MODEL: Class = Class {
+    is_abstract: false,
+    name: "Model",
+    parent: Some(RESOURCE.name),
+    parameters: &[MODEL_INPUT, ANIMATIONS],
+};
+
 pub(crate) const BUILTINS: &[Class] = &[
     OBJECT,
     SPATIAL,
@@ -250,6 +272,8 @@ pub(crate) const BUILTINS: &[Class] = &[
     MATERIAL,
     ANIMATION,
     TRACK,
+    RESOURCE,
+    MODEL,
 ];
 
 pub(crate) mod box_help {

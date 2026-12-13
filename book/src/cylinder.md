@@ -7,6 +7,8 @@ Set one radius to zero to make a cone.
 
 ```puppet
 Cylinder pillar { radius_top: 0.5 radius_bottom: 0.5 height: 2 }
+
+Model { input: pillar output: "cylinder.glb" }
 ```
 
 Optional [name](names.md) · Any [child blocks](syntax.md#nesting)
@@ -69,5 +71,5 @@ The roof starts at Y = 2.6 m, level with the tower's top. Its tip reaches
 Y = 3.6 m. Each part occupies a separate GLB node.
 
 ```sh
-cargo run -- bake examples/cylinder.puppet -o output/cylinder.glb
+cargo run -- bake examples/cylinder.puppet
 ```

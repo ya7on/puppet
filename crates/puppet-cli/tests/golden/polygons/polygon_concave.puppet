@@ -5,3 +5,5 @@ ExtrudedPolygon bracket {
     ]
     height: 0.75
 }
+
+Model { input: bracket output: "model.glb" }

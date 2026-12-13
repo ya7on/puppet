@@ -15,14 +15,13 @@ for scene construction. Call it directly when a scene is needed.
 
 Use `check_with_textures(&document)` for validation with external files.
 The returned `CheckReport` contains the same warnings as `check` plus
-the texture paths from all materials in declaration order. The caller
+the texture paths from all materials and the declared outputs in source order. The caller
 loads those files. This path also discards generated animation samples.
 
 ## Built-in classes
 
 The [class declarations](../../crates/puppet-core/src/classes.rs) define a
-single-inheritance hierarchy. All current built-ins are concrete.
-Only concrete classes can start blocks. `Object` groups
+single-inheritance hierarchy. Only concrete classes can start blocks. `Object` groups
 declarations and defines no properties. `Spatial` extends `Object` with
 position, rotation and scale. `Box`, `Plane`, `Cylinder`, `Sphere`, `Capsule`,
 `Torus`, `Prism` and `ExtrudedPolygon` extend `Spatial` directly. Each declares
@@ -30,11 +29,13 @@ the shared `material` parameter alongside its shape parameters.
 `Animation` and `Track` extend `Object` directly and contribute no spatial node.
 `Material` extends `Object` directly and defines color, surface factors and texture paths.
 Lookup is case-sensitive. Any block can contain any class. Nesting does
-not supply property values. The document must contain at least one shape
-at any depth. Optional instance names are unique across the document.
+not supply property values. A document requires at least one Model. Each selects a subtree with geometry. Optional instance names are unique across the document.
 
 | Parameter | Type | Omission | Meaning |
 | --- | --- | --- | --- |
+| `output` | String | Required | Source-relative file path inherited from abstract Resource |
+| `input` | `Ref<Spatial>` | Required | Model root |
+| `animations` | `Array<Ref<Animation>>` | Optional | Ordered clips selected for this model |
 | `tracks` | `Array<Ref<Track>>` | Required | Nonempty explicit membership |
 | `target` | `Ref<Object>` | Required | Object whose local transform changes |
 | `parameter` | String | Required | Case-sensitive component name |
@@ -226,7 +227,7 @@ The tree borrows the registry used for validation. Lowering returns
 class ID or property slot. This is an internal error independent of source diagnostics.
 
 The [scene builder](../../crates/puppet-core/src/lowering/scene.rs) visits
-the HIR in depth-first source order. It skips `Object` and `Material` while
+the HIR in depth-first source order. It skips `Object`, `Model` and `Material` while
 passing the nearest spatial ancestor down both kinds of declaration.
 `Spatial` creates a node with `NodeContent::Empty`. Shapes create
 `NodeContent::Geometry` with both geometry and a material ID.
@@ -264,6 +265,19 @@ argument has `Default` origin. An explicit zero stays zero.
 To add a primitive using existing parameter types, declare and register its
 class, implement lowering and mesh generation for its geometry, and test it.
 The parser and exporter remain independent of the class hierarchy.
+
+## Declared exports
+
+Use `analyze` and iterate over `analysis.models()` to export a complete file.
+Each `Model` borrows the analysis. Its `output()` is relative to the source
+directory and `scene()` constructs an independent subtree on demand. Missing
+exports give P004. Empty selections, duplicate output strings, repeated clips
+and out-of-subtree animation targets give P005. The CLI checks filesystem aliases.
+A model without an animation list is static.
+
+Use `analyze_scene` for in-memory geometry fragments that have no exports.
+It requires geometry and still validates any explicit models. For both APIs
+`into_scene()` returns all roots and animations in the document.
 
 ## Independent subtrees
 

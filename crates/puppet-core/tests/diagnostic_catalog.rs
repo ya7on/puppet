@@ -1,10 +1,10 @@
-use puppet_core::analyze;
+use puppet_core::analyze_scene;
 use puppet_parser::{Diagnostic, DiagnosticCode, parse};
 
 #[track_caller]
 fn only_error(source: &str) -> Diagnostic {
     let doc = parse(source).unwrap();
-    let errors = analyze(&doc).unwrap_err();
+    let errors = analyze_scene(&doc).unwrap_err();
     let [error] = errors
         .try_into()
         .expect("expected a single catalog diagnostic");
@@ -21,7 +21,7 @@ fn unknown_block_lists_all_classes_in_declaration_order() {
     );
     assert_eq!(
         error.label,
-        "unknown block, expected one of: Object, Spatial, Box, Plane, Cylinder, Sphere, Capsule, Torus, Prism, ExtrudedPolygon, Material, Animation, Track",
+        "unknown block, expected one of: Object, Spatial, Box, Plane, Cylinder, Sphere, Capsule, Torus, Prism, ExtrudedPolygon, Material, Animation, Track, Model",
         "complete built-in catalog"
     );
     assert_eq!(

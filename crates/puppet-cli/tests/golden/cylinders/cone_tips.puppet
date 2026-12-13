@@ -1,2 +1,6 @@
-Cylinder up { radius_top: 0 radius_bottom: 1 height: 2 segments: 3 }
-Cylinder down { radius_top: 1 radius_bottom: 0 height: 2 segments: 5 position_x: 3 }
+Spatial assembly {
+    Cylinder up { radius_top: 0 radius_bottom: 1 height: 2 segments: 3 }
+    Cylinder down { radius_top: 1 radius_bottom: 0 height: 2 segments: 5 position_x: 3 }
+}
+
+Model { input: assembly output: "model.glb" }

@@ -3,3 +3,5 @@ Box cube {
     height: 1
     depth: 1
 }
+
+Model { input: cube output: "cube.glb" }

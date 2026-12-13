@@ -1,1 +1,3 @@
 Cylinder base { radius_top: 0.4 radius_bottom: 1.2 height: 2 segments: 7 }
+
+Model { input: base output: "model.glb" }

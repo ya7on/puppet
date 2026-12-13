@@ -1,4 +1,4 @@
-use puppet_core::{Color, analyze};
+use puppet_core::{Color, analyze_scene};
 use puppet_parser::{
     Diagnostic,
     DiagnosticCode::{self, *},
@@ -18,7 +18,7 @@ fn references_preserve_identity_across_declaration_order_and_meshing() {
          Box third { width:1 height:1 depth:1 material:paint }",
     )
     .unwrap();
-    let scene = analyze(&doc).unwrap().into_scene();
+    let scene = analyze_scene(&doc).unwrap().into_scene();
     let [a, plain, b, c] = scene.nodes() else {
         panic!()
     };
@@ -54,7 +54,7 @@ fn references_preserve_identity_across_declaration_order_and_meshing() {
 #[track_caller]
 fn one_error(source: &str, code: DiagnosticCode) -> Diagnostic {
     let doc = parse(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
-    let errors = analyze(&doc).expect_err(source);
+    let errors = analyze_scene(&doc).expect_err(source);
     assert_eq!(errors.len(), 1, "{source}: {errors:?}");
     let error = errors.into_iter().next().unwrap();
     assert_eq!(error.code, code, "{source}: {error:?}");
@@ -243,7 +243,7 @@ fn unused_materials_warn_once_in_source_order_at_the_declaration() {
         Cylinder {radius_top:1 radius_bottom:1 height:1 material:paint}
         Material last {}";
     let doc = parse_source(SourceId(42), source).unwrap();
-    let analysis = analyze(&doc).unwrap();
+    let analysis = analyze_scene(&doc).unwrap();
     let warnings = analysis.warnings();
     assert_eq!(warnings.len(), 3, "{warnings:?}");
     for (warning, token) in warnings.iter().zip(["spare", "Material", "last"]) {
@@ -275,7 +275,7 @@ fn forward_and_shared_material_references_are_uses() {
         Box {width:1 height:1 depth:1 material:shared}",
     )
     .unwrap();
-    let analysis = analyze(&doc).unwrap();
+    let analysis = analyze_scene(&doc).unwrap();
     assert!(analysis.warnings().is_empty(), "{analysis:?}");
 }
 
@@ -288,7 +288,7 @@ fn nested_materials_resolve_forward_and_across_branches() {
         Sphere last { radius:3 material:paint }",
     )
     .unwrap();
-    let analysis = analyze(&doc).unwrap();
+    let analysis = analyze_scene(&doc).unwrap();
     assert!(analysis.warnings().is_empty(), "paint is referenced");
     let scene = analysis.into_scene();
     let names: Vec<_> = scene
@@ -349,7 +349,7 @@ fn nested_materials_only_count_as_used_by_explicit_reference() {
         Box { width:1 height:2 depth:3 material:used }
     } Material last {}";
     let doc = parse(source).unwrap();
-    let analysis = analyze(&doc).unwrap();
+    let analysis = analyze_scene(&doc).unwrap();
     let warnings: Vec<_> = analysis
         .warnings()
         .iter()
@@ -387,7 +387,7 @@ fn a_material_declared_inside_a_shape_needs_an_explicit_reference() {
             "Box {{ width:1 height:1 depth:1 {property} Material red {{ albedo_color:#ff0000 }} }}"
         ))
         .unwrap();
-        let analysis = analyze(&doc).unwrap();
+        let analysis = analyze_scene(&doc).unwrap();
         assert_eq!(
             analysis.warnings().len(),
             warnings,
@@ -414,12 +414,13 @@ fn texture_paths_and_explicit_factors_survive_meshing() {
             roughness_texture:"rough.png" roughness:0.5
             albedo_texture:"paint blue.jpg"
         }
-        Sphere { radius:1 material:iron }
+        Sphere ball { radius:1 material:iron }
+        Model { input:ball output:"ball.glb" }
         Plane { width:1 depth:1 material:paint }
     "#,
     )
     .unwrap();
-    let analysis = analyze(&doc).unwrap();
+    let analysis = analyze_scene(&doc).unwrap();
     let inputs: Vec<_> = analysis.material_textures().collect();
     let report = puppet_core::check_with_textures(&doc).unwrap();
     assert_eq!(report.warnings, analysis.warnings());

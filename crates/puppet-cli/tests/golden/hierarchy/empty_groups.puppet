@@ -1,3 +1,7 @@
-Spatial empty {}
-Object logical {}
-Box { width: 2 height: 1 depth: 0.5 }
+Spatial assembly {
+    Spatial empty {}
+    Object logical {}
+    Box { width: 2 height: 1 depth: 0.5 }
+}
+
+Model { input: assembly output: "model.glb" }

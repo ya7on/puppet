@@ -4,7 +4,7 @@ use gltf::{
     buffer::{Source, Target},
     mesh::Mode,
 };
-use puppet_core::analyze;
+use puppet_core::analyze_scene;
 use puppet_gltf::{ExportError, write_glb};
 use puppet_parser::parse;
 
@@ -23,7 +23,7 @@ fn multiple_meshes_round_trip_through_the_binary_container() {
          Material sand { albedo_color:#E8CD97 }",
     )
     .unwrap();
-    let scene = analyze(&ast).unwrap().into_scene().into_meshes();
+    let scene = analyze_scene(&ast).unwrap().into_scene().into_meshes();
     let mut bytes = Vec::new();
     write_glb(&scene, &mut bytes).unwrap();
 
@@ -120,11 +120,18 @@ fn multiple_meshes_round_trip_through_the_binary_container() {
 #[test]
 fn each_stream_has_its_own_tightly_packed_aligned_view() {
     let ast = parse(include_str!("../../../examples/box.puppet")).unwrap();
-    let scene = analyze(&ast).unwrap().into_scene().into_meshes();
+    let scene = analyze_scene(&ast).unwrap().into_scene().into_meshes();
     let mut bytes = Vec::new();
     write_glb(&scene, &mut bytes).unwrap();
     let glb = Gltf::from_slice(&bytes).unwrap();
-    assert_eq!(glb.views().len(), 4 * scene.nodes().len());
+    assert_eq!(
+        glb.views().len(),
+        4 * scene
+            .nodes()
+            .iter()
+            .filter(|n| n.geometry().is_some())
+            .count()
+    );
     assert_eq!(glb.accessors().len(), glb.views().len());
 
     let mut offset = 0;
@@ -173,7 +180,7 @@ fn each_stream_has_its_own_tightly_packed_aligned_view() {
 
 #[test]
 fn propagates_write_failures() {
-    let scene = analyze(&parse("Box {width:1 height:1 depth:1}").unwrap())
+    let scene = analyze_scene(&parse("Box {width:1 height:1 depth:1}").unwrap())
         .unwrap()
         .into_scene()
         .into_meshes();
@@ -196,7 +203,7 @@ fn exported_node_scales_then_rotates_in_intrinsic_yxz_then_translates() {
                scale_x:2 scale_y:3 scale_z:4 }",
     )
     .unwrap();
-    let scene = analyze(&ast).unwrap().into_scene().into_meshes();
+    let scene = analyze_scene(&ast).unwrap().into_scene().into_meshes();
     let mut bytes = Vec::new();
     write_glb(&scene, &mut bytes).unwrap();
     let glb = Gltf::from_slice(&bytes).unwrap();
@@ -228,7 +235,7 @@ fn large_exact_angles_export_the_same_orientation_as_their_remainder() {
          Sphere { radius:1 rotation_y:16 }",
     )
     .unwrap();
-    let scene = analyze(&ast).unwrap().into_scene().into_meshes();
+    let scene = analyze_scene(&ast).unwrap().into_scene().into_meshes();
     let mut bytes = Vec::new();
     write_glb(&scene, &mut bytes).unwrap();
     let glb = Gltf::from_slice(&bytes).unwrap();

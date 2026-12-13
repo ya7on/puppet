@@ -1,2 +1,4 @@
 Material paint { albedo_color: #FFFFFF metallic: 0 roughness: 1 }
-Plane { width: 1 depth: 1 material: paint }
+Plane part { width: 1 depth: 1 material: paint }
+
+Model { input: part output: "model.glb" }

@@ -7,6 +7,8 @@ centered on the origin, with its front facing +Y.
 
 ```puppet
 Plane floor { width: 6 depth: 4 }
+
+Model { input: floor output: "plane.glb" }
 ```
 
 Optional [name](names.md) · Any [child blocks](syntax.md#nesting)
@@ -51,5 +53,5 @@ floor's negative Z edge. Its depth of 3 m becomes its vertical span.
 A center at Y = 1.5 m puts its bottom edge on the floor.
 
 ```sh
-cargo run -- bake examples/plane.puppet -o output/plane.glb
+cargo run -- bake examples/plane.puppet
 ```

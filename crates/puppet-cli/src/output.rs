@@ -25,6 +25,29 @@ fn resolve(path: &Path) -> Result<PathBuf, CliError<'_>> {
         .map_err(|error| CliError::Resolve(path, error))
 }
 
+// Resolve existing prefixes without creating directories during check.
+// A missing component followed by ".." can lead back to an existing input.
+fn prospective_directory(path: &Path) -> Result<PathBuf, CliError<'_>> {
+    let absolute = std::path::absolute(path).map_err(|e| CliError::Resolve(path, e))?;
+    let mut resolved = PathBuf::new();
+    for component in absolute.components() {
+        if component == std::path::Component::ParentDir {
+            resolved.pop();
+        } else {
+            resolved.push(component);
+            if resolved
+                .try_exists()
+                .map_err(|e| CliError::Resolve(path, e))?
+            {
+                resolved = resolved
+                    .canonicalize()
+                    .map_err(|e| CliError::Resolve(path, e))?;
+            }
+        }
+    }
+    Ok(resolved)
+}
+
 fn destination(path: &Path) -> Result<PathBuf, CliError<'_>> {
     let invalid = || {
         CliError::Write(
@@ -41,12 +64,13 @@ fn destination(path: &Path) -> Result<PathBuf, CliError<'_>> {
     {
         return Err(invalid());
     }
-    match fs::metadata(path) {
-        Ok(metadata) if metadata.is_file() => resolve(path),
+    let candidate = prospective_directory(directory(path))?.join(name);
+    match fs::metadata(&candidate) {
+        Ok(metadata) if metadata.is_file() => candidate
+            .canonicalize()
+            .map_err(|e| CliError::Resolve(path, e)),
         Ok(_) => Err(invalid()),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {
-            Ok(resolve(directory(path))?.join(name))
-        }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(candidate),
         Err(error) => Err(CliError::Resolve(path, error)),
     }
 }
@@ -61,9 +85,18 @@ fn prepare<'a, T>(
         let parent = directory(path);
         fs::create_dir_all(parent).map_err(|e| CliError::CreateDirectory(parent, e))?;
     }
+    check(input, textures, outputs.iter().map(|&(path, _)| path))?;
+    check_volume_names(outputs)
+}
+
+pub fn check<'a>(
+    input: &'a Path,
+    textures: &HashSet<PathBuf>,
+    outputs: impl Iterator<Item = &'a Path>,
+) -> Result<(), CliError<'a>> {
     let source = resolve(input)?;
     let mut destinations = HashMap::new();
-    for &(output, _) in outputs {
+    for output in outputs {
         let path = destination(output)?;
         if path == source {
             return Err(CliError::SameFile { input, output });
@@ -75,7 +108,14 @@ fn prepare<'a, T>(
             return Err(CliError::DuplicateOutput(first, output));
         }
     }
-    check_volume_names(outputs)
+    for (path, &output) in &destinations {
+        for ancestor in path.ancestors().skip(1) {
+            if let Some(&other) = destinations.get(ancestor) {
+                return Err(CliError::DuplicateOutput(other, output));
+            }
+        }
+    }
+    Ok(())
 }
 
 // Missing leaves cannot be canonicalized. Let the destination volume compare

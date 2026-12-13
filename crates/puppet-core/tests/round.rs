@@ -1,6 +1,6 @@
 mod common;
 
-use puppet_core::{Mesh, Primitive, Scene, analyze};
+use puppet_core::{Mesh, Primitive, Scene, analyze_scene};
 use puppet_parser::{
     DiagnosticCode::{InvalidStructure, InvalidValue, MissingDeclaration},
     parse,
@@ -9,7 +9,7 @@ use puppet_parser::{
 #[track_caller]
 fn scene(source: &str) -> Scene {
     let doc = parse(source).unwrap();
-    let analysis = analyze(&doc).expect(source);
+    let analysis = analyze_scene(&doc).expect(source);
     assert!(analysis.warnings().is_empty(), "{source}");
     analysis.into_scene()
 }
@@ -17,7 +17,7 @@ fn scene(source: &str) -> Scene {
 #[test]
 fn figure_keeps_dimensions_default_segments_and_shared_material() {
     let figure = scene(include_str!("../../../examples/figure.puppet"));
-    let [body, head] = figure.nodes() else {
+    let [_, body, head] = figure.nodes() else {
         panic!("expected body and head")
     };
     assert_eq!(
@@ -38,7 +38,7 @@ fn figure_keeps_dimensions_default_segments_and_shared_material() {
         "head"
     );
     let meshes = figure.into_meshes();
-    let [body, head] = meshes.nodes() else {
+    let [_, body, head] = meshes.nodes() else {
         panic!("expected two meshes")
     };
     assert_eq!(body.name.as_deref(), Some("body"), "first node");
@@ -104,7 +104,7 @@ fn rejects_missing_extra_and_invalid_properties_without_cascading() {
         ),
         ("Sphere {radius:1 segments:4.0}", InvalidValue, "integer"),
     ] {
-        let errors = analyze(&parse(source).unwrap()).expect_err(source);
+        let errors = analyze_scene(&parse(source).unwrap()).expect_err(source);
         assert_eq!(errors.len(), 1, "{source}: {errors:?}");
         assert_eq!(errors[0].code, code, "{source}");
         assert!(errors[0].message.contains(detail), "{source}: {errors:?}");
@@ -119,7 +119,7 @@ fn short_capsule_marks_both_dimensions_even_with_invalid_segments() {
         "radius:1 segments:0 height:1.99",
     ] {
         let source = format!("Capsule {{ {body} }}");
-        let errors = analyze(&parse(&source).unwrap()).unwrap_err();
+        let errors = analyze_scene(&parse(&source).unwrap()).unwrap_err();
         assert_eq!(
             errors.len(),
             1 + usize::from(body.contains("segments")),
@@ -147,7 +147,7 @@ fn rejects_collapsed_latitudes_and_sectors_at_float_limits() {
         format!("Sphere {{radius:{tiny} segments:32}}"),
         "Capsule {radius:1 height:1000000000}".to_owned(),
     ] {
-        let errors = analyze(&parse(&source).unwrap()).unwrap_err();
+        let errors = analyze_scene(&parse(&source).unwrap()).unwrap_err();
         assert_eq!(errors.len(), 1, "{source}");
         assert_eq!(errors[0].code, InvalidValue, "{source}");
         assert!(errors[0].label.contains("collapses"), "{source}");
@@ -161,7 +161,7 @@ fn torus_marks_both_radii_when_the_hole_leaves_no_tube() {
         ("radius_inner:2 radius_outer: 1 segments:0", "2"),
     ] {
         let source = format!("Torus {{ {body} }}");
-        let errors = analyze(&parse(&source).unwrap()).unwrap_err();
+        let errors = analyze_scene(&parse(&source).unwrap()).unwrap_err();
         assert_eq!(
             errors.len(),
             1 + usize::from(body.contains("segments")),
@@ -242,7 +242,7 @@ fn capsule_cannot_lose_its_straight_section_to_rounding() {
     let radius = f32::from_bits(2);
     let height = f32::from_bits(5);
     let source = format!("Capsule {{radius:{radius} height:{height} segments:4}}");
-    let errors = analyze(&parse(&source).unwrap()).unwrap_err();
+    let errors = analyze_scene(&parse(&source).unwrap()).unwrap_err();
     assert_eq!(errors.len(), 1, "{source}");
     let error = &errors[0];
     assert_eq!(error.code, InvalidValue, "{source}");

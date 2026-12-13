@@ -43,9 +43,9 @@ fn bind_spatial_or_box(class: &ResolvedClass) -> Result<Plan, BindingError> {
 }
 
 #[test]
-fn every_builtin_rejects_extra_properties_regardless_of_omission_rules() {
+fn every_concrete_builtin_rejects_extra_properties_regardless_of_omission_rules() {
     let registry = ClassRegistry::new(crate::classes::BUILTINS).unwrap();
-    for original in registry.classes() {
+    for original in registry.classes().iter().filter(|class| !class.is_abstract) {
         for (case, requirement) in [
             ("required", Requirement::Required),
             ("optional", Requirement::Optional),
@@ -453,7 +453,7 @@ fn box_geometry_checks_follow_inherited_slots_and_preserve_error_order() {
                           Panel {{depth:0 width:{tiny}}}"
     );
     let doc = puppet_parser::parse(&source).unwrap();
-    let errors = lowering.analyze(&doc).unwrap_err();
+    let errors = lowering.analyze_scene(&doc).unwrap_err();
     let expected = [
         ("width", tiny.as_str(), "too small to halve"),
         ("height", "-2", "must be positive"),
@@ -499,7 +499,7 @@ fn box_dimensions_pass_generic_checks_before_geometry_validation() {
         tree.properties(tree.roots[0])[width].unwrap().value(),
         Value::Float(f32::from_bits(1))
     );
-    let errors = lowering.analyze(&doc).unwrap_err();
+    let errors = lowering.analyze_scene(&doc).unwrap_err();
     assert_eq!(errors.len(), 1);
     assert!(errors[0].label.contains("half"));
 }
@@ -559,7 +559,7 @@ fn cylinder_binding_accepts_equivalent_bounds_and_reordered_slots() {
     let lowering = Lowering::bind(registry).unwrap();
     let doc = puppet_parser::parse("Cylinder {height:3 radius_top:0 radius_bottom:2 position_y:1}")
         .unwrap();
-    let scene = lowering.analyze(&doc).unwrap().into_scene();
+    let scene = lowering.analyze_scene(&doc).unwrap().into_scene();
     assert_eq!(scene.nodes()[0].transform.position, [0., 1., 0.]);
     assert_eq!(
         *scene.nodes()[0].geometry().unwrap(),
@@ -599,7 +599,7 @@ fn missing_geometry_lists_shapes_by_conversion_plan() {
 
     for source in ["", "Material paint {}"] {
         let doc = puppet_parser::parse(source).unwrap();
-        let errors = lowering.analyze(&doc).unwrap_err();
+        let errors = lowering.analyze_scene(&doc).unwrap_err();
         assert_eq!(errors.len(), 1, "{source:?}: {errors:?}");
         let error = &errors[0];
         assert_eq!(
@@ -830,7 +830,7 @@ fn a_concrete_box_can_bind_dimensions_from_an_abstract_base() {
     .unwrap();
     let lowering = Lowering::bind(registry).expect("only the concrete box needs a conversion");
     let doc = puppet_parser::parse("Box {width:1 height:2 depth:3}").unwrap();
-    let scene = lowering.analyze(&doc).unwrap().into_scene();
+    let scene = lowering.analyze_scene(&doc).unwrap().into_scene();
     assert_eq!(
         scene.nodes()[0].geometry(),
         Some(&Primitive::Box { size: [1., 2., 3.] }),

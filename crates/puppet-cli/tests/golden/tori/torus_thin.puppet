@@ -1,1 +1,3 @@
 Torus band { radius_inner: 0.999 radius_outer: 1 segments: 17 }
+
+Model { input: band output: "model.glb" }

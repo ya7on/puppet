@@ -2,3 +2,5 @@ Box base {
     width: 2 height: 1 depth: 2
     Sphere ball { radius: 0.5 position_y: 1 }
 }
+
+Model { input: base output: "model.glb" }

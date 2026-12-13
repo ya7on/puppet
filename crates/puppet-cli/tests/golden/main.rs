@@ -31,11 +31,11 @@ fn check_model(name: &str, expected: Hashes<'_>) {
     let source = Path::new(FIXTURES).join(name);
     let tmp = tempdir().unwrap();
     let destination = tmp.path().join("model.glb");
+    let copy = tmp.path().join("model.puppet");
+    fs::copy(&source, &copy).unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_puppet"))
         .arg("bake")
-        .arg(&source)
-        .arg("-o")
-        .arg(&destination)
+        .arg(&copy)
         .output()
         .unwrap();
     assert!(
@@ -71,8 +71,8 @@ macro_rules! golden_tests {
 }
 
 const BOX: Hashes<'static> = Hashes {
-    glb: "2152b2ac40b8583defa6672a59abf8ea5d54618672b0207e4f501b1dac71c3be",
-    json: "5890bfa4cf73b3a9e27d139a7fa6858516a3bb25a76d3cc8507afe03491738bd",
+    glb: "3b23fcdb88c4fee003d084072e8156d7f0cdd578a375e85629e053ce711beafb",
+    json: "ecfef4c66bef49be0db6b229de05bdfcb40a68d3794dc17c8ca471bf6e34fed6",
     bin: "36308ca4fe86064a3d4f8cbb6263ad0785b80c4a5b5a5561e6733a56fe0bbdac",
 };
 

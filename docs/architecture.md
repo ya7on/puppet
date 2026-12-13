@@ -4,7 +4,7 @@ The root [Cargo.toml](../Cargo.toml) defines the Rust workspace and dependency v
 
 | Crate | Responsibility |
 | --- | --- |
-| [puppet-cli](puppet-cli/README.md) | Resolves paths, drives compilation, prints diagnostics, publishes the output file and optionally opens it. |
+| [puppet-cli](puppet-cli/README.md) | Resolves paths, drives compilation, prints diagnostics, publishes files and optionally opens the first model. |
 | [puppet-parser](puppet-parser/README.md) | Tokenizes source text, builds a generic AST, and renders source diagnostics. |
 | [puppet-core](puppet-core/README.md) | Resolves built-in classes, validates and lints the object tree, builds a typed scene, and generates triangle meshes. |
 | [puppet-gltf](puppet-gltf/README.md) | Encodes meshed scenes as self-contained GLB files. |
@@ -36,7 +36,7 @@ The [motion compiler](../crates/puppet-core/src/lowering/motion.rs) resolves
 explicit track lists, validates local components and samples corresponding
 XYZ channels after all declarations have values. It samples each key's
 outgoing curve before converting rotation intervals to short arcs. No parser or exporter code
-needs to resolve property names. After checking for a shape anywhere in the tree, [lint rules](../crates/puppet-core/src/lint/mod.rs)
+needs to resolve property names. After checking [model exports](../crates/puppet-core/src/lowering/model.rs) and their animation targets, [lint rules](../crates/puppet-core/src/lint/mod.rs)
 inspect the complete tree. They report warnings before lowering drops unused resources.
 
 Lowering owns the registry and binds a conversion explicitly for each concrete
@@ -47,7 +47,7 @@ Lowering assembles the nine spatial properties into a node
 The HIR borrows that registry so lowering can check its identity before
 reading class IDs or property slots. The [scene builder](../crates/puppet-core/src/lowering/scene.rs)
 projects this tree onto spatial nodes. Each shape and `Spatial` group attaches
-to its nearest spatial ancestor. `Object`, `Material`, `Animation` and `Track` preserve grouping in
+to its nearest spatial ancestor. `Object`, `Model`, `Material`, `Animation` and `Track` preserve grouping in
 the HIR but contribute no nodes. The resulting `Scene<Primitive>` stores an
 ordered root list and a flat node table linked by scene-local `NodeId` values.
 Scene construction maps animation targets to those same IDs and supplies
@@ -66,8 +66,8 @@ without accessing the filesystem. The `check` command calls
 `puppet_core::check_with_textures` to get warnings and paths while the
 sampler discards each generated key after checking it. The `bake` command
 calls `analyze` to retain the sampled channels, collects paths from
-`Analysis::material_textures()`, calls `Analysis::into_scene()` and converts
-the resulting scene to meshes. Each primitive generates its own UV layout
+`Analysis::material_textures()`, iterates over `Analysis::models()` and converts
+each selected scene to meshes. Each primitive generates its own UV layout
 alongside the positions and normals. The exporter writes the resulting
 coordinates as `TEXCOORD_0`.
 The exporter maps `Scene<Mesh>`

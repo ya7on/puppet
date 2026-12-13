@@ -114,7 +114,8 @@ Each model in [`tests/golden`](../crates/puppet-cli/tests/golden/) has a separat
 Rust test named after its group and file stem. For example,
 [`round.rs`](../crates/puppet-cli/tests/golden/round.rs) holds the expected
 SHA-256 digests for the [sphere and capsule models](../crates/puppet-cli/tests/golden/round/).
-Each test bakes its model into a temporary directory.
+Each test copies its source into a temporary directory. Declare a named root
+and a Model with `output: "model.glb"` in every fixture.
 The digests cover the whole GLB and the raw JSON and BIN chunk payloads,
 including padding. The whole-file hash also covers the headers.
 A JSON change can affect names, transforms, materials, animation targets
@@ -152,34 +153,34 @@ To check the exported assets independently, bake the examples and run the
 command-line tool on each file.
 
 ```sh
-cargo run -- bake examples/beam.puppet -o output/beam.glb
-cargo run -- bake examples/box.puppet -o output/box.glb
-cargo run -- bake examples/cube.puppet -o output/cube.glb
-cargo run -- bake examples/cylinder.puppet -o output/cylinder.glb
-cargo run -- bake examples/extruded_polygon.puppet -o output/extruded_polygon.glb
-cargo run -- bake examples/figure.puppet -o output/figure.glb
-cargo run -- bake examples/hierarchy.puppet -o output/hierarchy.glb
-cargo run -- bake examples/jump.puppet -o output/jump.glb
-cargo run -- bake examples/materials.puppet -o output/materials.glb
-cargo run -- bake examples/plane.puppet -o output/plane.glb
-cargo run -- bake examples/prism.puppet -o output/prism.glb
-cargo run -- bake examples/textures.puppet -o output/textures.glb
-cargo run -- bake examples/torus.puppet -o output/torus.glb
-cargo run -- bake examples/red_cube.puppet -o output/red_cube.glb
-gltf_validator output/beam.glb
-gltf_validator output/box.glb
-gltf_validator output/cube.glb
-gltf_validator output/cylinder.glb
-gltf_validator output/extruded_polygon.glb
-gltf_validator output/figure.glb
-gltf_validator output/hierarchy.glb
-gltf_validator output/jump.glb
-gltf_validator output/materials.glb
-gltf_validator output/plane.glb
-gltf_validator output/prism.glb
-gltf_validator output/textures.glb
-gltf_validator output/torus.glb
-gltf_validator output/red_cube.glb
+cargo run -- bake examples/beam.puppet
+cargo run -- bake examples/box.puppet
+cargo run -- bake examples/cube.puppet
+cargo run -- bake examples/cylinder.puppet
+cargo run -- bake examples/extruded_polygon.puppet
+cargo run -- bake examples/figure.puppet
+cargo run -- bake examples/hierarchy.puppet
+cargo run -- bake examples/jump.puppet
+cargo run -- bake examples/materials.puppet
+cargo run -- bake examples/plane.puppet
+cargo run -- bake examples/prism.puppet
+cargo run -- bake examples/textures.puppet
+cargo run -- bake examples/torus.puppet
+cargo run -- bake examples/red_cube.puppet
+gltf_validator examples/beam.glb
+gltf_validator examples/box.glb
+gltf_validator examples/cube.glb
+gltf_validator examples/cylinder.glb
+gltf_validator examples/extruded_polygon.glb
+gltf_validator examples/figure.glb
+gltf_validator examples/hierarchy.glb
+gltf_validator examples/jump.glb
+gltf_validator examples/materials.glb
+gltf_validator examples/plane.glb
+gltf_validator examples/prism.glb
+gltf_validator examples/textures.glb
+gltf_validator examples/torus.glb
+gltf_validator examples/red_cube.glb
 ```
 
 Check each report for errors and warnings. The round-trip tests in
