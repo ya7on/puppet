@@ -609,10 +609,22 @@ fn missing_geometry_lists_shapes_by_conversion_plan() {
 
 #[test]
 fn rejects_incompatible_material_slots_before_lowering() {
-    use crate::classes::{ALBEDO_COLOR, MATERIAL, MATERIAL_REF, METALLIC, ROUGHNESS};
+    use crate::classes::{
+        ALBEDO_COLOR, ALBEDO_TEXTURE, MATERIAL, MATERIAL_REF, METALLIC, METALLIC_TEXTURE,
+        ROUGHNESS, ROUGHNESS_TEXTURE,
+    };
 
     for (scenario, parameters) in [
-        ("missing albedo_color", &[METALLIC, ROUGHNESS][..]),
+        (
+            "missing albedo_color",
+            &[
+                METALLIC,
+                ROUGHNESS,
+                ALBEDO_TEXTURE,
+                METALLIC_TEXTURE,
+                ROUGHNESS_TEXTURE,
+            ][..],
+        ),
         (
             "optional albedo_color without a default",
             &[
@@ -622,6 +634,9 @@ fn rejects_incompatible_material_slots_before_lowering() {
                 },
                 METALLIC,
                 ROUGHNESS,
+                ALBEDO_TEXTURE,
+                METALLIC_TEXTURE,
+                ROUGHNESS_TEXTURE,
             ],
         ),
         (
@@ -633,6 +648,9 @@ fn rejects_incompatible_material_slots_before_lowering() {
                     ..METALLIC
                 },
                 ROUGHNESS,
+                ALBEDO_TEXTURE,
+                METALLIC_TEXTURE,
+                ROUGHNESS_TEXTURE,
             ],
         ),
         (
@@ -644,6 +662,9 @@ fn rejects_incompatible_material_slots_before_lowering() {
                     requirement: METALLIC.requirement,
                     ..ROUGHNESS
                 },
+                ALBEDO_TEXTURE,
+                METALLIC_TEXTURE,
+                ROUGHNESS_TEXTURE,
             ],
         ),
     ] {

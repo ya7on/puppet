@@ -29,8 +29,8 @@ in this example.
 A model needs at least one shape. Choose a [`Box`](box.md), [`Prism`](prism.md), [`Plane`](plane.md),
 [`Cylinder`](cylinder.md), [`Sphere`](sphere.md), [`Capsule`](capsule.md), [`Torus`](torus.md)
 or [`ExtrudedPolygon`](extruded-polygon.md).
-Optional [`Material` blocks](material.md#properties) set `albedo_color`,
-`metallic` and `roughness`. A file without a shape at any depth gives
+Optional [`Material` blocks](material.md#properties) set color, metallic and
+roughness values and [texture paths](material.md#texture-files). A file without a shape at any depth gives
 [P004](errors.md#p004).
 
 ## Nesting

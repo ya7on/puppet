@@ -163,13 +163,27 @@ a reference share one default material with the values below.
 | Property | Values | Default |
 | --- | --- | --- |
 | `albedo_color` | Opaque sRGB color in `#RRGGBB` form | `#FFFFFF` (white) |
-| `metallic` | From nonmetal (`0`) to metal (`1`) | `0` |
+| `metallic` | From nonmetal (`0`) to metal (`1`) | `0`, or `1` with a metallic map |
 | `roughness` | From smooth (`0`) to rough (`1`) | `1` |
 
-[Compare reflections](examples/materials.puppet) at different roughness
-values. To add an image, open the GLB in a 3D editor and use the generated
-[UV layout](https://ya7on.github.io/puppet/uv.html) in `TEXCOORD_0`.
-Puppet has no image paths or manual UV controls.
+[Compare reflections](examples/materials.puppet) or try the
+[textured bead](examples/textures.puppet) with any combination of these maps.
+
+```puppet
+Material enamel {
+    albedo_texture: "textures/enamel.png"
+    metallic_texture: "textures/metallic.png"
+    roughness_texture: "textures/roughness.png"
+}
+
+Sphere bead { radius: 1 segments: 96 material: enamel }
+```
+
+Use PNG or JPEG paths relative to the `.puppet` file. The color tints
+the opaque sRGB image. Metallic and roughness multiply linear grayscale
+maps (red channel). Those two maps must match in size when used together.
+`check` validates the images. `bake` embeds them in the GLB using the
+[generated UVs](https://ya7on.github.io/puppet/uv.html). UVs are fixed.
 
 ## Command reference
 
@@ -178,14 +192,14 @@ replace `cargo run --` with `puppet`.
 
 | Command | Result |
 | --- | --- |
-| [`cargo run -- check <INPUT>`](https://ya7on.github.io/puppet/check.html) | Validate the source and animation samples without keeping generated frames or writing a file. |
+| [`cargo run -- check <INPUT>`](https://ya7on.github.io/puppet/check.html) | Validate the source, textures and animation samples without keeping generated frames or writing a file. |
 | [`cargo run -- bake [--open] <INPUT> [-o <OUTPUT>]`](https://ya7on.github.io/puppet/bake.html) | Validate and save the GLB. Add `--open` to launch the default viewer. |
 
 Command-line paths override `PUPPET_INPUT` and `PUPPET_OUTPUT`. Only
 `bake` uses `PUPPET_OUTPUT`. Without `-o`, `--output` or an output
 environment variable, the GLB goes beside the source. Puppet creates
 missing directories and replaces an existing output only on success.
-It refuses to overwrite the source file.
+It refuses to overwrite the source file or a texture.
 
 ## Troubleshooting
 

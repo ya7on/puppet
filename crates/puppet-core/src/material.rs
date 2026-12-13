@@ -9,10 +9,18 @@ impl Color {
 }
 
 #[derive(Debug, PartialEq)]
+pub struct MaterialTextures {
+    pub albedo: Option<String>,
+    pub metallic: Option<String>,
+    pub roughness: Option<String>,
+}
+
+#[derive(Debug, PartialEq)]
 pub struct Material {
     /// Only the shared default material has no name.
     pub name: Option<String>,
     pub albedo_color: Color,
+    pub textures: MaterialTextures,
     /// From nonmetal (0) to metal (1).
     pub metallic: f32,
     /// From smooth (0) to rough (1).
@@ -23,6 +31,11 @@ impl Material {
     pub(crate) const DEFAULT: Self = Self {
         name: None,
         albedo_color: Color::WHITE,
+        textures: MaterialTextures {
+            albedo: None,
+            metallic: None,
+            roughness: None,
+        },
         metallic: 0.,
         roughness: 1.,
     };

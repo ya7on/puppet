@@ -54,13 +54,16 @@ the original values of unanimated components. Meshing preserves the channels.
 Only geometry nodes carry a `MaterialId`. Lowering assigns IDs in
 first-use order, sharing one default material across shapes with no explicit
 reference and preserving each referenced declaration separately. The registry, HIR and
-lowering stay private to `puppet-core` behind `check` and `analyze`.
+lowering stay private to `puppet-core` behind the validation and analysis APIs.
 
 Both commands run the same validation, motion sampler and lint rules.
-The `check` command calls `puppet_core::check` and prints the returned warnings.
-The sampler discards each generated key after checking it. The `bake`
-command calls `analyze` to retain the sampled channels, prints
-`Analysis::warnings()`, calls `Analysis::into_scene()` and converts
+The CLI prints warnings and supplies a reader to `puppet_gltf::Textures::load`
+for the declared maps. The exporter decodes and validates the images
+without accessing the filesystem. The `check` command calls
+`puppet_core::check_with_textures` to get warnings and paths while the
+sampler discards each generated key after checking it. The `bake` command
+calls `analyze` to retain the sampled channels, collects paths from
+`Analysis::material_textures()`, calls `Analysis::into_scene()` and converts
 the resulting scene to meshes. Each primitive generates its own UV layout
 alongside the positions and normals. The exporter writes the resulting
 coordinates as `TEXCOORD_0`.
@@ -68,7 +71,8 @@ The exporter maps `Scene<Mesh>`
 to a typed `gltf::json::Root` and an embedded buffer. It preserves root and child links and encodes each node's
 intrinsic YXZ rotation as a unit quaternion. It converts sRGB colors
 to linear factors, copies metallic and roughness unchanged and assigns
-material indices to mesh primitives. It writes the GLB to a
+material indices to mesh primitives. It embeds opaque albedo images and
+packs linear roughness and metallic maps into green and blue channels. It writes the GLB to a
 caller-supplied stream without interpreting Puppet block types. Animation samplers use typed channels and the same YXZ conversion as static nodes.
 Only the CLI accesses files.
 

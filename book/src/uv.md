@@ -1,10 +1,9 @@
 # UV mapping
 
 Every shape comes with a map for placing an image on its surface.
-[Build a model](bake.md), open the GLB in a 3D editor and assign an image
-using the first UV channel (`TEXCOORD_0`). The same map is available on
-shapes with named or default [materials](material.md). Puppet exports
-surface properties and coordinates. Assign the image in your editor.
+Set [texture paths](material.md#texture-files) on a material and assign it
+to the shape. [Bake the model](bake.md) to embed the images. Puppet exports
+the first UV channel (`TEXCOORD_0`) even for shapes without textures.
 
 U runs from 0 on the left of the image to 1 on the right. V runs from
 0 at the top to 1 at the bottom. Each shape uses its own unit square.
@@ -84,4 +83,4 @@ Place a stripe across the middle of the image to wrap it around the outer rim.
 
 The maps have no padding between regions. Filtering can blend adjacent
 colors, especially at a distance. Keep important details away from the
-edges. The source language has no image paths or manual UV controls.
+edges. The source language has no manual UV controls.

@@ -22,9 +22,9 @@ use std::sync::LazyLock;
 use puppet_parser::{Diagnostic, Document};
 
 pub use animation::{Animation, Channel, Keyframe, TransformProperty};
-pub use lowering::Analysis;
 use lowering::Lowering;
-pub use material::{Color, Material, MaterialId};
+pub use lowering::{Analysis, CheckReport};
+pub use material::{Color, Material, MaterialId, MaterialTextures};
 pub use mesh::Mesh;
 use registry::ClassRegistry;
 
@@ -36,6 +36,11 @@ static BUILTINS: LazyLock<Lowering> = LazyLock::new(|| {
 /// Return warnings or validation errors without retaining sampled animations.
 pub fn check(document: &Document) -> Result<Vec<Diagnostic>, Vec<Diagnostic>> {
     BUILTINS.check(document)
+}
+
+/// Return warnings and texture inputs without retaining sampled animations.
+pub fn check_with_textures(document: &Document) -> Result<CheckReport, Vec<Diagnostic>> {
+    BUILTINS.check_with_textures(document)
 }
 
 /// Validate and lint the document without constructing a scene.

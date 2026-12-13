@@ -5,6 +5,8 @@ use puppet_parser::DiagnosticCode;
 
 #[derive(Debug)]
 pub enum CliError<'a> {
+    Texture(&'a Path, String),
+    OverwriteTexture(&'a Path),
     Read(&'a Path, io::Error),
     CreateDirectory(&'a Path, io::Error),
     SameFile { input: &'a Path, output: &'a Path },
@@ -16,10 +18,13 @@ pub enum CliError<'a> {
 impl CliError<'_> {
     fn code(&self) -> DiagnosticCode {
         match self {
-            Self::Export(_, ExportError::Encode(_) | ExportError::SizeLimit) => {
-                DiagnosticCode::ExportError
-            }
+            Self::Export(
+                _,
+                ExportError::Encode(_) | ExportError::Texture(_) | ExportError::SizeLimit,
+            ) => DiagnosticCode::ExportError,
             Self::Read(..)
+            | Self::Texture(..)
+            | Self::OverwriteTexture(_)
             | Self::CreateDirectory(..)
             | Self::SameFile { .. }
             | Self::Write(..)
@@ -37,12 +42,17 @@ impl CliError<'_> {
             Self::CreateDirectory(..) => {
                 "Check that each parent is a directory and allows writing."
             }
-            Self::SameFile { .. } => "Choose a different output path with --output.",
+            Self::Texture(..) => {
+                "Check texture paths relative to the source and use compatible PNG or JPEG images."
+            }
+            Self::SameFile { .. } | Self::OverwriteTexture(_) => {
+                "Choose a different output path with --output."
+            }
             Self::Write(..) | Self::Export(_, ExportError::Write(_)) => {
                 "Check the output filename, write permissions and free space."
             }
             Self::Resolve(..) => "Check directory access and look for circular symbolic links.",
-            Self::Export(_, ExportError::Encode(_)) => {
+            Self::Export(_, ExportError::Encode(_) | ExportError::Texture(_)) => {
                 "Report the cause with a small model that reproduces the error."
             }
             Self::Export(_, ExportError::SizeLimit) => {
@@ -59,7 +69,7 @@ impl Error for CliError<'_> {
             | Self::CreateDirectory(_, error)
             | Self::Write(_, error)
             | Self::Resolve(_, error) => Some(error),
-            Self::SameFile { .. } => None,
+            Self::SameFile { .. } | Self::Texture(..) | Self::OverwriteTexture(_) => None,
             Self::Export(_, error) => Some(error),
         }
     }
@@ -71,6 +81,10 @@ impl fmt::Display for CliError<'_> {
         write!(f, "error[{code}]: ")?;
         let cause = self.source();
         match self {
+            Self::Texture(path, message) => report(f, message, path, cause),
+            Self::OverwriteTexture(path) => {
+                report(f, "Output would overwrite a texture", path, cause)
+            }
             Self::Read(path, _) => report(f, "Cannot read input file", path, cause),
             Self::CreateDirectory(path, _) => {
                 report(f, "Cannot create output directory", path, cause)

@@ -6,12 +6,13 @@
 | Variant | Meaning |
 | --- | --- |
 | `Encode(gltf::Error)` | The glTF library failed to encode the model. |
+| `Texture(String)` | A required image is missing or a texture cannot be packed or encoded. |
 | `SizeLimit` | The padded GLB length exceeds `u32::MAX`. |
 | `Write(std::io::Error)` | The supplied writer failed. It may have received partial data. |
 
 `Error::source` exposes the underlying library or writer error when present.
 The caller supplies path context and chooses how to report failures.
-The Puppet CLI groups `Encode` and `SizeLimit` under `P007` and reports
+The Puppet CLI groups `Encode`, `Texture` and `SizeLimit` under `P007` and reports
 `Write` as a file error (`P006`).
 
 The single default glTF 2.0 scene lists only the root nodes in source order.
@@ -39,7 +40,27 @@ alpha to one and copies `metallic` and `roughness` directly into
 and maps scene IDs to typed glTF indices. Every primitive carries
 `TEXCOORD_0` and a material index. The shared unnamed material uses Puppet's
 metallic factor of zero even though glTF defaults to one.
-The exporter embeds no images or texture samplers.
+
+## Textures
+
+Use `Textures::load(analysis.material_textures(), read)` before consuming
+the analysis. The callback supplies bytes for each distinct path and owns
+all file access. The loader decodes PNG and JPEG to RGB8 and validates
+matching dimensions for paired scalar maps. The CLI reports loading failures
+as `P006`. Call `write_glb_with_textures(&scene, &textures, writer)` after
+meshing. The two-argument `write_glb` uses an empty texture set and fails
+if any exported material requires images.
+
+The [texture encoder](../../crates/puppet-gltf/src/builder/texture.rs)
+embeds RGB PNGs in aligned, targetless buffer views and uses the default
+sampler on `TEXCOORD_0`. Albedo retains sRGB samples and ignores alpha.
+Linear scalar maps contribute their red samples to the green (roughness)
+and blue (metallic) channels of a combined image. Missing channels use 255
+to preserve their factors. The builder shares each albedo path and each
+ordered pair of scalar paths across materials. Unused images stay out of
+the GLB.
+
+## Animation and geometry
 
 The [animation encoder](../../crates/puppet-gltf/src/builder/animation.rs)
 writes one animation per source list with its optional name. Each channel

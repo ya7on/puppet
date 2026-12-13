@@ -1,7 +1,8 @@
 # The bake command
 
 `bake` reads one UTF-8 source file and writes a self-contained binary glTF
-2.0 model with [UV coordinates](uv.md) on every mesh. Each [animation](animation.md) becomes a separate animation in the same GLB. To validate the source without writing a file, use [`check`](check.md).
+2.0 model with [UV coordinates](uv.md) on every mesh. It embeds the
+[texture files](material.md#texture-files) used by the model. Each [animation](animation.md) becomes a separate animation in the same GLB. To validate the source without writing a file, use [`check`](check.md).
 
 The commands below use Cargo from the repository root. If the
 `puppet` executable is on your path, replace `cargo run --` with `puppet`.
@@ -41,7 +42,7 @@ PUPPET_INPUT=examples/cube.puppet PUPPET_OUTPUT=output/cube.glb cargo run -- bak
 ```
 
 Puppet creates missing output directories before checking whether the output
-path points to the source. For example, if the input is `input.puppet` and
+path points to the source or any declared texture. For example, if the input is `input.puppet` and
 the output is `new/../input.puppet`, Puppet reports [`P006`](errors.md#p006)
 and exits with code `1`. The source stays unchanged. The `new` directory may
 remain on disk.

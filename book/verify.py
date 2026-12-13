@@ -1,5 +1,6 @@
 """Check chapter links and complete Puppet examples after mdBook expands includes."""
 
+import shutil
 import subprocess
 from html.parser import HTMLParser
 from pathlib import Path
@@ -82,6 +83,7 @@ def verify():
         raise SystemExit("No Puppet examples found. Build the book first.")
 
     with TemporaryDirectory() as directory:
+        shutil.copytree("examples/textures", Path(directory) / "textures")
         for path, page in chapters.items():
             for number, source in enumerate(page.examples, 1):
                 example = Path(directory) / f"{path.stem}-{number}.puppet"

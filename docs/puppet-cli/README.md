@@ -2,9 +2,16 @@
 
 The `puppet` executable uses `clap` in [main.rs](../../crates/puppet-cli/src/main.rs)
 to dispatch commands. Both commands use `with_document` to read UTF-8 source,
-parse it and render diagnostics. The `check` command uses `puppet_core::check`
-to validate animation samples without collecting them. Only `bake` calls
-`compile` to analyze the document and build a scene. [bake.rs](../../crates/puppet-cli/src/bake.rs)
+parse it and render diagnostics. The `check` command calls
+`puppet_core::check_with_textures` to get warnings and texture paths while
+validating animation samples without collecting them. Only `bake` calls
+`compile` to analyze the document and build a scene.
+
+Both commands load all material images through `puppet_gltf::Textures::load`.
+The CLI resolves relative names against the source directory and tracks
+canonical texture paths to protect the inputs. Missing files, invalid PNG
+or JPEG data and mismatched scalar map dimensions give `P006`.
+[bake.rs](../../crates/puppet-cli/src/bake.rs)
 handles mesh generation, export and output file I/O.
 
 ## `puppet check <INPUT>`
@@ -33,9 +40,9 @@ cargo run -- bake --open examples/box.puppet -o target/box.glb
 ```
 
 The command creates missing output directories before comparing the canonical
-paths of the source and any existing destination. This lets the CLI detect
+paths of the source and textures with any existing destination. This lets the CLI detect
 paths such as `new/../input.puppet` that resolve to the source only after
-directory creation. If the paths match, the command exits with code `1`.
+directory creation. If the destination matches any input, the command exits with code `1`.
 Otherwise, it writes a temporary file in the destination directory and
 replaces the destination only after a successful export.
 

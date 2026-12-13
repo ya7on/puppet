@@ -1,11 +1,11 @@
 //! Resolve property slots once for each class.
 use crate::{
     classes::{
-        ALBEDO_COLOR, ANIMATION, BOX, CAPSULE, CYLINDER, DEPTH, EXTRUDED_POLYGON, HEIGHT, KEYS,
-        LEFT_TO_RIGHT, MATERIAL, MATERIAL_REF, MAX_SEGMENTS, METALLIC, MIN_SEGMENTS, OBJECT,
-        PARAMETER, PLANE, POINTS, POSITION, PRISM, RADIUS, RADIUS_BOTTOM, RADIUS_INNER,
-        RADIUS_OUTER, RADIUS_TOP, ROTATION, ROUGHNESS, SCALE, SEGMENTS, SPATIAL, SPHERE, TARGET,
-        TORUS, TRACK, TRACKS, WIDTH,
+        ALBEDO_COLOR, ALBEDO_TEXTURE, ANIMATION, BOX, CAPSULE, CYLINDER, DEPTH, EXTRUDED_POLYGON,
+        HEIGHT, KEYS, LEFT_TO_RIGHT, MATERIAL, MATERIAL_REF, MAX_SEGMENTS, METALLIC,
+        METALLIC_TEXTURE, MIN_SEGMENTS, OBJECT, PARAMETER, PLANE, POINTS, POSITION, PRISM, RADIUS,
+        RADIUS_BOTTOM, RADIUS_INNER, RADIUS_OUTER, RADIUS_TOP, ROTATION, ROUGHNESS,
+        ROUGHNESS_TEXTURE, SCALE, SEGMENTS, SPATIAL, SPHERE, TARGET, TORUS, TRACK, TRACKS, WIDTH,
     },
     geometry,
     parameter::{Parameter, Requirement},
@@ -39,6 +39,7 @@ pub(super) enum Plan {
         albedo: usize,
         metallic: usize,
         roughness: usize,
+        textures: [usize; 3],
     },
     Primitive {
         slots: PrimitiveSlots,
@@ -137,12 +138,21 @@ impl Plan {
 
     fn bind_material(class: &ResolvedClass) -> Result<Self, BindingError> {
         let invalid = BindingError::IncompatibleMaterial;
-        let parameters = [ALBEDO_COLOR, METALLIC, ROUGHNESS];
-        let [albedo, metallic, roughness] = bind_exact(class, parameters, invalid)?;
+        let parameters = [
+            ALBEDO_COLOR,
+            METALLIC,
+            ROUGHNESS,
+            ALBEDO_TEXTURE,
+            METALLIC_TEXTURE,
+            ROUGHNESS_TEXTURE,
+        ];
+        let [albedo, metallic, roughness, base_map, metal_map, rough_map] =
+            bind_exact(class, parameters, invalid)?;
         Ok(Self::Material {
             albedo,
             metallic,
             roughness,
+            textures: [base_map, metal_map, rough_map],
         })
     }
 

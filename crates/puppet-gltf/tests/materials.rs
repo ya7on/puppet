@@ -165,3 +165,53 @@ fn metallic_and_roughness_round_trip_independently_as_linear_factors() {
         "named surfaces in first-use order, without an implicit material"
     );
 }
+
+#[test]
+fn a_missing_texture_set_fails_before_writing() {
+    for property in ["albedo_texture", "metallic_texture", "roughness_texture"] {
+        let doc = parse(&format!(
+            r#"Material m {{ {property}:"iron.png" }} Sphere {{radius:1 material:m}}"#
+        ))
+        .unwrap();
+        let scene = analyze(&doc).unwrap().into_scene().into_meshes();
+        let mut output = Vec::new();
+        let error = write_glb(&scene, &mut output).unwrap_err();
+        assert!(matches!(error, puppet_gltf::ExportError::Texture(_)));
+        assert!(error.to_string().contains("iron.png"));
+        assert!(output.is_empty());
+    }
+}
+
+#[test]
+fn repeated_paths_read_once_even_across_texture_roles() {
+    let doc = parse(
+        r#"
+        Material a { albedo_texture:"tile.png" metallic_texture:"tile.png" }
+        Material b { roughness_texture:"tile.png" }
+        Plane { width:1 depth:1 material:a }
+        Sphere { radius:1 material:b }
+    "#,
+    )
+    .unwrap();
+    let analysis = analyze(&doc).unwrap();
+    let mut reads = Vec::new();
+    let textures = puppet_gltf::Textures::load(analysis.material_textures(), |path| {
+        reads.push(path.to_owned());
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        image::GrayImage::new(1, 1)
+            .write_to(&mut bytes, image::ImageFormat::Png)
+            .unwrap();
+        Ok(bytes.into_inner())
+    })
+    .unwrap();
+    assert_eq!(reads, ["tile.png"]);
+    let mut bytes = Vec::new();
+    puppet_gltf::write_glb_with_textures(
+        &analysis.into_scene().into_meshes(),
+        &textures,
+        &mut bytes,
+    )
+    .unwrap();
+    let glb = Gltf::from_slice(&bytes).unwrap();
+    assert_eq!(glb.textures().len(), 3);
+}

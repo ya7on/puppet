@@ -36,7 +36,7 @@ assume zero rotation around the other axes.
 
 A plane has no `height` property. Supplying one produces [P003](errors.md#p003).
 Scaling along local Y has no visible effect, even after rotation.
-A plane uses the [entire image](uv.md#plane-and-box) when you add a texture in an editor.
+A plane uses the [entire image](uv.md#plane-and-box) for each [texture](material.md#texture-files).
 For thickness or visible edges, use a [Box](box.md).
 Both plane dimensions must stay positive [when halved](types.md#bounds-and-precision).
 

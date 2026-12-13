@@ -117,7 +117,7 @@ the class accepts, including inherited ones such as `position_x` on a box.
 Class and property names are case-sensitive. Capitalize the class name
 and use lowercase property names. For a cylinder, specify `radius_top` and
 `radius_bottom` separately. Spheres and capsules use a single `radius`.
-Use `albedo_color`, `metallic` and `roughness` inside `Material` and `material` inside a shape.
+Set surface values and [textures](material.md#texture-files) inside `Material` and `material` inside a shape.
 
 <a id="P004"></a>
 
@@ -161,6 +161,8 @@ Box { width: 1 height: 1 depth: 1 material: red }
 **Invalid value**
 
 Widths, heights and depths must stay positive when halved.
+Use a nonempty quoted path for each [texture](material.md#texture-files).
+
 Each scale factor must be greater than zero. Both `metallic` and `roughness`
 must be between 0 and 1 inclusive.
 Each coordinate takes one number. All numbers must fall within the
@@ -258,7 +260,7 @@ the closing edge from the last point back to the first.
 **File error**
 
 Puppet could not read the source, resolve a path, create a directory or
-save the output. It also refuses to overwrite the source. Check the paths
+save the output. It also refuses to overwrite the source or a texture. Check the paths
 and any underlying system error.
 
 **Example**
@@ -282,6 +284,9 @@ Choose a separate filename for the model.
 puppet bake input.puppet -o output/model.glb
 ```
 
+- For a [texture](material.md#texture-files) error, check the path relative to
+  the source file. Use valid PNG or JPEG images. Metallic and roughness maps
+  on the same material must have equal width and height in pixels.
 - For a read error, check the path, read permissions and UTF-8 encoding.
   If you omitted a path, check `PUPPET_INPUT` and `PUPPET_OUTPUT`.
 - For a path resolution failure, check directory access and circular symbolic links.

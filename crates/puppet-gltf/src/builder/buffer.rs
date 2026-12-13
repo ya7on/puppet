@@ -65,7 +65,11 @@ impl GltfBuilder {
         accessor(view, count, ComponentType::F32, kind)
     }
 
-    fn view(&mut self, target: Option<Target>, bytes: impl Iterator<Item = u8>) -> Index<View> {
+    pub(super) fn view(
+        &mut self,
+        target: Option<Target>,
+        bytes: impl Iterator<Item = u8>,
+    ) -> Index<View> {
         // Align the start of each view without counting padding as part of its data.
         let offset = self.bytes.len().next_multiple_of(4);
         self.bytes.resize(offset, 0);

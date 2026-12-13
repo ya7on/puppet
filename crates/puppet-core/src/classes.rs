@@ -69,10 +69,30 @@ const fn unit_float(name: &'static str, default: f32) -> Parameter {
 pub(crate) const METALLIC: Parameter = unit_float("metallic", Material::DEFAULT.metallic);
 pub(crate) const ROUGHNESS: Parameter = unit_float("roughness", Material::DEFAULT.roughness);
 
+const fn texture(name: &'static str) -> Parameter {
+    Parameter {
+        name,
+        kind: Type::String,
+        requirement: Requirement::Optional,
+        constraints: &[],
+    }
+}
+
+pub(crate) const ALBEDO_TEXTURE: Parameter = texture("albedo_texture");
+pub(crate) const METALLIC_TEXTURE: Parameter = texture("metallic_texture");
+pub(crate) const ROUGHNESS_TEXTURE: Parameter = texture("roughness_texture");
+
 pub(crate) const MATERIAL: Class = Class {
     name: "Material",
     parent: Some(OBJECT.name),
-    parameters: &[ALBEDO_COLOR, METALLIC, ROUGHNESS],
+    parameters: &[
+        ALBEDO_COLOR,
+        METALLIC,
+        ROUGHNESS,
+        ALBEDO_TEXTURE,
+        METALLIC_TEXTURE,
+        ROUGHNESS_TEXTURE,
+    ],
 };
 
 pub(crate) const MATERIAL_REF: Parameter = Parameter {

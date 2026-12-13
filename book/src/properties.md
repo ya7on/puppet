@@ -16,6 +16,7 @@ work directly on each shape.
 | Scale | [`scale_x`](#scale_x) · [`scale_y`](#scale_y) · [`scale_z`](#scale_z) |
 | Animation | [`tracks`](#tracks) · [`target`](#target) · [`parameter`](#parameter) · [`keys`](#keys) |
 | Surface | [`material`](#material) · [`albedo_color`](#albedo_color) · [`metallic`](#metallic) · [`roughness`](#roughness) |
+| Textures | [`albedo_texture`](#albedo_texture) · [`metallic_texture`](#metallic_texture) · [`roughness_texture`](#roughness_texture) |
 
 ## tracks
 
@@ -139,10 +140,26 @@ Opaque sRGB surface color. For example, `#27AE83` gives a green surface.
 
 ## metallic
 
-[Material](material.md#metallic) · [Float](types.md#numeric-types) · Default `0` · Range `0` through `1`.
+[Material](material.md#metallic) · [Float](types.md#numeric-types) · Default `0` or `1` with a metallic map · Range `0` through `1`.
 Use `0` for a nonmetal such as plastic and `1` for bare metal.
 
 ## roughness
 
 [Material](material.md#roughness) · [Float](types.md#numeric-types) · Default `1` · Range `0` through `1`.
 Lower values give sharper reflections. Higher values blur them.
+
+## albedo_texture
+
+[Material](material.md#albedo_texture) · Optional [String](types.md#strings).
+Path to an sRGB PNG or JPEG tinted by [`albedo_color`](#albedo_color).
+
+## metallic_texture
+
+[Material](material.md#metallic_texture) · Optional [String](types.md#strings).
+Path to a linear metal mask multiplied by [`metallic`](#metallic).
+
+## roughness_texture
+
+[Material](material.md#roughness_texture) · Optional [String](types.md#strings).
+Path to a linear map multiplied by [`roughness`](#roughness). Match the dimensions
+of [`metallic_texture`](#metallic_texture) when using both.

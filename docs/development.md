@@ -50,7 +50,8 @@ a valid example and a link to the relevant diagnostic for invalid values.
 Use `puppet` fences for complete models and `text` for invalid examples or
 fragments. [The verifier](../book/verify.py) uses the Python 3 standard library
 to check local chapter links, images and fragments, then runs `puppet check`
-on the rendered examples. The unused material example produces an expected
+on the rendered examples. It copies [texture inputs](../examples/textures/)
+beside the temporary source files so relative paths resolve. The unused material example produces an expected
 `W001` warning.
 
 Under **Built-in classes**, give each [class](../crates/puppet-core/src/classes.rs)
@@ -185,6 +186,7 @@ cargo run -- bake examples/jump.puppet -o output/jump.glb
 cargo run -- bake examples/materials.puppet -o output/materials.glb
 cargo run -- bake examples/plane.puppet -o output/plane.glb
 cargo run -- bake examples/prism.puppet -o output/prism.glb
+cargo run -- bake examples/textures.puppet -o output/textures.glb
 cargo run -- bake examples/torus.puppet -o output/torus.glb
 cargo run -- bake examples/red_cube.puppet -o output/red_cube.glb
 gltf_validator output/beam.glb
@@ -198,6 +200,7 @@ gltf_validator output/jump.glb
 gltf_validator output/materials.glb
 gltf_validator output/plane.glb
 gltf_validator output/prism.glb
+gltf_validator output/textures.glb
 gltf_validator output/torus.glb
 gltf_validator output/red_cube.glb
 ```

@@ -1,0 +1,7 @@
+Material enamel {
+    albedo_texture: "textures/enamel.png"
+    metallic_texture: "textures/metallic.png"
+    roughness_texture: "textures/roughness.png"
+}
+
+Sphere bead { radius: 1 segments: 96 material: enamel }
