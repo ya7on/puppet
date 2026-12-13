@@ -12,7 +12,16 @@ The CLI resolves relative names against the source directory and tracks
 canonical texture paths to protect the inputs. Missing files, invalid PNG
 or JPEG data and mismatched scalar map dimensions give `P006`.
 [bake.rs](../../crates/puppet-cli/src/bake.rs)
-handles mesh generation, export and output file I/O.
+handles mesh generation, GLB export and launching the viewer.
+[output.rs](../../crates/puppet-cli/src/output.rs) resolves source-relative
+paths and stages an ordered batch of outputs. The current command supplies
+one GLB. Parent directories are created before checking the destinations for
+aliases and conflicts. When several names share a directory, an isolated
+temporary directory on that volume detects case and Unicode aliases even
+for missing files. Staging closes each temporary file before starting the
+next writer. On a writer failure every temporary file is discarded and
+created directories may remain. Publication starts only after all writers
+succeed. Each rename is atomic. A failed rename leaves earlier renames in place.
 
 ## `puppet check <INPUT>`
 
