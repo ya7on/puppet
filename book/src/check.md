@@ -32,5 +32,8 @@ cases the check still exits with code `0`.
 
 On failure, read the messages on standard error. Standard output stays empty.
 You get the same checks for syntax, properties, references, animation keys and shape
-dimensions as with [`bake`](bake.md). Only `bake` checks the output path,
+dimensions as with [`bake`](bake.md). For example, try
+`puppet check examples/jump.puppet` from the repository root. Puppet checks
+the intermediate animation samples as it generates them, so a long turn
+does not require storing every frame. Only `bake` checks the output path,
 generates meshes and exports the model. `check` ignores `PUPPET_OUTPUT`.

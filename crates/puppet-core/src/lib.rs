@@ -33,6 +33,11 @@ static BUILTINS: LazyLock<Lowering> = LazyLock::new(|| {
     Lowering::bind(registry).expect("incompatible built-in classes")
 });
 
+/// Return warnings or validation errors without retaining sampled animations.
+pub fn check(document: &Document) -> Result<Vec<Diagnostic>, Vec<Diagnostic>> {
+    BUILTINS.check(document)
+}
+
 /// Validate and lint the document without constructing a scene.
 pub fn analyze(document: &Document) -> Result<Analysis<'_>, Vec<Diagnostic>> {
     BUILTINS.analyze(document)

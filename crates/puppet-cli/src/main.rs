@@ -10,8 +10,8 @@ use std::{
 };
 
 use clap::{Parser, Subcommand};
-use puppet_core::{Analysis, analyze};
-use puppet_parser::{Diagnostic, DiagnosticCode, parse, write_diagnostics};
+use puppet_core::{Scene, analyze, check};
+use puppet_parser::{Diagnostic, DiagnosticCode, Document, parse, write_diagnostics};
 
 use error::CliError;
 
@@ -71,7 +71,10 @@ fn main() -> ExitCode {
 fn run(command: Command) -> Result<(), ExitCode> {
     match command {
         Command::Check { input } => {
-            compile(&input, |_| ())?;
+            with_document(&input, |doc, render| {
+                render(&check(doc)?);
+                Ok(())
+            })?;
             print_success("check result", "OK");
             Ok(())
         }
@@ -80,14 +83,25 @@ fn run(command: Command) -> Result<(), ExitCode> {
             output,
             open,
         } => {
-            let scene = compile(&input, |analysis| analysis.into_scene())?;
+            let scene = compile(&input)?;
             let output = output.unwrap_or_else(|| input.with_extension("glb"));
             bake::run(scene, &input, &output, open.then_some(open::that_detached)).map_err(report)
         }
     }
 }
 
-fn compile<T>(input: &Path, finish: impl FnOnce(Analysis<'_>) -> T) -> Result<T, ExitCode> {
+fn compile(input: &Path) -> Result<Scene, ExitCode> {
+    with_document(input, |doc, render| {
+        let analysis = analyze(doc)?;
+        render(analysis.warnings());
+        Ok(analysis.into_scene())
+    })
+}
+
+fn with_document<T>(
+    input: &Path,
+    process: impl FnOnce(&Document, &dyn Fn(&[Diagnostic])) -> Result<T, Vec<Diagnostic>>,
+) -> Result<T, ExitCode> {
     let source = fs::read_to_string(input).map_err(|error| report(CliError::Read(input, error)))?;
     let render = |diagnostics: &[Diagnostic]| {
         let _ = write_diagnostics(
@@ -103,10 +117,7 @@ fn compile<T>(input: &Path, finish: impl FnOnce(Analysis<'_>) -> T) -> Result<T,
     };
 
     let document = parse(&source).map_err(fail)?;
-    let analysis = analyze(&document).map_err(fail)?;
-    render(analysis.warnings());
-
-    Ok(finish(analysis))
+    process(&document, &render).map_err(fail)
 }
 
 fn print_success(description: &str, value: impl Display) {

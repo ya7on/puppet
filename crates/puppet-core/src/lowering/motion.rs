@@ -85,7 +85,8 @@ impl Motion {
 pub(super) fn compile(
     lowering: &Lowering,
     tree: &ObjectTree,
-) -> Result<Vec<Motion>, Vec<Diagnostic>> {
+    mut output: Option<&mut Vec<Motion>>,
+) -> Result<(), Vec<Diagnostic>> {
     let mut tracks = HashMap::new();
     let mut animations = Vec::new();
     let mut errors = Vec::new();
@@ -113,23 +114,23 @@ pub(super) fn compile(
             _ => {}
         }
     }
-    let mut motions = Vec::new();
     for (id, list) in animations {
         let groups = group(tree, list, &tracks, &mut errors);
-        let mut channels = Vec::new();
+        let mut channels = output.as_ref().map(|_| Vec::with_capacity(groups.len()));
         for group in groups {
-            match group.sample() {
-                Ok(channel) => channels.push(channel),
-                Err(error) => errors.push(sampling_error(list.span, error)),
+            if let Err(error) = group.sample(channels.as_mut()) {
+                errors.push(sampling_error(list.span, error));
             }
         }
-        motions.push(Motion {
-            name: tree[id].name.map(str::to_owned),
-            channels,
-        });
+        if let (Some(motions), Some(channels)) = (&mut output, channels) {
+            motions.push(Motion {
+                name: tree[id].name.map(str::to_owned),
+                channels,
+            });
+        }
     }
     if errors.is_empty() {
-        Ok(motions)
+        Ok(())
     } else {
         Err(errors)
     }
@@ -142,14 +143,20 @@ struct Group<'a> {
 }
 
 impl Group<'_> {
-    fn sample(self) -> Result<Pending, SamplingError> {
+    fn sample(self, channels: Option<&mut Vec<Pending>>) -> Result<(), SamplingError> {
         let axes = self.axes.map(|slot| slot.map(|(keys, _)| keys));
-        Ok(Pending {
+        let Some(channels) = channels else {
+            return animation::combine(axes, self.property, |_| {});
+        };
+        let mut keys = Vec::new();
+        animation::combine(axes, self.property, |key| keys.push(key))?;
+        channels.push(Pending {
             target: self.target,
             property: self.property,
             animated: axes.map(|a| a.is_some()),
-            keys: animation::combine(axes, self.property)?,
-        })
+            keys,
+        });
+        Ok(())
     }
 }
 
