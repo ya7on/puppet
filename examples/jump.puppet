@@ -15,7 +15,12 @@ Animation jump {
     Track lift {
         target: character
         parameter: "position_y"
-        keys: [[0 0.5] [0.1 0.35] [0.2 0.6] [0.4 1.8] [0.5 2] [0.6 1.8] [0.8 0.6] [0.9 0.35] [1 0.5]]
+        keys: [
+            [0 0.5] [0.1 0.35]
+            [0.2 0.6 "ease_out"]
+            [0.5 2 "ease_in"]
+            [0.8 0.6] [0.9 0.35] [1 0.5]
+        ]
     }
 
     Track squash {

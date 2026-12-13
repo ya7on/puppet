@@ -34,7 +34,8 @@ high-level intermediate representation (HIR). It preserves each object's
 identity, declaration span, class and argument origins without constructing geometry.
 The [motion compiler](../crates/puppet-core/src/lowering/motion.rs) resolves
 explicit track lists, validates local components and samples corresponding
-XYZ channels after all declarations have values. No parser or exporter code
+XYZ channels after all declarations have values. It samples each key's
+outgoing curve before converting rotation intervals to short arcs. No parser or exporter code
 needs to resolve property names. After checking for a shape anywhere in the tree, [lint rules](../crates/puppet-core/src/lint/mod.rs)
 inspect the complete tree. They report warnings before lowering drops unused resources.
 

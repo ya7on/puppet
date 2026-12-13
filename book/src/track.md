@@ -13,12 +13,14 @@ Spatial hinge {
 Track turn {
     target: hinge
     parameter: "rotation_y"
-    keys: [[0 0] [1 90]]
+    keys: [[0 0 "ease_in"] [1 90] [2 0]]
 }
 Animation open { tracks: [turn] }
 ```
 
-At half a second the door has turned 45 degrees around its left edge.
+The door accelerates as it opens. After half a second it has turned
+22.5 degrees around its left edge. It closes at constant speed because
+the second key omits the mode.
 
 ## Properties
 
@@ -50,19 +52,30 @@ dimensions and material properties cannot be animated.
 
 ### keys
 
-Write at least one `[time value]` pair. Times are nonnegative seconds and
+Write at least one key. Times are nonnegative seconds and
 must strictly increase after [Float conversion](types.md#bounds-and-precision).
-Values must be numbers in the units above. Invalid pairs, unsupported properties
-and conflicting tracks give [P005](errors.md#p005).
+Values must be numbers in the units above. Use `[time value]` for a linear
+transition or `[time value "mode"]` to choose how the value changes from
+this key to the next. Each key starts with its own default of `"linear"`.
 
-Puppet interpolates each component linearly. Before its first key and after
-its last key, a track holds the nearest value. One key holds a constant value.
+- `"linear"` keeps a constant speed.
+- `"ease_in"` accelerates from rest, covering 25% of the distance in the first half.
+- `"ease_out"` covers 75% in the first half and slows to a stop.
+- `"ease_in_out"` accelerates until halfway, then slows to a stop.
+
+The three easing modes use quadratic curves. Puppet adds intermediate
+samples to approximate them during linear GLB playback. The last key has
+no outgoing transition and must contain only time and value. A mode on
+that key, an unknown mode or a malformed key gives [P005](errors.md#p005).
+
+Outside the keyed interval, a track holds the nearest value.
+One key holds a constant value.
 Axes can use different times. Puppet combines them into a single channel for
 each animated transform property in the GLB.
 
 To turn a full circle, use `[[0 0] [1 360]]`. Puppet inserts intermediate
 orientations so the viewer follows the turn. Simultaneous rotations on several
-axes approximate the linear angle curves with short quaternion arcs. Split
+axes approximate the angle curves with short quaternion arcs. Split
 very large turns across more keys if an interval needs over 4096 steps. Spread
 keys farther apart if the intermediate times round to the same Float.
 

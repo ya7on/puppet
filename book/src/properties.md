@@ -31,7 +31,8 @@ work directly on each shape.
 
 ## keys
 
-[Track](track.md#keys) · Required `Array<Array<Any>>`. Supply `[time value]` pairs in increasing seconds.
+[Track](track.md#keys) · Required `Array<Array<Any>>`. Supply `[time value]` keys in increasing seconds.
+Before the last key, an optional third string selects the outgoing interpolation.
 
 ## width
 

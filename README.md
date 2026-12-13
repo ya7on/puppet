@@ -133,15 +133,19 @@ Animation jump {
     Track lift {
         target: ball
         parameter: "position_y"
-        keys: [[0 0.5] [0.5 2] [1 0.5]]
+        keys: [[0 0.5 "ease_out"] [0.5 2 "ease_in"] [1 0.5]]
     }
 }
 ```
 
-Each `[time value]` pair sets a local component in seconds and its usual
-units. Animate position, rotation or positive scale on a shape or `Spatial`.
-Times must be nonnegative and strictly increasing. Puppet interpolates
-linearly and holds the first and last values outside the keyed interval.
+Each `[time value]` key sets a local position, rotation or positive scale
+component on a shape or `Spatial`. Times are strictly increasing, nonnegative
+seconds. Add a quoted [mode](https://ya7on.github.io/puppet/track.html#keys)
+to control the transition to the next key. Choose `"linear"` (default),
+`"ease_in"`, `"ease_out"` or `"ease_in_out"`. Omit the mode on the last key.
+The ball slows as it rises and accelerates as it falls.
+
+Puppet holds the first and last values outside the keyed interval.
 Each GLB animation plays for the duration of its longest track. Only
 explicitly listed tracks participate, with one per object and component.
 Use a viewer to play or loop the result.

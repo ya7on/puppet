@@ -4,7 +4,7 @@ mod track;
 use super::{Lowering, Plan};
 use crate::{
     Animation, Channel, Keyframe, Node, NodeId, Primitive, TransformProperty,
-    animation::{self, Axis},
+    animation::{self, Axis, SamplingError},
     hir::ObjectTree,
     ids::InstanceId,
     types::Value,
@@ -19,6 +19,20 @@ use track::Track;
 fn invalid(span: Span, message: impl Into<String>) -> Diagnostic {
     Diagnostic::new(DiagnosticCode::InvalidValue, span, message)
         .with_label("invalid animation data")
+}
+
+fn sampling_error(span: Span, error: SamplingError) -> Diagnostic {
+    match error {
+        SamplingError::TimePrecision => {
+            invalid(span, "Animation keys are too close for intermediate times")
+                .with_help("Spread the key times farther apart.")
+        }
+        SamplingError::RotationLimit(limit) => invalid(
+            span,
+            format!("Rotation interval needs more than {limit} steps"),
+        )
+        .with_help("Split the turn across more rotation keys."),
+    }
 }
 
 pub(super) struct Motion {
@@ -106,9 +120,7 @@ pub(super) fn compile(
         for group in groups {
             match group.sample() {
                 Ok(channel) => channels.push(channel),
-                Err(message) => errors.push(invalid(list.span, message).with_help(
-                    "Add intermediate rotation keys or spread the times farther apart.",
-                )),
+                Err(error) => errors.push(sampling_error(list.span, error)),
             }
         }
         motions.push(Motion {
@@ -130,7 +142,7 @@ struct Group<'a> {
 }
 
 impl Group<'_> {
-    fn sample(self) -> Result<Pending, &'static str> {
+    fn sample(self) -> Result<Pending, SamplingError> {
         let axes = self.axes.map(|slot| slot.map(|(keys, _)| keys));
         Ok(Pending {
             target: self.target,
