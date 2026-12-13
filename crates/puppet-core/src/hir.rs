@@ -8,7 +8,7 @@ use puppet_parser::{
 
 use crate::{
     ids::{ClassId, InstanceId},
-    registry::ClassRegistry,
+    registry::{ClassRegistry, ResolvedClass},
     types::Value,
 };
 
@@ -60,6 +60,10 @@ impl<'doc> ObjectTree<'doc> {
 
     pub fn registry(&self) -> &'doc ClassRegistry {
         self.registry
+    }
+
+    pub fn class(&self, id: InstanceId) -> &ResolvedClass {
+        &self.registry.classes()[self[id].class_id.0]
     }
 
     /// Allocate identity before checking properties so references can point forward.
@@ -119,6 +123,16 @@ impl<'doc> ObjectTree<'doc> {
 
     pub fn ids(&self) -> impl ExactSizeIterator<Item = InstanceId> {
         (0..self.instances.len()).map(InstanceId)
+    }
+
+    /// Declarations are numbered in depth-first preorder. The rightmost leaf
+    /// closes the subtree, even when logical blocks separate spatial nodes.
+    pub fn subtree_ids(&self, root: InstanceId) -> Range<usize> {
+        let mut last = root;
+        while let Some(&child) = self[last].children.last() {
+            last = child;
+        }
+        root.0..last.0 + 1
     }
 
     pub fn values(&self) -> impl Iterator<Item = Value> + '_ {

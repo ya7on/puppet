@@ -35,12 +35,14 @@ fn sampling_error(span: Span, error: SamplingError) -> Diagnostic {
     }
 }
 
+#[derive(Clone)]
 pub(super) struct Motion {
-    name: Option<String>,
+    pub(super) id: InstanceId,
     channels: Vec<Pending>,
 }
 
 // Spatial node IDs and local defaults become available during scene construction.
+#[derive(Clone)]
 struct Pending {
     target: InstanceId,
     property: TransformProperty,
@@ -49,7 +51,16 @@ struct Pending {
 }
 
 impl Motion {
-    pub(super) fn bind(self, targets: &[Option<NodeId>], nodes: &[Node<Primitive>]) -> Animation {
+    pub(super) fn targets(&self) -> impl Iterator<Item = InstanceId> + '_ {
+        self.channels.iter().map(|channel| channel.target)
+    }
+
+    pub(super) fn bind(
+        self,
+        tree: &ObjectTree,
+        targets: &[Option<NodeId>],
+        nodes: &[Node<Primitive>],
+    ) -> Animation {
         let channels = self
             .channels
             .into_iter()
@@ -76,7 +87,7 @@ impl Motion {
             })
             .collect();
         Animation {
-            name: self.name,
+            name: tree[self.id].name.map(str::to_owned),
             channels,
         }
     }
@@ -123,10 +134,7 @@ pub(super) fn compile(
             }
         }
         if let (Some(motions), Some(channels)) = (&mut output, channels) {
-            motions.push(Motion {
-                name: tree[id].name.map(str::to_owned),
-                channels,
-            });
+            motions.push(Motion { id, channels });
         }
     }
     if errors.is_empty() {

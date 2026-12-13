@@ -265,6 +265,21 @@ To add a primitive using existing parameter types, declare and register its
 class, implement lowering and mesh generation for its geometry, and test it.
 The parser and exporter remain independent of the class hierarchy.
 
+## Independent subtrees
+
+Call `analysis.subtree("head", &["blink", "turn"])` to build an independent
+scene from a named shape or Spatial and its descendants. The root keeps
+its local transform. Each scene builds its own node IDs and material table
+in traversal order, including referenced materials declared outside the branch.
+A logical group passes its spatial parent down as in a full scene.
+
+An empty clip list gives a static scene. Selected clips follow the requested
+order. The analysis stays reusable. Each result owns its selected samples.
+`SubtreeError` reports missing or mistyped names, a repeated clip, or the
+first target outside the selection. The HIR assigns IDs in depth-first
+preorder, so the last descendant closes the interval for membership tests.
+Whole-document conversion still moves the original samples into the scene.
+
 ## Transform animation
 
 [Track checks](../../crates/puppet-core/src/lowering/motion/track.rs) run on
