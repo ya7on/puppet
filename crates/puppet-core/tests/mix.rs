@@ -4,6 +4,8 @@ use puppet_parser::{DiagnosticCode, parse};
 #[test]
 fn cycles_point_to_the_closing_input_even_on_unused_branches() {
     for (graph, reference) in [
+        ("Blend pass {a:n b:pass}", "pass"),
+        ("Blend first {a:n b:other} Mix other {a:first b:n}", "first"),
         ("Mix looped {a:looped b:n}", "looped"),
         ("Mix first {a:n b:other} Mix other {a:n b:first}", "first"),
         (
@@ -32,9 +34,12 @@ fn cycles_point_to_the_closing_input_even_on_unused_branches() {
 }
 
 #[test]
-fn blend_is_abstract_and_mix_enforces_both_typed_inputs_and_a_unit_factor() {
+fn blend_and_mix_require_typed_inputs_and_only_mix_accepts_a_unit_factor() {
     for (node, text) in [
-        ("Blend {}", "abstract class"),
+        ("Blend {a:n}", "'b'"),
+        ("Blend {b:n}", "'a'"),
+        ("Blend {a:n b:s}", "Expected TextureNode"),
+        ("Blend {a:n b:n factor:0.5}", "Unknown property"),
         ("Mix {a:n}", "'b'"),
         ("Mix {b:n}", "'a'"),
         ("Mix {a:n b:s}", "Expected TextureNode"),

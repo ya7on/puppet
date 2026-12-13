@@ -3,13 +3,12 @@
 [Object](object.md) → **TextureNode**
 
 An image source supplies values to a [Texture](texture.md#input).
-A source can also feed either input of a [Mix](mix.md).
-TextureNode has no properties and creates no scene node. It is abstract, so
-writing a `TextureNode` block gives [P003](errors.md#p003).
+Use a plain `TextureNode` for solid black, for example as one input
+of a [Mix](mix.md). It has no properties and creates no scene node.
 
 ```puppet
-Texture { input: dots output: "dots.png" }
-WhiteNoise dots {}
+TextureNode black {}
+Texture { input: black output: "black.png" }
 ```
 
 Give the source a [name](names.md) to reference it. Any

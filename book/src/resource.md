@@ -2,16 +2,20 @@
 
 [Object](object.md) → **Resource**
 
-An abstract class defines properties that concrete classes inherit.
-Writing a `Resource` block directly gives [P003](errors.md#p003).
-Declare a concrete resource such as [Model](model.md) or [Texture](texture.md) to save a file.
+A `Resource` holds an output path. Only [Model](model.md) and
+[Texture](texture.md) write files. A document containing just a Resource
+gives [P004](errors.md#p004).
 The resource itself creates no scene node. Its name is optional and
 its [child blocks](syntax.md#nesting) follow the normal nesting rules.
 
 ```puppet
+Resource draft { output: "draft.glb" }
 Sphere ornament { radius: 0.1 }
 Model { input: ornament output: "parts/ornament.glb" }
 ```
+
+This example writes only `parts/ornament.glb`. The `draft` block
+neither reserves `draft.glb` nor creates a directory.
 
 ## Properties
 
@@ -23,6 +27,6 @@ Model { input: ornament output: "parts/ornament.glb" }
 
 Quote a nonempty filename relative to the directory containing the
 `.puppet` file. [Bake](bake.md) creates missing directories.
-Choose a separate output for each declaration. An absolute, empty or
-repeated path gives [P005](errors.md#p005). Two different paths resolving
+Choose a separate output for each Model and Texture. An absolute or empty
+path, or a path repeated across exports, gives [P005](errors.md#p005). Two different paths resolving
 to the same destination or a protected input give [P006](errors.md#p006).

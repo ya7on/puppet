@@ -22,7 +22,7 @@ The caller resolves material names against those outputs before reading files. T
 ## Built-in classes
 
 The [class declarations](../../crates/puppet-core/src/classes.rs) define a
-single-inheritance hierarchy. Only concrete classes can start blocks. `Object` groups
+single-inheritance hierarchy. Every class can start a block. `Object` groups
 declarations and defines no properties. `Spatial` extends `Object` with
 position, rotation and scale. `Box`, `Plane`, `Cylinder`, `Sphere`, `Capsule`,
 `Torus`, `Prism` and `ExtrudedPolygon` extend `Spatial` directly. Each declares
@@ -31,14 +31,16 @@ the shared `material` parameter alongside its shape parameters.
 `Material` extends `Object` directly and defines color, surface factors and texture paths.
 Lookup is case-sensitive. Any block can contain any class. Nesting does
 not supply property values. A document requires at least one Model or Texture.
-Both inherit output from abstract Resource. A Model selects a subtree with geometry.
-A Texture selects a TextureNode. The abstract Noise class extends abstract
-TextureNode and supplies the seed inherited by WhiteNoise. Abstract Blend extends
-TextureNode and supplies the two texture inputs inherited by Mix. Optional instance names are unique across the document.
+Both inherit output from Resource. A plain Resource validates its output
+without reserving a destination or creating a file. A Model selects a
+subtree with geometry. A Texture selects a TextureNode. TextureNode and
+Noise both produce black. WhiteNoise uses the seed it inherits from Noise.
+Blend passes through its first input. Mix inherits both inputs from Blend.
+Optional instance names are unique across the document.
 
 | Parameter | Type | Omission | Meaning |
 | --- | --- | --- | --- |
-| `output` | String | Required | Source-relative file path inherited from abstract Resource |
+| `output` | String | Required | Source-relative file path inherited from Resource |
 | `input` | `Ref<Spatial>` | Required | Model root |
 | `input` | `Ref<TextureNode>` | Required | Texture source |
 | `width`, `height` | Int | Default `512` | Texture dimensions in pixels from 1 through 4096 |
@@ -152,12 +154,10 @@ parameters, incompatible constraints, contradictory bounds and invalid
 defaults produce a `RegistryError`. These are programming
 errors in the built-ins and fail registry initialization independently of
 source diagnostics. During the same initialization, [lowering](../../crates/puppet-core/src/lowering.rs)
-binds each concrete class explicitly to a conversion plan. An abstract class
-can supply properties and serve as the target type of a reference to a concrete
-descendant. It has no conversion of its own. Abstractness is local to each
-declaration. Using an abstract block type gives `P003` and the diagnostic for
-an unknown block suggests only concrete classes. A concrete subclass must
-select a conversion even if its parent already has one. All primitive plans require
+binds each class to a conversion plan. A subclass inherits properties
+and has its own conversion. The texture compiler maps TextureNode and
+Noise to the same black sample. It represents Blend as a mix with factor
+zero so both inputs participate in cycle checks. All primitive plans require
 the nine Float transform parameters with their declared defaults and
 constraints. Widths, heights and depths must be
 required positive Floats whose bounds allow a representable positive half-extent.

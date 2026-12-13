@@ -77,11 +77,10 @@ impl Builder<'_, '_> {
         let properties = self.tree.properties(id);
         let value = |index: usize| properties[index].expect("bound property").value();
         let (slots, content) = match self.lowering.plan(instance.class_id) {
-            Plan::Abstract => unreachable!("abstract class in validated tree"),
             Plan::Object
             | Plan::Texture { .. }
-            | Plan::Mix { .. }
-            | Plan::WhiteNoise { .. }
+            | Plan::Resource { .. }
+            | Plan::Source(_)
             | Plan::Model { .. }
             | Plan::Material { .. }
             | Plan::Animation { .. }

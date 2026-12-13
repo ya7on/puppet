@@ -5,6 +5,7 @@ use super::{RgbImage, Size, WhiteNoise};
 
 #[derive(Debug, Clone, Copy)]
 pub enum Node {
+    Black,
     WhiteNoise(WhiteNoise),
     Mix { a: usize, b: usize, factor: f32 },
 }
@@ -75,6 +76,7 @@ impl Source {
         size.rasterize(|pixel| {
             for &id in &order {
                 samples[id] = match self.graph.nodes[id] {
+                    Node::Black => [0.0; 3],
                     Node::WhiteNoise(noise) => noise.sample(pixel),
                     Node::Mix { a, b, factor } => std::array::from_fn(|channel| {
                         samples[a][channel] * (1.0 - factor) + samples[b][channel] * factor

@@ -10,7 +10,7 @@ a class of problems. Read the message and the help line for the specific fix.
 | --- | --- | --- |
 | [`P001`](#p001) | Invalid syntax | Malformed number or color, unexpected character, missing delimiter, excessive nesting |
 | [`P002`](#p002) | Duplicate declaration | Repeated name or property |
-| [`P003`](#p003) | Invalid structure | Unknown class or property, abstract block |
+| [`P003`](#p003) | Invalid structure | Unknown class or property |
 | [`P004`](#p004) | Missing declaration | Missing output declaration or dimension |
 | [`P005`](#p005) | Invalid value | Invalid number, contour, color, reference or animation data |
 | [`P006`](#p006) | File error | Input, output or path conflict |
@@ -102,8 +102,6 @@ can each declare their own dimensions and coordinates.
 
 **Invalid structure**
 
-An abstract class such as `Resource` cannot start a block. Use [Model](model.md) to declare a GLB.
-
 Puppet found an unknown class or property.
 
 **Example**
@@ -157,7 +155,8 @@ Model { input: shelf output: "errors.glb" }
 For an empty file, start with a named shape and a [Model](model.md). You can omit
 `position_x`, `position_y` and `position_z` to center the box at the origin.
 
-Without an output declaration Puppet marks the first block. Declare a
+A plain [Resource](resource.md) produces no output. Without a Model or
+Texture declaration Puppet marks the first block. Declare a
 [Texture](texture.md) for a PNG or select geometry with [Model](model.md).
 
 ```puppet
@@ -176,7 +175,7 @@ Model { input: part output: "errors.glb" }
 
 Each [model](model.md) needs a distinct relative output, geometry under its input and animations that only target that subtree.
 
-A [Mix](mix.md) must never depend on itself. For example, `Mix m { a: m b: grain }`
+A [Blend](blend.md) or [Mix](mix.md) must never depend on itself. For example, `Mix m { a: m b: grain }`
 creates a cycle. Replace `a: m` with an independent source. Puppet checks
 both references even when the factor is 0 or 1.
 

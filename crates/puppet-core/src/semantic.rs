@@ -93,7 +93,6 @@ where
             .tree
             .registry()
             .get(&block.kind.inner)
-            .filter(|class| !class.is_abstract)
             .map(|class| (self.tree.declare(class.id, block), class));
         if let Some(name) = &block.name {
             self.symbols.declare(name, target, &mut self.errors);

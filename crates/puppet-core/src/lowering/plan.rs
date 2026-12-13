@@ -8,8 +8,9 @@ use crate::{
         ROUGHNESS_TEXTURE, SCALE, SEGMENTS, SPATIAL, SPHERE, TARGET, TORUS, TRACK, TRACKS, WIDTH,
     },
     classes::{
-        ANIMATIONS, BLEND_A, BLEND_B, CELL_SCALE, FACTOR, MIX, MODEL, MODEL_INPUT, OUTPUT,
-        PIXEL_HEIGHT, PIXEL_WIDTH, SEED, TEXTURE, TEXTURE_INPUT, WHITE_NOISE,
+        ANIMATIONS, BLEND, BLEND_A, BLEND_B, CELL_SCALE, FACTOR, MIX, MODEL, MODEL_INPUT, NOISE,
+        OUTPUT, PIXEL_HEIGHT, PIXEL_WIDTH, RESOURCE, SEED, TEXTURE, TEXTURE_INPUT, TEXTURE_NODE,
+        WHITE_NOISE,
     },
     geometry,
     parameter::{Parameter, Requirement},
@@ -28,23 +29,31 @@ pub(super) struct TransformSlots {
     pub scale: [usize; 3],
 }
 
+#[derive(Clone, Copy)]
+pub(super) enum SourcePlan {
+    Black,
+    WhiteNoise {
+        seed: usize,
+        scale: usize,
+    },
+    Blend {
+        a: usize,
+        b: usize,
+        factor: Option<usize>,
+    },
+}
+
 pub(super) enum Plan {
-    Abstract,
+    Resource {
+        output: usize,
+    },
     Texture {
         output: usize,
         input: usize,
         width: usize,
         height: usize,
     },
-    Mix {
-        a: usize,
-        b: usize,
-        factor: usize,
-    },
-    WhiteNoise {
-        seed: usize,
-        scale: usize,
-    },
+    Source(SourcePlan),
     Model {
         output: usize,
         input: usize,
@@ -86,16 +95,51 @@ pub(crate) enum BindingError {
     IncompatiblePrimitive(&'static str),
 }
 
+impl SourcePlan {
+    fn bind(class: &ResolvedClass) -> Result<Self, BindingError> {
+        let invalid = BindingError::IncompatibleResource(class.name);
+        if class.name == TEXTURE_NODE.name {
+            bind_exact(class, [], invalid)?;
+            return Ok(Self::Black);
+        }
+        if class.name == NOISE.name {
+            bind_exact(class, [SEED], invalid)?;
+            return Ok(Self::Black);
+        }
+        if class.name == WHITE_NOISE.name {
+            let [seed, scale] = bind_exact(class, [SEED, CELL_SCALE], invalid)?;
+            return Ok(Self::WhiteNoise { seed, scale });
+        }
+        if class.name == BLEND.name {
+            let [a, b] = bind_exact(class, [BLEND_A, BLEND_B], invalid)?;
+            return Ok(Self::Blend { a, b, factor: None });
+        }
+        if class.name == MIX.name {
+            let [a, b, factor] = bind_exact(class, [BLEND_A, BLEND_B, FACTOR], invalid)?;
+            return Ok(Self::Blend {
+                a,
+                b,
+                factor: Some(factor),
+            });
+        }
+        Err(BindingError::UnsupportedClass(class.name))
+    }
+}
+
 impl Plan {
     pub(super) fn has_geometry(&self) -> bool {
         matches!(self, Self::Primitive { .. })
     }
 
     pub(super) fn bind(class: &ResolvedClass) -> Result<Self, BindingError> {
-        if class.is_abstract {
-            return Ok(Self::Abstract);
+        if class.is_a(TEXTURE_NODE.name) {
+            return SourcePlan::bind(class).map(Self::Source);
         }
         let resource = BindingError::IncompatibleResource(class.name);
+        if class.name == RESOURCE.name {
+            let [output] = bind_exact(class, [OUTPUT], resource)?;
+            return Ok(Self::Resource { output });
+        }
         if class.name == TEXTURE.name {
             let [output, input, width, height] = bind_exact(
                 class,
@@ -108,14 +152,6 @@ impl Plan {
                 width,
                 height,
             });
-        }
-        if class.name == MIX.name {
-            let [a, b, factor] = bind_exact(class, [BLEND_A, BLEND_B, FACTOR], resource)?;
-            return Ok(Self::Mix { a, b, factor });
-        }
-        if class.name == WHITE_NOISE.name {
-            let [seed, scale] = bind_exact(class, [SEED, CELL_SCALE], resource)?;
-            return Ok(Self::WhiteNoise { seed, scale });
         }
         if class.name == MODEL.name {
             let [output, input, animations] =

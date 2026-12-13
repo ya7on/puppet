@@ -61,6 +61,9 @@ the base is at 0.1 + 0.1 = 0.2 m. The bottom of the ball is at
 
 ## Choose what to export
 
+Every built-in class can start a block. A file needs at least one `Model`
+or `Texture`. A plain `Resource` requires `output` and writes no file.
+
 Declare a [Model](https://ya7on.github.io/puppet/model.html) for each GLB.
 Use `input` to name a shape or a `Spatial` group. Puppet exports that
 node and its descendants with their local transforms. Select animations
@@ -108,6 +111,10 @@ Mix base { a: coarse b: fine factor: 0.25 }
 Mix finish { a: base b: fine }
 Texture { input: finish output: "mix.png" }
 ```
+
+`TextureNode` and `Noise` produce solid black, even with a custom seed.
+Use `WhiteNoise` for grain. A plain `Blend` requires both inputs and
+passes through `a`. Use `Mix` to control their proportions.
 
 ## Choose a shape
 

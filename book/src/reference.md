@@ -37,13 +37,13 @@ Declare one or more models or textures. Each model selects a shape or a group wi
 | [ExtrudedPolygon](extruded-polygon.md) | A solid with a custom outline | [`points`](extruded-polygon.md#points), [`height`](extruded-polygon.md#height) |
 | [Animation](animation.md) | Play tracks together | [`tracks`](animation.md#tracks) |
 | [Track](track.md) | Animate one component | [`target`](track.md#target), [`parameter`](track.md#parameter), [`keys`](track.md#keys) |
-| [TextureNode](texture-node.md) | Abstract base of image sources | None |
-| [Blend](blend.md) | Abstract two-input operation | [`a`](blend.md#a), [`b`](blend.md#b) |
+| [TextureNode](texture-node.md) | Supply solid black pixels | None |
+| [Blend](blend.md) | Pass through the first image source | [`a`](blend.md#a), [`b`](blend.md#b) |
 | [Mix](mix.md) | Interpolate two inputs | [`a`](blend.md#a), [`b`](blend.md#b) |
-| [Noise](noise.md) | Abstract source with a seed | None |
+| [Noise](noise.md) | Supply black pixels with a seed property | None |
 | [WhiteNoise](white-noise.md) | Generate grayscale grain | None |
 | [Texture](texture.md) | Save a PNG | [`input`](texture.md#input), [`output`](resource.md#output) |
-| [Resource](resource.md) | Abstract base for output files | [`output`](resource.md#output) |
+| [Resource](resource.md) | Declare an output path without writing a file | [`output`](resource.md#output) |
 | [Model](model.md) | Export a spatial subtree to GLB | [`input`](model.md#input), [`output`](resource.md#output) |
 | [Material](material.md) | Surface color and reflections | None |
 

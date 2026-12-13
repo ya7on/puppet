@@ -93,15 +93,24 @@ pub(super) fn collect(lowering: &Lowering, tree: &ObjectTree) -> Result<Exports,
     let sources = sources::compile(lowering, tree)?;
     let mut exports = Exports::default();
     let mut errors = Vec::new();
-    let mut outputs = Outputs::default();
+    let mut outputs = HashSet::new();
     for id in tree.ids() {
         match *lowering.plan(tree[id].class_id) {
+            Plan::Resource { output } => {
+                // Only writers reserve a destination.
+                output_path(tree, tree.explicit(id, output), None, &mut errors);
+            }
             Plan::Model {
                 output,
                 input,
                 animations,
             } => {
-                let output = outputs.read(tree, tree.explicit(id, output), &mut errors);
+                let output = output_path(
+                    tree,
+                    tree.explicit(id, output),
+                    Some(&mut outputs),
+                    &mut errors,
+                );
                 let root = lowering.model_root(tree, tree.explicit(id, input), &mut errors);
                 let list = tree.properties(id)[animations].map(|a| a.value());
                 let clips = lowering.model_clips(tree, root, list, &mut errors);
@@ -117,7 +126,12 @@ pub(super) fn collect(lowering: &Lowering, tree: &ObjectTree) -> Result<Exports,
                 width,
                 height,
             } => {
-                let output = outputs.read(tree, tree.explicit(id, output), &mut errors);
+                let output = output_path(
+                    tree,
+                    tree.explicit(id, output),
+                    Some(&mut outputs),
+                    &mut errors,
+                );
                 let source = tree.explicit(id, input).inner.reference();
                 let size = Size::new(integer(tree, id, width), integer(tree, id, height))
                     .expect("validated image dimensions");
@@ -144,42 +158,34 @@ fn integer(tree: &ObjectTree, id: InstanceId, slot: usize) -> i64 {
     n
 }
 
-#[derive(Default)]
-struct Outputs<'a>(HashSet<&'a str>);
-
-impl<'a> Outputs<'a> {
-    fn read(
-        &mut self,
-        tree: &'a ObjectTree,
-        path: Spanned<Value>,
-        errors: &mut Vec<Diagnostic>,
-    ) -> &'a str {
-        let output = tree.string(path.inner);
-        if output.trim().is_empty()
-            || output.contains('\0')
-            || std::path::Path::new(output).has_root()
-        {
-            errors.push(
-                Diagnostic::new(
-                    DiagnosticCode::InvalidValue,
-                    path.span,
-                    "Invalid output path",
-                )
-                .with_label("expected a relative file path")
-                .with_help("Use a filename relative to the source directory."),
-            );
-        } else if !self.0.insert(output) {
-            errors.push(
-                Diagnostic::new(
-                    DiagnosticCode::InvalidValue,
-                    path.span,
-                    format!("Duplicate output '{output}'"),
-                )
-                .with_label("output already declared")
-                .with_help("Choose a unique output path for each resource."),
-            );
-        }
-
-        output
+fn output_path<'a>(
+    tree: &'a ObjectTree,
+    path: Spanned<Value>,
+    destinations: Option<&mut HashSet<&'a str>>,
+    errors: &mut Vec<Diagnostic>,
+) -> &'a str {
+    let output = tree.string(path.inner);
+    if output.trim().is_empty() || output.contains('\0') || std::path::Path::new(output).has_root()
+    {
+        errors.push(
+            Diagnostic::new(
+                DiagnosticCode::InvalidValue,
+                path.span,
+                "Invalid output path",
+            )
+            .with_label("expected a relative file path")
+            .with_help("Use a filename relative to the source directory."),
+        );
+    } else if destinations.is_some_and(|paths| !paths.insert(output)) {
+        errors.push(
+            Diagnostic::new(
+                DiagnosticCode::InvalidValue,
+                path.span,
+                format!("Duplicate output '{output}'"),
+            )
+            .with_label("output already declared")
+            .with_help("Choose a unique output path for each Model or Texture."),
+        );
     }
+    output
 }

@@ -39,7 +39,7 @@ roughness values and [texture paths](material.md#texture-files). A file with nei
 
 ## Nesting
 
-Any block can contain blocks of any concrete class. Properties and child blocks
+Any block can contain blocks of any built-in class. Properties and child blocks
 can appear in any order. Each block keeps its own properties. Together,
 blocks and arrays can nest up to 32 levels, counting the outermost block
 as level 1. Exceeding the limit gives [P001](errors.md#p001).

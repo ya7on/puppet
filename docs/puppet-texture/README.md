@@ -31,6 +31,9 @@ assert_eq!(pixels.dimensions(), size.dimensions());
 
 ## Combining sources
 
+`Node::Black` produces `[0, 0, 0]` at every pixel. A `Node::Mix` with factor
+zero passes through its first input and still validates its second input.
+
 `Graph::new` accepts nodes in declaration order. Inputs are zero-based
 indices and may point forward. The constructor returns a shared graph
 or a `GraphError` for an invalid factor, missing input or cycle. For

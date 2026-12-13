@@ -5,6 +5,7 @@ use puppet_parser::{Diagnostic, DiagnosticCode};
 use puppet_texture::{Graph, GraphError, Input, Node, Source, WhiteNoise};
 
 use super::{InstanceId, Lowering, ObjectTree, Plan, integer};
+use crate::lowering::plan::SourcePlan;
 
 pub(super) struct Sources {
     indices: HashMap<InstanceId, usize>,
@@ -18,54 +19,56 @@ impl Sources {
 }
 
 pub(super) fn compile(lowering: &Lowering, tree: &ObjectTree) -> Result<Sources, Vec<Diagnostic>> {
-    let plan = |id: InstanceId| lowering.plan(tree[id].class_id);
-    let ids: Vec<_> = tree
+    let sources: Vec<_> = tree
         .ids()
-        .filter(|&id| matches!(plan(id), Plan::WhiteNoise { .. } | Plan::Mix { .. }))
+        .filter_map(|id| match lowering.plan(tree[id].class_id) {
+            Plan::Source(plan) => Some((id, *plan)),
+            _ => None,
+        })
         .collect();
-    let indices: HashMap<_, _> = ids
+    let indices: HashMap<_, _> = sources
         .iter()
         .enumerate()
-        .map(|(index, &id)| (id, index))
+        .map(|(index, &(id, _))| (id, index))
         .collect();
-    let nodes = ids
+    let nodes = sources
         .iter()
-        .map(|&id| {
+        .map(|&(id, plan)| {
             let input = |slot| indices[&tree.explicit(id, slot).inner.reference()];
-            match *plan(id) {
-                Plan::WhiteNoise { seed, scale } => Node::WhiteNoise(
+            match plan {
+                SourcePlan::Black => Node::Black,
+                SourcePlan::WhiteNoise { seed, scale } => Node::WhiteNoise(
                     WhiteNoise::new(integer(tree, id, seed), integer(tree, id, scale))
                         .expect("validated scale"),
                 ),
-                Plan::Mix { a, b, factor } => Node::Mix {
+                SourcePlan::Blend { a, b, factor } => Node::Mix {
                     a: input(a),
                     b: input(b),
-                    factor: tree.properties(id)[factor]
-                        .expect("default factor")
-                        .value()
-                        .float(),
+                    // Blend passes a through, but b still participates in cycle checks.
+                    factor: factor.map_or(0.0, |slot| {
+                        tree.properties(id)[slot]
+                            .expect("default factor")
+                            .value()
+                            .float()
+                    }),
                 },
-                _ => unreachable!("texture node"),
             }
         })
         .collect();
-    let graph =
-        Graph::new(nodes).map_err(|error| vec![cycle_error(error, tree, lowering, &ids)])?;
+    let graph = Graph::new(nodes).map_err(|error| vec![cycle_error(error, tree, &sources)])?;
     Ok(Sources { indices, graph })
 }
 
 fn cycle_error(
     error: GraphError,
     tree: &ObjectTree,
-    lowering: &Lowering,
-    ids: &[InstanceId],
+    sources: &[(InstanceId, SourcePlan)],
 ) -> Diagnostic {
     let GraphError::Cycle { node, input } = error else {
         unreachable!("references and factors validated by the registry")
     };
-    let id = ids[node];
-    let Plan::Mix { a, b, .. } = *lowering.plan(tree[id].class_id) else {
-        unreachable!("only Mix has inputs")
+    let (id, SourcePlan::Blend { a, b, .. }) = sources[node] else {
+        unreachable!("only blends have inputs")
     };
     let slot = match input {
         Input::A => a,
@@ -79,5 +82,5 @@ fn cycle_error(
         format!("Texture cycle through '{target}'"),
     )
     .with_label("this reference closes a cycle")
-    .with_help("Choose an input that does not depend on this Mix.")
+    .with_help("Choose an input that does not depend on this node.")
 }
