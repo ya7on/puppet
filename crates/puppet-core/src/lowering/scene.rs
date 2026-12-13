@@ -1,13 +1,13 @@
 //! Build spatial nodes and intern referenced materials in first-use order.
 use std::collections::HashMap;
 
-use super::{Lowering, Plan};
+use super::{Lowering, Plan, motion::Motion};
 use crate::{
     Material, MaterialId, Node, NodeContent, NodeId, Primitive, Scene, Transform, hir::ObjectTree,
     ids::InstanceId, types::Value,
 };
 
-pub(super) fn build(lowering: &Lowering, tree: &ObjectTree) -> Scene {
+pub(super) fn build(lowering: &Lowering, tree: &ObjectTree, animations: Vec<Motion>) -> Scene {
     let mut builder = Builder {
         lowering,
         tree,
@@ -15,12 +15,22 @@ pub(super) fn build(lowering: &Lowering, tree: &ObjectTree) -> Scene {
             roots: Vec::new(),
             nodes: Vec::new(),
             materials: Vec::new(),
+            animations: Vec::new(),
         },
         materials: HashMap::new(),
+        targets: if animations.is_empty() {
+            vec![]
+        } else {
+            vec![None; tree.ids().len()]
+        },
     };
     for &root in &tree.roots {
         builder.visit(root, None);
     }
+    builder.scene.animations = animations
+        .into_iter()
+        .map(|motion| motion.bind(&builder.targets, &builder.scene.nodes))
+        .collect();
     builder.scene
 }
 
@@ -28,6 +38,7 @@ struct Builder<'a, 'doc> {
     lowering: &'a Lowering,
     tree: &'a ObjectTree<'doc>,
     scene: Scene,
+    targets: Vec<Option<NodeId>>,
     // None represents the shared default material.
     materials: HashMap<Option<InstanceId>, MaterialId>,
 }
@@ -37,6 +48,9 @@ impl Builder<'_, '_> {
         // Non-spatial declarations leave the nearest spatial ancestor in effect.
         let spatial_parent = if let Some(node) = self.node(id) {
             let current = NodeId(self.scene.nodes.len());
+            if !self.targets.is_empty() {
+                self.targets[id.0] = Some(current);
+            }
             self.scene.nodes.push(node);
             match parent {
                 Some(parent) => self.scene.nodes[parent.index()].children.push(current),
@@ -56,7 +70,9 @@ impl Builder<'_, '_> {
         let properties = self.tree.properties(id);
         let value = |index: usize| properties[index].expect("bound property").value();
         let (slots, content) = match self.lowering.plan(instance.class_id) {
-            Plan::Object | Plan::Material { .. } => return None,
+            Plan::Object | Plan::Material { .. } | Plan::Animation { .. } | Plan::Track { .. } => {
+                return None;
+            }
             Plan::Spatial(slots) => (slots, NodeContent::Empty),
             Plan::Primitive { slots, geometry } => {
                 let reference = slots
@@ -84,12 +100,7 @@ impl Builder<'_, '_> {
     }
 
     fn material_id(&mut self, reference: Option<Value>) -> MaterialId {
-        let target = reference.map(|value| {
-            let Value::Ref(id) = value else {
-                unreachable!("bound material reference")
-            };
-            id
-        });
+        let target = reference.map(Value::reference);
         if let Some(&id) = self.materials.get(&target) {
             return id;
         }

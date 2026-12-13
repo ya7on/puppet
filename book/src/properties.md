@@ -14,7 +14,24 @@ work directly on each shape.
 | Position | [`position_x`](#position_x) · [`position_y`](#position_y) · [`position_z`](#position_z) |
 | Rotation | [`rotation_x`](#rotation_x) · [`rotation_y`](#rotation_y) · [`rotation_z`](#rotation_z) |
 | Scale | [`scale_x`](#scale_x) · [`scale_y`](#scale_y) · [`scale_z`](#scale_z) |
+| Animation | [`tracks`](#tracks) · [`target`](#target) · [`parameter`](#parameter) · [`keys`](#keys) |
 | Surface | [`material`](#material) · [`albedo_color`](#albedo_color) · [`metallic`](#metallic) · [`roughness`](#roughness) |
+
+## tracks
+
+[Animation](animation.md#tracks) · Required `Array<Ref<Track>>`. List one or more named tracks to play together.
+
+## target
+
+[Track](track.md#target) · Required `Ref<Object>`. Name the shape or spatial group to animate.
+
+## parameter
+
+[Track](track.md#parameter) · Required [String](types.md#strings). Quote a local transform component such as `"rotation_y"`.
+
+## keys
+
+[Track](track.md#keys) · Required `Array<Array<Any>>`. Supply `[time value]` pairs in increasing seconds.
 
 ## width
 

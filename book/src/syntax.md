@@ -85,9 +85,10 @@ The grammar shows the form of a model. The class determines which
 model    = block+
 block    = class name? "{" item* "}"
 item     = property | block
-class    = "Object" | "Spatial" | "Box" | "Prism" | "Plane" | "Cylinder" | "Sphere" | "Capsule" | "Torus" | "ExtrudedPolygon" | "Material"
+class    = "Object" | "Spatial" | "Box" | "Prism" | "Plane" | "Cylinder" | "Sphere" | "Capsule" | "Torus" | "ExtrudedPolygon" | "Material" | "Animation" | "Track"
 property = name ":" value
-value    = number | color | name | array
+value    = number | color | name | string | array
+string   = double-quote character* double-quote
 array    = "[" value* "]"
 name     = [A-Za-z_][A-Za-z0-9_]*
 number   = "-"? [0-9]+ ("." [0-9]+)?
@@ -95,6 +96,6 @@ color    = "#" hex hex hex hex hex hex
 hex      = [0-9a-fA-F]
 ```
 
-Quoted text is literal. Unquoted brackets match one character in a range.
+See [strings](types.md#strings) for characters and escapes. Quoted text in the grammar is literal. Unquoted brackets match one character in a range.
 `|` separates alternatives, `?` means optional, `*` means zero or more,
 and `+` means one or more. Whitespace and comments are omitted.

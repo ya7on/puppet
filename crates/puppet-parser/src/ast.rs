@@ -33,6 +33,7 @@ pub enum Value {
     Integer(String),
     Float(String),
     Identifier(String),
+    String(String),
     Array(Vec<Spanned<Value>>),
     /// Three sRGB bytes decoded from a six-digit color literal.
     Color([u8; 3]),

@@ -1,4 +1,5 @@
 //! Lower resolved objects into scene nodes and their shared resources.
+mod motion;
 mod plan;
 mod scene;
 
@@ -27,6 +28,7 @@ pub struct Analysis<'doc> {
     lowering: &'doc Lowering,
     tree: ObjectTree<'doc>,
     warnings: Vec<Diagnostic>,
+    animations: Vec<motion::Motion>,
 }
 
 impl std::fmt::Debug for Analysis<'_> {
@@ -47,7 +49,7 @@ impl Analysis<'_> {
     /// Build the scene only when the caller needs geometry.
     pub fn into_scene(self) -> Scene {
         self.lowering
-            .lower(&self.tree)
+            .lower(&self.tree, self.animations)
             .expect("tree validated with this registry")
     }
 }
@@ -91,11 +93,13 @@ impl Lowering {
                 .collect();
             return Err(vec![diagnostics::missing_geometry(document, &names)]);
         }
+        let animations = motion::compile(self, &tree)?;
         let warnings = lint::run(&tree);
         Ok(Analysis {
             lowering: self,
             tree,
             warnings,
+            animations,
         })
     }
 
@@ -120,12 +124,16 @@ impl Lowering {
         )
     }
 
-    fn lower(&self, tree: &ObjectTree) -> Result<Scene, RegistryMismatch> {
+    fn lower(
+        &self,
+        tree: &ObjectTree,
+        animations: Vec<motion::Motion>,
+    ) -> Result<Scene, RegistryMismatch> {
         // Class IDs and property slots are meaningful only in the original registry.
         if !std::ptr::eq(tree.registry(), &self.registry) {
             return Err(RegistryMismatch);
         }
-        Ok(scene::build(self, tree))
+        Ok(scene::build(self, tree, animations))
     }
 }
 

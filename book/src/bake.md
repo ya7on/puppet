@@ -1,7 +1,7 @@
 # The bake command
 
 `bake` reads one UTF-8 source file and writes a self-contained binary glTF
-2.0 model with [UV coordinates](uv.md) on every mesh. To validate the source without writing a file, use [`check`](check.md).
+2.0 model with [UV coordinates](uv.md) on every mesh. Each [animation](animation.md) becomes a separate animation in the same GLB. To validate the source without writing a file, use [`check`](check.md).
 
 The commands below use Cargo from the repository root. If the
 `puppet` executable is on your path, replace `cargo run --` with `puppet`.

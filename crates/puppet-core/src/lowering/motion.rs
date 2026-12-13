@@ -1,0 +1,187 @@
+//! Check explicit animation membership after every object has been defined.
+mod track;
+
+use super::{Lowering, Plan};
+use crate::{
+    Animation, Channel, Keyframe, Node, NodeId, Primitive, TransformProperty,
+    animation::{self, Axis},
+    hir::ObjectTree,
+    ids::InstanceId,
+    types::Value,
+};
+use puppet_parser::{
+    Diagnostic, DiagnosticCode,
+    span::{Span, Spanned},
+};
+use std::collections::HashMap;
+use track::Track;
+
+fn invalid(span: Span, message: impl Into<String>) -> Diagnostic {
+    Diagnostic::new(DiagnosticCode::InvalidValue, span, message)
+        .with_label("invalid animation data")
+}
+
+pub(super) struct Motion {
+    name: Option<String>,
+    channels: Vec<Pending>,
+}
+
+// Spatial node IDs and local defaults become available during scene construction.
+struct Pending {
+    target: InstanceId,
+    property: TransformProperty,
+    animated: [bool; 3],
+    keys: Vec<Keyframe>,
+}
+
+impl Motion {
+    pub(super) fn bind(self, targets: &[Option<NodeId>], nodes: &[Node<Primitive>]) -> Animation {
+        let channels = self
+            .channels
+            .into_iter()
+            .map(|mut channel| {
+                let target = targets[channel.target.0].expect("validated spatial target");
+                let transform = nodes[target.index()].transform;
+                let base = match channel.property {
+                    TransformProperty::Position => transform.position,
+                    TransformProperty::Rotation => transform.rotation,
+                    TransformProperty::Scale => transform.scale,
+                };
+                for (axis, value) in base.into_iter().enumerate() {
+                    if !channel.animated[axis] {
+                        for key in &mut channel.keys {
+                            key.value[axis] = f64::from(value);
+                        }
+                    }
+                }
+                Channel {
+                    target,
+                    property: channel.property,
+                    keys: channel.keys,
+                }
+            })
+            .collect();
+        Animation {
+            name: self.name,
+            channels,
+        }
+    }
+}
+
+pub(super) fn compile(
+    lowering: &Lowering,
+    tree: &ObjectTree,
+) -> Result<Vec<Motion>, Vec<Diagnostic>> {
+    let mut tracks = HashMap::new();
+    let mut animations = Vec::new();
+    let mut errors = Vec::new();
+    for id in tree.ids() {
+        match *lowering.plan(tree[id].class_id) {
+            Plan::Track {
+                target,
+                parameter,
+                keys,
+            } => {
+                let target = tree.explicit(id, target).inner.reference();
+                match track::read(
+                    tree,
+                    target,
+                    tree.explicit(id, parameter),
+                    tree.explicit(id, keys),
+                ) {
+                    Ok(track) => {
+                        tracks.insert(id, track);
+                    }
+                    Err(error) => errors.push(*error),
+                }
+            }
+            Plan::Animation { tracks } => animations.push((id, tree.explicit(id, tracks))),
+            _ => {}
+        }
+    }
+    let mut motions = Vec::new();
+    for (id, list) in animations {
+        let groups = group(tree, list, &tracks, &mut errors);
+        let mut channels = Vec::new();
+        for group in groups {
+            match group.sample() {
+                Ok(channel) => channels.push(channel),
+                Err(message) => errors.push(invalid(list.span, message).with_help(
+                    "Add intermediate rotation keys or spread the times farther apart.",
+                )),
+            }
+        }
+        motions.push(Motion {
+            name: tree[id].name.map(str::to_owned),
+            channels,
+        });
+    }
+    if errors.is_empty() {
+        Ok(motions)
+    } else {
+        Err(errors)
+    }
+}
+
+struct Group<'a> {
+    target: InstanceId,
+    property: TransformProperty,
+    axes: [Option<(&'a Axis, Span)>; 3],
+}
+
+impl Group<'_> {
+    fn sample(self) -> Result<Pending, &'static str> {
+        let axes = self.axes.map(|slot| slot.map(|(keys, _)| keys));
+        Ok(Pending {
+            target: self.target,
+            property: self.property,
+            animated: axes.map(|a| a.is_some()),
+            keys: animation::combine(axes, self.property)?,
+        })
+    }
+}
+
+fn group<'a>(
+    tree: &ObjectTree,
+    list: Spanned<Value>,
+    tracks: &'a HashMap<InstanceId, Track>,
+    errors: &mut Vec<Diagnostic>,
+) -> Vec<Group<'a>> {
+    let references = tree.elements(list.inner);
+    if references.is_empty() {
+        errors.push(
+            invalid(list.span, "Empty track list").with_help("List at least one named Track."),
+        );
+    }
+    let mut groups = Vec::new();
+    let mut indices = HashMap::new();
+    for item in references {
+        let Some(track) = tracks.get(&item.inner.reference()) else {
+            continue;
+        };
+        let index = *indices
+            .entry((track.target, track.property))
+            .or_insert_with(|| {
+                groups.push(Group {
+                    target: track.target,
+                    property: track.property,
+                    axes: [None; 3],
+                });
+                groups.len() - 1
+            });
+        let slot = &mut groups[index].axes[track.axis];
+        if let Some((_, first)) = slot {
+            errors.push(
+                invalid(
+                    item.span,
+                    "Conflicting tracks for the same object and property",
+                )
+                .with_related(*first, "first track for this component")
+                .with_help("Use one track per component in each animation."),
+            );
+        } else {
+            *slot = Some((&track.keys, item.span));
+        }
+    }
+    groups
+}

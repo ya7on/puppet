@@ -31,6 +31,6 @@ Other errors printing `OK` produce a warning on standard error. In both
 cases the check still exits with code `0`.
 
 On failure, read the messages on standard error. Standard output stays empty.
-You get the same checks for syntax, properties, material references and shape
+You get the same checks for syntax, properties, references, animation keys and shape
 dimensions as with [`bake`](bake.md). Only `bake` checks the output path,
 generates meshes and exports the model. `check` ignores `PUPPET_OUTPUT`.

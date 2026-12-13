@@ -197,8 +197,37 @@ where
         });
     }
 
-    fn convert(&mut self, name: &str, kind: Type, input: &Spanned<Literal>) -> Option<Value> {
+    fn convert(&mut self, name: &str, kind: Type, input: &'doc Spanned<Literal>) -> Option<Value> {
         match kind {
+            Type::String => {
+                if let Literal::String(text) = &input.inner {
+                    return Some(self.tree.store_string(text));
+                }
+                self.errors.push(
+                    Diagnostic::new(
+                        DiagnosticCode::InvalidValue,
+                        input.span,
+                        format!("Expected a string for '{name}'"),
+                    )
+                    .with_label("expected a quoted string")
+                    .with_help("Enclose the text in double quotes."),
+                );
+                None
+            }
+            Type::Any => {
+                let concrete = match &input.inner {
+                    Literal::Integer(text) => match text.parse::<i64>() {
+                        Ok(value) => return Some(Value::Int(value)),
+                        Err(_) => Type::Float,
+                    },
+                    Literal::Float(_) => Type::Float,
+                    Literal::String(_) => Type::String,
+                    Literal::Color(_) => Type::Color,
+                    Literal::Identifier(_) => Type::Ref(crate::classes::OBJECT.name),
+                    Literal::Array(_) => Type::Array(&Type::Any),
+                };
+                self.convert(name, concrete, input)
+            }
             Type::Float => types::float(name, input, &mut self.errors).map(Value::Float),
             Type::Int => types::integer(name, input, &mut self.errors).map(Value::Int),
             Type::Color => types::color(name, input, &mut self.errors).map(Value::Color),

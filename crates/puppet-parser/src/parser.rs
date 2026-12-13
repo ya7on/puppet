@@ -25,6 +25,7 @@ where
         Token::Color(text) => Value::Color([1, 3, 5].map(|i| {
             u8::from_str_radix(&text[i..i + 2], 16).expect("lexer validated the color")
         })),
+        Token::String(text) => Value::String(text[1..text.len()-1].replace("\\\"", "\"").replace("\\\\", "\\")),
         Token::Ident(name) => Value::Identifier(name.to_owned()),
     }
     .labelled("value");

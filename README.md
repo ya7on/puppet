@@ -104,8 +104,8 @@ Spatial stand {
 
 The ball's center is 1.4 m above the ground. Each shape or `Spatial` uses
 the local axes of its nearest enclosing shape or `Spatial`. Without one it
-uses world coordinates. The GLB preserves this hierarchy. `Object` and
-`Material` add no scene nodes. Assign materials explicitly with `material`.
+uses world coordinates. The GLB preserves this hierarchy. `Object`, `Material`,
+`Animation` and `Track` add no scene nodes. Assign materials explicitly with `material`.
 Blocks and arrays together can nest up to 32 levels.
 
 Try the [character example](examples/hierarchy.puppet) or
@@ -123,6 +123,31 @@ Set only the axes you need.
 | Scale along local axes | `scale_x`, `scale_y`, `scale_z` | `1` (positive multipliers only) |
 | Rotate about the local origin in Y, X, Z order | `rotation_y`, `rotation_x`, `rotation_z` | `0` degrees |
 | Move the local origin along parent axes (world axes at the root) | `position_x`, `position_y`, `position_z` | `0` meters |
+
+## Animate a model
+
+```puppet
+Sphere ball { radius: 0.5 position_y: 0.5 }
+Animation jump {
+    tracks: [lift]
+    Track lift {
+        target: ball
+        parameter: "position_y"
+        keys: [[0 0.5] [0.5 2] [1 0.5]]
+    }
+}
+```
+
+Each `[time value]` pair sets a local component in seconds and its usual
+units. Animate position, rotation or positive scale on a shape or `Spatial`.
+Times must be nonnegative and strictly increasing. Puppet interpolates
+linearly and holds the first and last values outside the keyed interval.
+Each GLB animation plays for the duration of its longest track. Only
+explicitly listed tracks participate, with one per object and component.
+Use a viewer to play or loop the result.
+
+Try [a jumping character](examples/jump.puppet) and the
+[animation tutorial](https://ya7on.github.io/puppet/jump.html).
 
 ## Materials and UVs
 

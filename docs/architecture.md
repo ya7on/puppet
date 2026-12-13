@@ -10,7 +10,7 @@ The root [Cargo.toml](../Cargo.toml) defines the Rust workspace and dependency v
 | [puppet-gltf](puppet-gltf/README.md) | Encodes meshed scenes as self-contained GLB files. |
 
 The CLI calls each stage through its typed API. The parser owns source spans,
-keeps duplicate properties, preserves numeric spellings and decodes six-digit
+keeps duplicate properties, decodes quoted strings, preserves numeric spellings and decodes six-digit
 color literals into three sRGB bytes. Arrays retain nested element spans. Identifier values stay unresolved.
 
 The core crate matches block types exactly against the PascalCase names of
@@ -32,7 +32,10 @@ object tree share [ID types](../crates/puppet-core/src/ids.rs).
 The validator builds an `ObjectTree`, the
 high-level intermediate representation (HIR). It preserves each object's
 identity, declaration span, class and argument origins without constructing geometry.
-After checking for a shape anywhere in the tree, [lint rules](../crates/puppet-core/src/lint/mod.rs)
+The [motion compiler](../crates/puppet-core/src/lowering/motion.rs) resolves
+explicit track lists, validates local components and samples corresponding
+XYZ channels after all declarations have values. No parser or exporter code
+needs to resolve property names. After checking for a shape anywhere in the tree, [lint rules](../crates/puppet-core/src/lint/mod.rs)
 inspect the complete tree. They report warnings before lowering drops unused resources.
 
 Lowering owns the registry and binds a conversion explicitly for each registered
@@ -42,9 +45,11 @@ Lowering assembles the nine spatial properties into a node
 The HIR borrows that registry so lowering can check its identity before
 reading class IDs or property slots. The [scene builder](../crates/puppet-core/src/lowering/scene.rs)
 projects this tree onto spatial nodes. Each shape and `Spatial` group attaches
-to its nearest spatial ancestor. `Object` and `Material` preserve grouping in
+to its nearest spatial ancestor. `Object`, `Material`, `Animation` and `Track` preserve grouping in
 the HIR but contribute no nodes. The resulting `Scene<Primitive>` stores an
 ordered root list and a flat node table linked by scene-local `NodeId` values.
+Scene construction maps animation targets to those same IDs and supplies
+the original values of unanimated components. Meshing preserves the channels.
 Only geometry nodes carry a `MaterialId`. Lowering assigns IDs in
 first-use order, sharing one default material across shapes with no explicit
 reference and preserving each referenced declaration separately. The registry, HIR and
@@ -60,8 +65,8 @@ to a typed `gltf::json::Root` and an embedded buffer. It preserves root and chil
 intrinsic YXZ rotation as a unit quaternion. It converts sRGB colors
 to linear factors, copies metallic and roughness unchanged and assigns
 material indices to mesh primitives. It writes the GLB to a
-caller-supplied stream without interpreting Puppet block types. Only the CLI
-accesses files.
+caller-supplied stream without interpreting Puppet block types. Animation samplers use typed channels and the same YXZ conversion as static nodes.
+Only the CLI accesses files.
 
 [`DiagnosticCode`](../crates/puppet-parser/src/diagnostics.rs) defines the
 seven error codes, the `W001` warning and their severities. Use the most relevant class for a new validation

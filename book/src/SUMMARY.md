@@ -19,6 +19,8 @@
 # Built-in classes
 
 - [Object](object.md)
+    - [Animation](animation.md)
+    - [Track](track.md)
     - [Material](material.md)
     - [Spatial](spatial.md)
         - [Box](box.md)
@@ -41,3 +43,4 @@
 - [Bake your first model](first-model.md)
 - [Stack boxes into a tower](tower.md)
 - [Turn a character’s head](hierarchy.md)
+- [Animate a jump](jump.md)

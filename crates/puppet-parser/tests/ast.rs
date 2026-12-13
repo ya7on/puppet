@@ -342,3 +342,51 @@ fn signed_array_elements_require_a_separator() {
     assert_eq!(&source[error.span.into_range()], "-2", "second number");
     parse("Shape { data:[[1 -2][1// separator\n-2]] }").unwrap();
 }
+
+#[test]
+fn strings_preserve_unicode_comments_escapes_and_byte_ranges() {
+    let text = r#""é // [\"eye\"] \\""#;
+    let doc = parse(&format!("Test {{ value: {text} }}")).unwrap();
+    let Item::Property(prop) = &doc.blocks[0].body[0].inner else {
+        panic!()
+    };
+    assert_eq!(
+        prop.value.inner,
+        Value::String("é // [\"eye\"] \\".into()),
+        "decoded value"
+    );
+    assert_eq!(
+        prop.value.span.into_range(),
+        14..14 + text.len(),
+        "quoted span"
+    );
+}
+
+#[test]
+fn malformed_or_glued_strings_fail_during_parsing() {
+    for input in [
+        r#""unfinished"#,
+        r#""bad\q""#,
+        "\"two\nlines\"",
+        r#""first""second""#,
+    ] {
+        let errors = parse(&format!("Test {{ value: [{input}] }}")).unwrap_err();
+        assert_eq!(errors[0].code, DiagnosticCode::InvalidSyntax, "{input}");
+    }
+}
+
+#[test]
+fn string_errors_explain_delimiters_and_escaping() {
+    for source in [
+        r#"Track {parameter:"oops"#,
+        "Track {parameter:\"a\nb\"}",
+        r#"Track {parameter:"a\q"}"#,
+    ] {
+        let errors = parse(source).unwrap_err();
+        assert!(errors[0].message.contains("string"), "{source} {errors:?}");
+        assert!(
+            errors[0].help.as_deref().unwrap().contains("Escape"),
+            "{source}"
+        );
+    }
+}
