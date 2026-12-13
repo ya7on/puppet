@@ -282,7 +282,7 @@ the closing edge from the last point back to the first.
 **File error**
 
 Puppet could not read the source, resolve a path, create a directory or
-save the output. It also refuses to overwrite the source or a texture. Check the paths
+save the output. It also refuses to overwrite the source or an external input texture. Check the paths
 and any underlying system error.
 
 **Example**
@@ -307,7 +307,7 @@ puppet bake input.puppet
 ```
 
 - For a [texture](material.md#texture-files) error, check the path relative to
-  the source file. Use valid PNG or JPEG images. Metallic and roughness maps
+  the source file. Use a matching [Texture](texture.md) output or a valid PNG or JPEG image. Metallic and roughness maps
   on the same material must have equal width and height in pixels.
 - For a read error, check the path, read permissions and UTF-8 encoding.
   If you omitted a path, check `PUPPET_INPUT`.

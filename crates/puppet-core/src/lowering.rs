@@ -41,6 +41,7 @@ pub struct CheckReport {
     pub warnings: Vec<Diagnostic>,
     pub textures: Vec<MaterialTextures>,
     pub outputs: Vec<String>,
+    pub generated: Vec<(String, puppet_texture::Size)>,
 }
 
 /// A validated document and its non-fatal diagnostics.
@@ -143,6 +144,10 @@ impl Lowering {
         analysis.require_outputs(document)?;
         Ok(CheckReport {
             textures: analysis.material_textures().collect(),
+            generated: analysis
+                .generated_textures()
+                .map(|(name, size)| (name.to_owned(), size))
+                .collect(),
             outputs: analysis
                 .resources()
                 .map(|item| item.output().to_owned())

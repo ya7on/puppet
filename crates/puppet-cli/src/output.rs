@@ -48,7 +48,18 @@ fn prospective_directory(path: &Path) -> Result<PathBuf, CliError<'_>> {
     Ok(resolved)
 }
 
-fn destination(path: &Path) -> Result<PathBuf, CliError<'_>> {
+// Publication replaces the directory entry, even if it is a symbolic link.
+// Resolve parent aliases and existing volume spellings without following a leaf link.
+pub fn publication_path(path: &Path) -> Result<PathBuf, CliError<'_>> {
+    resolve_output(path, Leaf::Entry)
+}
+
+enum Leaf {
+    Entry,
+    Target,
+}
+
+fn resolve_output(path: &Path, leaf: Leaf) -> Result<PathBuf, CliError<'_>> {
     let invalid = || {
         CliError::Write(
             path,
@@ -65,6 +76,9 @@ fn destination(path: &Path) -> Result<PathBuf, CliError<'_>> {
         return Err(invalid());
     }
     let candidate = prospective_directory(directory(path))?.join(name);
+    if matches!(leaf, Leaf::Entry) && candidate.is_symlink() {
+        return Ok(candidate);
+    }
     match fs::metadata(&candidate) {
         Ok(metadata) if metadata.is_file() => candidate
             .canonicalize()
@@ -97,7 +111,7 @@ pub fn check<'a>(
     let source = resolve(input)?;
     let mut destinations = HashMap::new();
     for output in outputs {
-        let path = destination(output)?;
+        let path = resolve_output(output, Leaf::Target)?;
         if path == source {
             return Err(CliError::SameFile { input, output });
         }

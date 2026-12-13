@@ -72,9 +72,30 @@ cargo run -- bake examples/textures.puppet
 
 Use any subset of the maps. Quote each PNG or JPEG path. Relative paths
 start in the folder containing the `.puppet` file. Empty paths give
-[P005](errors.md#p005). Both commands read all declared images, including
-those on unused materials. Missing or invalid files give [P006](errors.md#p006).
+[P005](errors.md#p005). Both commands check all maps, including those
+on unused materials. Missing or invalid external images give [P006](errors.md#p006).
 The GLB embeds the maps used by shapes and uses their [generated UVs](uv.md).
+
+### Generate a map in the same file
+
+Give any map the same quoted path as a [Texture](texture.md) output.
+Here the surface uses one pattern for both color and roughness.
+
+```puppet
+{{#include ../../examples/speckle.puppet}}
+```
+
+```sh
+cargo run -- check examples/speckle.puppet
+cargo run -- bake examples/speckle.puppet
+```
+
+`check` uses the size declared in the texture. You can run it before the
+first PNG exists. `bake` writes `examples/speckle.png` and embeds the fresh
+pixels in `examples/speckle.glb`, even if an older PNG was already there.
+Declaration order does not matter. You can combine a generated map with
+an external one. Use the same spelling and capitalization as the output
+to ensure a match on a clean checkout.
 
 ### Albedo texture {#albedo_texture}
 

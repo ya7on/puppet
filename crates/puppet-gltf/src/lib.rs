@@ -3,7 +3,7 @@
 mod builder;
 mod textures;
 
-pub use textures::Textures;
+pub use textures::{TextureInput, Textures};
 
 use std::{
     error::Error,

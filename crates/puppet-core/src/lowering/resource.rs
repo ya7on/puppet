@@ -51,6 +51,11 @@ impl Resource<'_> {
 }
 
 impl Analysis<'_> {
+    /// Output paths and dimensions available without rendering.
+    pub fn generated_textures(&self) -> impl Iterator<Item = (&str, Size)> {
+        self.exports.textures.iter().map(|t| (t.output(), t.size()))
+    }
+
     /// Generate images before models, in declaration order within each group.
     pub fn resources(&self) -> impl Iterator<Item = Resource<'_>> {
         self.exports

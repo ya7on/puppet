@@ -35,8 +35,8 @@ Optional [name](names.md) · Any [child blocks](syntax.md#nesting)
 Give the unquoted name of a [TextureNode](texture-node.md). It can
 appear before or after the texture. A missing or incompatible target
 gives [P005](errors.md#p005). Several exports can use the same input.
-To use a PNG on a [material](material.md#texture-files), bake it first,
-then load it in a separate file.
+To use the result on a [material](material.md#generate-a-map-in-the-same-file),
+set a map to the same quoted path as `output`. Both blocks can live in one file.
 
 ## width
 

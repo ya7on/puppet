@@ -85,8 +85,15 @@ Texture { input: grain width: 512 height: 256 output: "grain.png" }
 Each side defaults to 512 pixels and accepts 1 through 4096.
 `WhiteNoise` produces repeatable gray values. `seed` defaults to 0.
 `scale` counts cells per axis and defaults to 256. Use a positive
-integer up to 4294967295. To use the result on a material, bake the PNG
-first and reference it from a separate model file.
+integer up to 4294967295. A material in the same file can reference
+the output path directly. Add these blocks to `grain.puppet` and run
+`puppet bake grain.puppet` to save the PNG and a textured GLB together.
+
+```text
+Material speckle { albedo_texture: "grain.png" }
+Sphere bead { radius: 1 material: speckle }
+Model { input: bead output: "bead.glb" }
+```
 
 ### Mix two sources
 
@@ -233,7 +240,10 @@ Sphere bead { radius: 1 segments: 96 material: enamel }
 Model { input: bead output: "bead.glb" }
 ```
 
-Use PNG or JPEG paths relative to the `.puppet` file. The color tints
+Use PNG or JPEG paths relative to the `.puppet` file. A path matching
+a [Texture output](examples/speckle.puppet) uses its newly generated
+pixels, even when an older file exists. Other maps load from disk.
+The color tints
 the opaque sRGB image. Metallic and roughness multiply linear grayscale
 maps (red channel). Those two maps must match in size when used together.
 `check` validates the images. `bake` embeds them in the GLB using the
@@ -251,7 +261,7 @@ replace `cargo run --` with `puppet`.
 
 An explicit input path overrides `PUPPET_INPUT`. Puppet creates missing
 directories and prints saved paths in bake order, preserving declaration order within each group. It refuses to
-overwrite the source file or an input texture. All exports finish before
+overwrite the source file or an external input texture. All exports finish before
 any file is replaced. Each replacement is atomic, so a filesystem failure
 during publication may leave some files updated.
 
