@@ -52,19 +52,7 @@ fn jump_has_three_local_channels_and_a_complete_positive_turn() {
         assert_eq!(sampler.output().count(), times.len(), "one output per key");
         match reader.read_outputs().unwrap() {
             ReadOutputs::Translations(values) => {
-                let positions: Vec<_> = values.collect();
-                let apex = times.iter().position(|&t| t == 0.5).expect("apex time");
-                assert_eq!(positions[apex], [0., 2., 0.], "apex height");
-                for time in [0.275, 0.353, 0.65, 0.725] {
-                    let i = times.partition_point(|&t| t < time);
-                    let fraction = (time - times[i - 1]) / (times[i] - times[i - 1]);
-                    let height = positions[i - 1][1] * (1. - fraction) + positions[i][1] * fraction;
-                    let expected = 2. - 1.4 * ((time - 0.5) / 0.3).powi(2);
-                    assert!(
-                        (height - expected).abs() < 0.001,
-                        "height {height} at {time}s"
-                    );
-                }
+                check_jump_height(&times, &values.collect::<Vec<_>>());
             }
             ReadOutputs::Scales(mut values) => {
                 assert_eq!(values.nth(1), Some([1., 0.7, 1.]), "squash")
@@ -82,6 +70,21 @@ fn jump_has_three_local_channels_and_a_complete_positive_turn() {
             }
             _ => panic!("unexpected weights"),
         }
+    }
+}
+
+fn check_jump_height(times: &[f32], positions: &[[f32; 3]]) {
+    let apex = times.iter().position(|&t| t == 0.5).expect("apex time");
+    assert_eq!(positions[apex], [0., 2., 0.], "apex height");
+    for time in [0.275, 0.353, 0.65, 0.725] {
+        let i = times.partition_point(|&t| t < time);
+        let fraction = (time - times[i - 1]) / (times[i] - times[i - 1]);
+        let height = positions[i - 1][1] * (1. - fraction) + positions[i][1] * fraction;
+        let expected = 2. - 1.4 * ((time - 0.5) / 0.3).powi(2);
+        assert!(
+            (height - expected).abs() < 0.001,
+            "height {height} at {time}s"
+        );
     }
 }
 

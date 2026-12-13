@@ -1,5 +1,5 @@
 use puppet_core::{TransformProperty, analyze};
-use puppet_parser::{DiagnosticCode, parse};
+use puppet_parser::{Diagnostic, DiagnosticCode, parse};
 
 #[test]
 fn forward_tracks_merge_independent_times_and_keep_local_defaults() {
@@ -76,13 +76,14 @@ fn nested_tracks_neither_join_an_animation_nor_interrupt_spatial_parentage() {
     );
 }
 
-fn reject(fragment: &str, reason: &str, at: &str) {
+fn reject(fragment: &str, reason: &str, at: &str) -> Diagnostic {
     let source = format!("Sphere ball {{radius:1}} {fragment}");
     let errors = analyze(&parse(&source).unwrap()).unwrap_err();
-    let err = &errors[0];
+    let err = errors.into_iter().next().expect("invalid track");
     assert_eq!(err.code, DiagnosticCode::InvalidValue, "{fragment}");
-    assert!(err.message.contains(reason), "{fragment} {errors:?}");
+    assert!(err.message.contains(reason), "{fragment} {err:?}");
     assert_eq!(&source[err.span.into_range()], at, "{fragment}");
+    err
 }
 
 #[test]
@@ -235,11 +236,16 @@ fn eased_scale_slows_at_both_ends_and_preserves_constant_spans() {
 
 #[test]
 fn changing_curve_requires_distinct_float_sample_times() {
-    reject(
+    let err = reject(
         r#"Animation {tracks:[lift]}
         Track lift {target:ball parameter:"position_y" keys:[[1 0 "ease_in"][1.0000001 1]]}"#,
         "too close",
         "[lift]",
+    );
+    assert_eq!(
+        err.help.as_deref(),
+        Some("Spread the key times farther apart."),
+        "timing advice for a position track"
     );
 }
 

@@ -101,10 +101,15 @@ fn easing_steps(keys: &Axis, start: f32, end: f32) -> usize {
     (STEPS_PER_CURVE * duration(start, end) / duration(a.time, b.time)).ceil() as usize
 }
 
+pub(crate) enum SamplingError {
+    TimePrecision,
+    RotationLimit(usize),
+}
+
 pub(crate) fn combine(
     axes: [Option<&Axis>; 3],
     property: TransformProperty,
-) -> Result<Vec<Keyframe>, &'static str> {
+) -> Result<Vec<Keyframe>, SamplingError> {
     let mut times: Vec<_> = axes
         .iter()
         .flatten()
@@ -114,30 +119,41 @@ pub(crate) fn combine(
     times.dedup();
     let mut keys = Vec::with_capacity(times.len());
     keys.push(sample(axes, times[0]));
-    for &[start, end] in times.array_windows() {
-        let steps = axes
-            .iter()
-            .flatten()
-            .map(|axis| easing_steps(axis, start, end))
-            .max()
-            .expect("a channel has an animated axis");
-        let interval_start = keys.len();
-        for step in 1..=steps {
-            let prev = keys[keys.len() - 1];
-            let time = if step == steps {
-                end
-            } else {
-                intermediate_time(start, end, step as f64 / steps as f64, prev.time)?
-            };
-            let key = sample(axes, time);
-            if property == TransformProperty::Rotation {
-                let used = keys.len() - interval_start;
-                subdivide(&mut keys, prev, key, used)?;
-            }
-            keys.push(key);
-        }
+    for &interval in times.array_windows() {
+        append_interval(&mut keys, axes, property, interval)?;
     }
     Ok(keys)
+}
+
+fn append_interval(
+    keys: &mut Vec<Keyframe>,
+    axes: [Option<&Axis>; 3],
+    property: TransformProperty,
+    [start, end]: [f32; 2],
+) -> Result<(), SamplingError> {
+    let steps = axes
+        .iter()
+        .flatten()
+        .map(|axis| easing_steps(axis, start, end))
+        .max()
+        .expect("a channel has an animated axis");
+    // All eased samples share the rotation budget for this source interval.
+    let interval_start = keys.len();
+    for step in 1..=steps {
+        let prev = *keys.last().expect("interval start was sampled");
+        let time = if step == steps {
+            end
+        } else {
+            intermediate_time(start, end, step as f64 / steps as f64, prev.time)?
+        };
+        let key = sample(axes, time);
+        if property == TransformProperty::Rotation {
+            let used = keys.len() - interval_start;
+            subdivide(keys, prev, key, used)?;
+        }
+        keys.push(key);
+    }
+    Ok(())
 }
 
 fn sample(axes: [Option<&Axis>; 3], time: f32) -> Keyframe {
@@ -147,10 +163,10 @@ fn sample(axes: [Option<&Axis>; 3], time: f32) -> Keyframe {
     }
 }
 
-fn intermediate_time(start: f32, end: f32, t: f64, last: f32) -> Result<f32, &'static str> {
+fn intermediate_time(start: f32, end: f32, t: f64, last: f32) -> Result<f32, SamplingError> {
     let time = lerp(f64::from(start), f64::from(end), t) as f32;
     if time <= last || time >= end {
-        return Err("Animation keys are too close for intermediate times");
+        return Err(SamplingError::TimePrecision);
     }
     Ok(time)
 }
@@ -162,7 +178,7 @@ fn subdivide(
     a: Keyframe,
     b: Keyframe,
     used: usize,
-) -> Result<(), &'static str> {
+) -> Result<(), SamplingError> {
     const SINGLE_AXIS_STEP: f64 = 120.;
     const COMPOUND_STEP: f64 = 4.;
     const MAX_STEPS: usize = 4096;
@@ -175,7 +191,7 @@ fn subdivide(
     };
     let steps = (changes.iter().sum::<f64>() / limit).ceil() as usize;
     if steps.max(1) > MAX_STEPS - used {
-        return Err("Rotation interval needs more than 4096 steps");
+        return Err(SamplingError::RotationLimit(MAX_STEPS));
     }
     let mut last = a.time;
     for i in 1..steps {
