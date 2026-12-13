@@ -16,7 +16,9 @@ handles mesh generation, GLB export and launching the viewer.
 [output.rs](../../crates/puppet-cli/src/output.rs) resolves source-relative
 paths and stages an ordered batch of outputs. The current command supplies
 one GLB. Parent directories are created before checking the destinations for
-aliases and conflicts. Staging closes each temporary file before starting the
+aliases and conflicts. When several names share a directory, an isolated
+temporary directory on that volume detects case and Unicode aliases even
+for missing files. Staging closes each temporary file before starting the
 next writer. On a writer failure every temporary file is discarded and
 created directories may remain. Publication starts only after all writers
 succeed. Each rename is atomic. A failed rename leaves earlier renames in place.

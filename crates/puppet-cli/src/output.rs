@@ -1,6 +1,6 @@
 //! Prepare all output files before publishing any of them.
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{BTreeMap, HashMap, HashSet},
     fs, io,
     path::{Path, PathBuf},
 };
@@ -73,6 +73,35 @@ fn prepare<'a, T>(
         }
         if let Some(first) = destinations.insert(path, output) {
             return Err(CliError::DuplicateOutput(first, output));
+        }
+    }
+    check_volume_names(outputs)
+}
+
+// Missing leaves cannot be canonicalized. Let the destination volume compare
+// spellings (including case and Unicode aliases) in an isolated directory.
+fn check_volume_names<'a, T>(outputs: &[(&'a Path, T)]) -> Result<(), CliError<'a>> {
+    if outputs.len() < 2 {
+        return Ok(());
+    }
+    let mut groups = BTreeMap::<_, Vec<_>>::new();
+    for &(path, _) in outputs {
+        groups
+            .entry(resolve(directory(path))?)
+            .or_default()
+            .push(path);
+    }
+    for (parent, paths) in groups {
+        if paths.len() < 2 {
+            continue;
+        }
+        let probe = tempfile::tempdir_in(parent).map_err(|e| CliError::Write(paths[0], e))?;
+        for path in paths {
+            let name = path.file_name().expect("validated output filename");
+            fs::File::create_new(probe.path().join(name)).map_err(|error| match error.kind() {
+                io::ErrorKind::AlreadyExists => CliError::OutputAlias(path),
+                _ => CliError::Write(path, error),
+            })?;
         }
     }
     Ok(())

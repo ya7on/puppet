@@ -149,3 +149,37 @@ fn a_destination_that_becomes_a_directory_during_export_reports_the_rename_error
         "no staged files"
     );
 }
+
+#[test]
+fn new_filenames_follow_the_destination_volumes_case_rules() {
+    let tmp = tempdir().unwrap();
+    let input = tmp.path().join("scene.puppet");
+    fs::write(&input, "source").unwrap();
+    let lower = tmp.path().join("a.glb");
+    let upper = tmp.path().join("A.glb");
+    let same = tmp.path().join("SCENE.puppet").exists();
+    let result = save(
+        &input,
+        &HashSet::new(),
+        [(lower.as_path(), "a"), (upper.as_path(), "A")],
+        |_, data, file| {
+            file.write_all(data.as_bytes()).unwrap();
+            Ok(())
+        },
+    );
+    if same {
+        let error = result.expect_err("case aliases must fail before publication");
+        assert!(error.to_string().contains("same file"), "{error}");
+        assert!(!lower.exists(), "no output published");
+    } else {
+        result.unwrap();
+        assert_eq!(fs::read(lower).unwrap(), b"a", "lowercase file");
+        assert_eq!(fs::read(upper).unwrap(), b"A", "uppercase file");
+    }
+    let expected = if same { 1 } else { 3 };
+    assert_eq!(
+        fs::read_dir(tmp.path()).unwrap().count(),
+        expected,
+        "no temporary files"
+    );
+}

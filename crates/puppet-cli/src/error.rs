@@ -8,6 +8,7 @@ pub enum CliError<'a> {
     Texture(&'a Path, String),
     OverwriteTexture(&'a Path),
     DuplicateOutput(&'a Path, &'a Path),
+    OutputAlias(&'a Path),
     Read(&'a Path, io::Error),
     CreateDirectory(&'a Path, io::Error),
     SameFile { input: &'a Path, output: &'a Path },
@@ -26,6 +27,7 @@ impl CliError<'_> {
             Self::Read(..)
             | Self::Texture(..)
             | Self::OverwriteTexture(_)
+            | Self::OutputAlias(_)
             | Self::DuplicateOutput(..)
             | Self::CreateDirectory(..)
             | Self::SameFile { .. }
@@ -47,7 +49,9 @@ impl CliError<'_> {
             Self::Texture(..) => {
                 "Check texture paths relative to the source and use compatible PNG or JPEG images."
             }
-            Self::DuplicateOutput(..) => "Choose a distinct path for each output file.",
+            Self::OutputAlias(_) | Self::DuplicateOutput(..) => {
+                "Choose a distinct path for each output file."
+            }
             Self::SameFile { .. } | Self::OverwriteTexture(_) => {
                 "Choose a different output path with --output."
             }
@@ -75,6 +79,7 @@ impl Error for CliError<'_> {
             Self::SameFile { .. }
             | Self::Texture(..)
             | Self::OverwriteTexture(_)
+            | Self::OutputAlias(_)
             | Self::DuplicateOutput(..) => None,
             Self::Export(_, error) => Some(error),
         }
@@ -88,6 +93,12 @@ impl fmt::Display for CliError<'_> {
         let cause = self.source();
         match self {
             Self::Texture(path, message) => report(f, message, path, cause),
+            Self::OutputAlias(path) => report(
+                f,
+                "Output names refer to the same file on this volume",
+                path,
+                cause,
+            ),
             Self::DuplicateOutput(first, next) => write!(
                 f,
                 "Outputs resolve to the same file\n  first: {}\n  second: {}",
