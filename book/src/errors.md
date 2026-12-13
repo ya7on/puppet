@@ -135,8 +135,8 @@ Set surface values and [textures](material.md#texture-files) inside `Material` a
 
 **Missing declaration**
 
-The document has no model declaration or a block is missing a required property. Puppet
-reports each missing property separately. Comments alone leave a model empty.
+The document has neither a Model nor a Texture or a block is missing a required property. Puppet
+reports each missing property separately. Comments alone leave a document empty.
 
 **Example**
 
@@ -157,7 +157,8 @@ Model { input: shelf output: "errors.glb" }
 For an empty file, start with a named shape and a [Model](model.md). You can omit
 `position_x`, `position_y` and `position_z` to center the box at the origin.
 
-Without a model declaration Puppet marks the first block. Select a shape or a group containing geometry.
+Without an output declaration Puppet marks the first block. Declare a
+[Texture](texture.md) for a PNG or select geometry with [Model](model.md).
 
 ```puppet
 Material red { albedo_color: #FF0000 }

@@ -15,12 +15,21 @@ pub enum CliError<'a> {
     Write(&'a Path, io::Error),
     Resolve(&'a Path, io::Error),
     Export(&'a Path, ExportError),
+    Png(&'a Path, puppet_texture::EncodingError),
 }
 
-impl CliError<'_> {
+impl<'a> CliError<'a> {
+    pub fn png(path: &'a Path, error: puppet_texture::EncodingError) -> Self {
+        match error {
+            puppet_texture::EncodingError::IoError(error) => Self::Write(path, error),
+            other => Self::Png(path, other),
+        }
+    }
+
     fn code(&self) -> DiagnosticCode {
         match self {
-            Self::Export(
+            Self::Png(..)
+            | Self::Export(
                 _,
                 ExportError::Encode(_) | ExportError::Texture(_) | ExportError::SizeLimit,
             ) => DiagnosticCode::ExportError,
@@ -42,6 +51,7 @@ impl CliError<'_> {
             Self::Read(_, error) if error.kind() == io::ErrorKind::InvalidData => {
                 "Save the input as UTF-8 text."
             }
+            Self::Png(..) => "Check image dimensions and available memory.",
             Self::Read(..) => "Check the input path and read permissions.",
             Self::CreateDirectory(..) => {
                 "Check that each parent is a directory and allows writing."
@@ -81,6 +91,7 @@ impl Error for CliError<'_> {
             | Self::OverwriteTexture(_)
             | Self::OutputAlias(_)
             | Self::DuplicateOutput(..) => None,
+            Self::Png(_, error) => Some(error),
             Self::Export(_, error) => Some(error),
         }
     }
@@ -120,6 +131,7 @@ impl fmt::Display for CliError<'_> {
                 input.display(),
                 output.display()
             ),
+            Self::Png(path, _) => report(f, "Cannot encode PNG", path, cause),
             Self::Export(path, error) => report(f, error, path, error.source()),
         }?;
         write!(

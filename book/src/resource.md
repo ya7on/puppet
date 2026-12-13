@@ -4,7 +4,7 @@
 
 An abstract class defines properties that concrete classes inherit.
 Writing a `Resource` block directly gives [P003](errors.md#p003).
-Declare a concrete resource such as [Model](model.md) to save a file.
+Declare a concrete resource such as [Model](model.md) or [Texture](texture.md) to save a file.
 The resource itself creates no scene node. Its name is optional and
 its [child blocks](syntax.md#nesting) follow the normal nesting rules.
 

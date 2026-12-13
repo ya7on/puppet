@@ -1,6 +1,6 @@
 # Runtime behavior
 
-## Compiling a model
+## Compiling a document
 
 1. [puppet-cli](puppet-cli/README.md) resolves the input path, then reads the
    source as UTF-8. Explicit arguments override environment variables.
@@ -44,7 +44,7 @@
    Polygon outlines must have at least three pairs of Float coordinates.
    Validation rejects coincident corners, overlapping edges and intersections
    after rounding, including on the implicit closing edge.
-   A complete file needs a Model declaration. A missing export produces
+   A complete file needs a Model or Texture declaration. A missing export produces
    P004 on the first class keyword or the start of an empty file.
    All tracks are checked against their targets after reference resolution.
    Any-valued key elements retain concrete types. Only numeric components of
@@ -72,7 +72,9 @@
    Both commands validate source-relative output paths. Check resolves
    existing path prefixes without creating missing directories or files.
    It then prints `OK` to stdout and exits successfully.
-4. Only `bake` continues. It lowers each Model input separately
+4. Only `bake` continues. It renders each Texture with
+   [puppet-texture](puppet-texture/README.md) and stages the PNG. A file
+   with only texture outputs skips scene construction. It lowers each Model input separately
    into a scene. Each shape becomes a geometry node and every `Spatial`
    becomes a meshless node. Both use the nearest enclosing spatial node as
    their parent. Other declarations pass that parent on to their children.
@@ -113,8 +115,9 @@
    The exporter serializes the document, checks the padded GLB size, and
    writes both chunks to the temporary file.
 6. After all exports succeed the CLI publishes the temporary files in
-   declaration order and prints one path per line.
-7. With `--open`, the CLI passes the first absolute GLB path to the system's default
+   PNG then GLB order, preserving declaration order within each group.
+   It prints one path per line.
+7. With `--open` and at least one model, the CLI passes the first absolute GLB path to the system's default
    application without waiting for the viewer to close.
 
 ## Failure behavior

@@ -8,6 +8,7 @@ name = "puppet"
 path = "src/main.rs"
 
 [dependencies]
+puppet-texture.workspace = true
 clap.workspace = true
 open.workspace = true
 puppet-parser.workspace = true

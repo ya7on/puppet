@@ -1,0 +1,2 @@
+WhiteNoise grain { seed: 7 scale: 128 }
+Texture { input: grain width: 512 height: 256 output: "grain.png" }

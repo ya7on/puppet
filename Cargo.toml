@@ -14,6 +14,7 @@ edition = "2024"
 
 [workspace.dependencies]
 puppet-parser = { path = "crates/puppet-parser" }
+puppet-texture = { path = "crates/puppet-texture" }
 puppet-core = { path = "crates/puppet-core" }
 puppet-gltf = { path = "crates/puppet-gltf" }
 robust = "1.2"

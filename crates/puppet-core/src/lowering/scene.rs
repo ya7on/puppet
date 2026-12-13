@@ -79,6 +79,8 @@ impl Builder<'_, '_> {
         let (slots, content) = match self.lowering.plan(instance.class_id) {
             Plan::Abstract => unreachable!("abstract class in validated tree"),
             Plan::Object
+            | Plan::Texture { .. }
+            | Plan::WhiteNoise { .. }
             | Plan::Model { .. }
             | Plan::Material { .. }
             | Plan::Animation { .. }

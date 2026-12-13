@@ -1,6 +1,6 @@
 # Puppet reference
 
-Describe a 3D model in a `.puppet` file and export it as binary glTF (`.glb`).
+Describe 3D models and textures in a `.puppet` file. Export GLBs and PNGs.
 [Bake your first model](first-model.md).
 
 ```puppet
@@ -21,7 +21,7 @@ touches Y = 0. The name `jade` [refers to the material](names.md#references) bel
 
 ## Built-in classes
 
-Declare one or more models. Each model selects a shape or a group with geometry.
+Declare one or more models or textures. Each model selects a shape or a group with geometry.
 
 | Class | Use for | Required properties |
 | --- | --- | --- |
@@ -37,6 +37,10 @@ Declare one or more models. Each model selects a shape or a group with geometry.
 | [ExtrudedPolygon](extruded-polygon.md) | A solid with a custom outline | [`points`](extruded-polygon.md#points), [`height`](extruded-polygon.md#height) |
 | [Animation](animation.md) | Play tracks together | [`tracks`](animation.md#tracks) |
 | [Track](track.md) | Animate one component | [`target`](track.md#target), [`parameter`](track.md#parameter), [`keys`](track.md#keys) |
+| [TextureNode](texture-node.md) | Abstract base of image sources | None |
+| [Noise](noise.md) | Abstract source with a seed | None |
+| [WhiteNoise](white-noise.md) | Generate grayscale grain | None |
+| [Texture](texture.md) | Save a PNG | [`input`](texture.md#input), [`output`](resource.md#output) |
 | [Resource](resource.md) | Abstract base for output files | [`output`](resource.md#output) |
 | [Model](model.md) | Export a spatial subtree to GLB | [`input`](model.md#input), [`output`](resource.md#output) |
 | [Material](material.md) | Surface color and reflections | None |

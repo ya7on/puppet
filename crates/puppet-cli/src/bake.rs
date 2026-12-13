@@ -5,7 +5,7 @@ use std::{
 
 use std::process::ExitCode;
 
-use puppet_core::analyze;
+use puppet_core::{Resource, analyze};
 
 use crate::{error::CliError, load_assets, output, print_success, report, with_document};
 
@@ -13,7 +13,7 @@ pub fn run(
     input: &Path,
     open: Option<impl FnOnce(PathBuf) -> io::Result<()>>,
 ) -> Result<(), ExitCode> {
-    let paths = with_document(input, |doc, render| {
+    let (paths, first_model) = with_document(input, |doc, render| {
         let analysis = analyze(doc)?;
         render(analysis.warnings());
         Ok(export(input, &analysis))
@@ -21,9 +21,9 @@ pub fn run(
     for path in &paths {
         print_success("output path", path.display());
     }
-    if let Some(output) = paths.first()
+    if let Some(output) = first_model
         && let Some(open) = open
-        && let Err(error) = absolute(output).and_then(open)
+        && let Err(error) = absolute(&output).and_then(open)
     {
         let _ = writeln!(
             io::stderr().lock(),
@@ -34,20 +34,34 @@ pub fn run(
     Ok(())
 }
 
-fn export(input: &Path, analysis: &puppet_core::Analysis) -> Result<Vec<PathBuf>, ExitCode> {
+fn export(
+    input: &Path,
+    analysis: &puppet_core::Analysis,
+) -> Result<(Vec<PathBuf>, Option<PathBuf>), ExitCode> {
     let assets = load_assets(input, analysis.material_textures().collect())?;
     let paths: Vec<_> = analysis
-        .models()
-        .map(|model| output::relative_to_source(input, model.output()))
+        .resources()
+        .map(|resource| output::relative_to_source(input, resource.output()))
         .collect();
-    let outputs = paths.iter().map(PathBuf::as_path).zip(analysis.models());
-    output::save(input, &assets.paths, outputs, |path, model, file| {
-        let meshes = model.scene().into_meshes();
-        puppet_gltf::write_glb_with_textures(&meshes, &assets.textures, file)
-            .map_err(|e| CliError::Export(path, e))
-    })
+    let mut first_model = None;
+    let outputs = paths.iter().map(PathBuf::as_path).zip(analysis.resources());
+    output::save(
+        input,
+        &assets.paths,
+        outputs,
+        |path, resource, file| match resource {
+            Resource::Texture(texture) => puppet_texture::write_png(&texture.render(), file)
+                .map_err(|error| CliError::png(path, error)),
+            Resource::Model(model) => {
+                first_model.get_or_insert_with(|| path.to_owned());
+                let meshes = model.scene().into_meshes();
+                puppet_gltf::write_glb_with_textures(&meshes, &assets.textures, file)
+                    .map_err(|e| CliError::Export(path, e))
+            }
+        },
+    )
     .map_err(report)?;
-    Ok(paths)
+    Ok((paths, first_model))
 }
 
 #[cfg(test)]
@@ -57,6 +71,48 @@ mod tests {
 
     use super::*;
     use tempfile::tempdir;
+
+    #[test]
+    fn viewer_skips_png_outputs_even_when_there_are_no_models() {
+        let tmp = tempdir().unwrap();
+        let input = tmp.path().join("scene.puppet");
+        let texture = r#"Texture {input:n width:2 height:1 output:"n.png"} WhiteNoise n {}"#;
+        fs::write(&input, texture).unwrap();
+        run(&input, Some(|_| panic!("unexpected PNG viewer"))).unwrap();
+
+        let model = r#"Sphere part {radius:1} Model {input:part output:"a.glb"} Model {input:part output:"b.glb"}"#;
+        fs::write(&input, format!("{model} {texture}")).unwrap();
+        let mut viewer = None;
+        run(
+            &input,
+            Some(|path| {
+                image::open(tmp.path().join("n.png")).unwrap();
+                gltf::Gltf::open(tmp.path().join("b.glb")).unwrap();
+                viewer = Some(path);
+                Ok(())
+            }),
+        )
+        .unwrap();
+        assert_eq!(viewer, Some(tmp.path().join("a.glb")));
+    }
+
+    #[test]
+    fn png_errors_distinguish_the_encoder_from_the_destination() {
+        let path = Path::new("grain.png");
+        for (error, code) in [
+            (
+                puppet_texture::EncodingError::IoError(io::ErrorKind::WriteZero.into()),
+                "P006",
+            ),
+            (puppet_texture::EncodingError::LimitsExceeded, "P007"),
+        ] {
+            let diagnostic = CliError::png(path, error);
+            assert!(diagnostic.source().is_some(), "cause for {code}");
+            let message = diagnostic.to_string();
+            assert!(message.starts_with(&format!("error[{code}]")), "{message}");
+            assert!(message.contains("grain.png"), "path for {code}");
+        }
+    }
 
     #[test]
     fn opens_the_published_model_even_when_replacing_a_file() {

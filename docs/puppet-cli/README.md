@@ -11,9 +11,9 @@ The CLI resolves relative names against the source directory and tracks
 canonical texture paths to protect the inputs. Missing files, invalid PNG
 or JPEG data and mismatched scalar map dimensions give `P006`.
 [bake.rs](../../crates/puppet-cli/src/bake.rs)
-handles mesh generation, GLB export and launching the viewer.
+handles PNG generation, mesh generation, GLB export and launching the viewer.
 [output.rs](../../crates/puppet-cli/src/output.rs) resolves source-relative
-paths and stages an ordered batch of outputs. Each Model supplies one GLB. Parent directories are created before checking the destinations for
+paths and stages an ordered batch of outputs. Each Texture supplies one PNG and each Model one GLB. Parent directories are created before checking the destinations for
 aliases and conflicts. When several names share a directory, an isolated
 temporary directory on that volume detects case and Unicode aliases even
 for missing files. Staging closes each temporary file before starting the
@@ -30,7 +30,7 @@ cargo run -- check examples/box.puppet
 An explicit input path overrides `PUPPET_INPUT`. On success, `check` prints
 `OK` to stdout and exits with code `0`. Input or source errors go to stderr
 with exit code `1`. Invalid arguments, including a missing input, give code `2`.
-The command checks output paths against inputs and each other without creating directories or building a scene.
+The command checks output paths against inputs and each other without creating directories or building a scene. It validates texture recipes without rendering.
 
 ## `puppet bake [--open] <INPUT>`
 
@@ -52,14 +52,16 @@ directory creation. If the destination matches any input, the command exits with
 Otherwise, it writes a temporary file in the destination directory and
 replaces the destination only after a successful export.
 
-Model.output is relative to the input directory. After saving all models, the CLI writes paths to stdout in declaration order.
+Resource output paths are relative to the input directory. The CLI stages PNGs
+first, then GLBs, in declaration order within each group. After saving all
+outputs it prints paths in the same order. A texture-only file skips the viewer.
 With `--open`, it then calls `open::that_detached` for the first model
 even if printing failed. The operating system chooses the application. A launch error produces
 a warning on stderr and leaves the successful exit code unchanged.
 
 | Exit code | Meaning |
 | --- | --- |
-| `0` | Success. The model was saved. |
+| `0` | Success. All outputs were saved. |
 | `1` | Source, file I/O, or export error. Diagnostics go to stderr. |
 | `2` | Invalid command-line arguments. |
 

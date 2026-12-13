@@ -15,7 +15,7 @@ for scene construction. Call it directly when a scene is needed.
 
 Use `check_with_textures(&document)` for validation with external files.
 The returned `CheckReport` contains the same warnings as `check` plus
-the texture paths from all materials and the declared outputs in source order. The caller
+the texture paths from all materials and the declared outputs in bake order. The caller
 loads those files. This path also discards generated animation samples.
 
 ## Built-in classes
@@ -29,12 +29,19 @@ the shared `material` parameter alongside its shape parameters.
 `Animation` and `Track` extend `Object` directly and contribute no spatial node.
 `Material` extends `Object` directly and defines color, surface factors and texture paths.
 Lookup is case-sensitive. Any block can contain any class. Nesting does
-not supply property values. A document requires at least one Model. Each selects a subtree with geometry. Optional instance names are unique across the document.
+not supply property values. A document requires at least one Model or Texture.
+Both inherit output from abstract Resource. A Model selects a subtree with geometry.
+A Texture selects a TextureNode. The abstract Noise class extends abstract
+TextureNode and supplies the seed inherited by WhiteNoise. Optional instance names are unique across the document.
 
 | Parameter | Type | Omission | Meaning |
 | --- | --- | --- | --- |
 | `output` | String | Required | Source-relative file path inherited from abstract Resource |
 | `input` | `Ref<Spatial>` | Required | Model root |
+| `input` | `Ref<TextureNode>` | Required | Texture source |
+| `width`, `height` | Int | Default `512` | Texture dimensions in pixels from 1 through 4096 |
+| `seed` | Int | Default `0` | Signed 64-bit noise seed |
+| `scale` | Int | Default `256` | WhiteNoise cells per axis from 1 through 4294967295 |
 | `animations` | `Array<Ref<Animation>>` | Optional | Ordered clips selected for this model |
 | `tracks` | `Array<Ref<Track>>` | Required | Nonempty explicit membership |
 | `target` | `Ref<Object>` | Required | Object whose local transform changes |
@@ -110,7 +117,7 @@ their names. A model needs at least one primitive.
 - `P002` marks a duplicate name or property and references its first declaration.
 - `P003` covers unknown classes and properties at any depth. Property
   hints use the resolved class's ordered parameters, including inherited ones.
-- `P004` covers a model without geometry or a missing required property.
+- `P004` covers a file without exports or a missing required property.
   When no shape exists, the diagnostic lists classes whose conversion
   plan emits geometry and points to the first block or the start of an empty file.
 - `P005` covers missing targets, type mismatches, numeric range errors and constraint failures.
@@ -120,7 +127,7 @@ their names. A model needs at least one primitive.
 
 ## Lint rules
 
-After validation confirms at least one shape in the tree, each rule in
+After semantic validation, each rule in
 [`lint::RULES`](../../crates/puppet-core/src/lint/mod.rs) reads the same
 immutable tree and appends warnings. The runner orders warnings by source
 position. To add a rule, implement a `check` function in its own module,
@@ -227,7 +234,7 @@ The tree borrows the registry used for validation. Lowering returns
 class ID or property slot. This is an internal error independent of source diagnostics.
 
 The [scene builder](../../crates/puppet-core/src/lowering/scene.rs) visits
-the HIR in depth-first source order. It skips `Object`, `Model` and `Material` while
+the HIR in depth-first source order. It skips non-spatial objects while
 passing the nearest spatial ancestor down both kinds of declaration.
 `Spatial` creates a node with `NodeContent::Empty`. Shapes create
 `NodeContent::Geometry` with both geometry and a material ID.
@@ -268,7 +275,12 @@ The parser and exporter remain independent of the class hierarchy.
 
 ## Declared exports
 
-Use `analyze` and iterate over `analysis.models()` to export a complete file.
+Use `analyze` and iterate over `analysis.resources()` to export a complete file.
+The iterator yields `Resource::Texture` followed by `Resource::Model`,
+preserving declaration order within each group. A texture stores a validated
+size and a CPU recipe. Call `size()` for dimensions or `render()` for RGB8
+pixels. Checking never allocates a raster. Use `analysis.models()` to
+select just the GLBs.
 Each `Model` borrows the analysis. Its `output()` is relative to the source
 directory and `scene()` constructs an independent subtree on demand. Missing
 exports give P004. Empty selections, duplicate output strings, repeated clips
@@ -276,7 +288,7 @@ and out-of-subtree animation targets give P005. The CLI checks filesystem aliase
 A model without an animation list is static.
 
 Use `analyze_scene` for in-memory geometry fragments that have no exports.
-It requires geometry and still validates any explicit models. For both APIs
+It requires geometry and still validates all explicit resources. For both APIs
 `into_scene()` returns all roots and animations in the document.
 
 ## Independent subtrees

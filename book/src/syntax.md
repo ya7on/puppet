@@ -2,7 +2,7 @@
 
 <a id="language-syntax"></a>
 
-A `.puppet` file describes one or more models in UTF-8 text. Each block declares one
+A `.puppet` file describes one or more models or textures in UTF-8 text. Each block declares one
 [object](names.md). Blocks can appear at the top level or inside other blocks.
 
 ```puppet
@@ -34,7 +34,7 @@ A model needs at least one shape. Choose a [`Box`](box.md), [`Prism`](prism.md),
 [`Cylinder`](cylinder.md), [`Sphere`](sphere.md), [`Capsule`](capsule.md), [`Torus`](torus.md)
 or [`ExtrudedPolygon`](extruded-polygon.md).
 Optional [`Material` blocks](material.md#properties) set color, metallic and
-roughness values and [texture paths](material.md#texture-files). A file without a [Model](model.md) gives
+roughness values and [texture paths](material.md#texture-files). A file with neither a [Model](model.md) nor a [Texture](texture.md) gives
 [P004](errors.md#p004).
 
 ## Nesting

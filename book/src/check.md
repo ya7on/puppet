@@ -1,7 +1,7 @@
 # The check command
 
-Use `check` while editing a model to find errors and warnings without
-creating or replacing a GLB file.
+Use `check` to find errors and warnings without writing a GLB or PNG.
+Puppet checks texture inputs and dimensions without rendering any pixels.
 
 ```text
 puppet check <INPUT>

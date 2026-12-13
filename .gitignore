@@ -1,3 +1,4 @@
 /target/
 /output/*.glb
 /examples/*.glb
+/examples/*.png
