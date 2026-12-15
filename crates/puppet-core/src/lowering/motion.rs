@@ -10,6 +10,7 @@ use crate::{
     types::Value,
 };
 use glam::{BVec3, DVec3};
+use indexmap::IndexMap;
 use puppet_parser::{
     Diagnostic, DiagnosticCode,
     span::{Span, Spanned},
@@ -171,30 +172,22 @@ fn group<'a>(
     list: Spanned<Value>,
     tracks: &'a HashMap<InstanceId, Track>,
     errors: &mut Vec<Diagnostic>,
-) -> Vec<Group<'a>> {
+) -> impl ExactSizeIterator<Item = Group<'a>> + use<'a> {
     let references = tree.elements(list.inner);
     if references.is_empty() {
         errors.push(
             invalid(list.span, "Empty track list").with_help("List at least one named Track."),
         );
     }
-    let mut groups = Vec::new();
-    let mut indices = HashMap::new();
+    let mut groups = IndexMap::new();
     for item in references {
         let Some(track) = tracks.get(&item.inner.reference()) else {
             continue;
         };
-        let index = *indices
+        let axes = groups
             .entry((track.target, track.property))
-            .or_insert_with(|| {
-                groups.push(Group {
-                    target: track.target,
-                    property: track.property,
-                    axes: [None; 3],
-                });
-                groups.len() - 1
-            });
-        let slot = &mut groups[index].axes[track.axis];
+            .or_insert([None; 3]);
+        let slot = &mut axes[track.axis];
         if let Some((_, first)) = slot {
             errors.push(
                 invalid(
@@ -208,5 +201,9 @@ fn group<'a>(
             *slot = Some((&track.keys, item.span));
         }
     }
-    groups
+    groups.into_iter().map(|((target, property), axes)| Group {
+        target,
+        property,
+        axes,
+    })
 }

@@ -300,8 +300,8 @@ fn distinct_class_ids_can_share_box_lowering_with_reordered_properties() {
     let a = tree[tree.roots[0]].class_id;
     let b = tree[tree.roots[1]].class_id;
     assert_ne!(a, b);
-    assert_eq!(registry.classes()[a.0].name, "Derived");
-    assert_eq!(registry.classes()[b.0].name, "Box");
+    assert_eq!(registry.class(a).name, "Derived");
+    assert_eq!(registry.class(b).name, "Box");
     let scene = lowering.lower(&tree, &tree.roots, vec![]).unwrap();
     assert_eq!(scene.nodes()[0].transform.position, vec3(-2., 0., 1.));
     assert_eq!(

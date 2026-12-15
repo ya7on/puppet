@@ -63,7 +63,7 @@ impl<'doc> ObjectTree<'doc> {
     }
 
     pub fn class(&self, id: InstanceId) -> &ResolvedClass {
-        &self.registry.classes()[self[id].class_id.0]
+        self.registry.class(self[id].class_id)
     }
 
     /// Allocate identity before checking properties so references can point forward.
