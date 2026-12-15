@@ -1,16 +1,13 @@
 //! A simple contour in local XZ. Predicates use the rounded mesh coordinates.
 use std::collections::HashSet;
 
+use geo::{Coord, Intersects, Kernel, Line, Orientation, kernels::RobustKernel};
 use glam::Vec2;
 use puppet_parser::{
     Diagnostic, DiagnosticCode,
     span::{Span, Spanned},
 };
-use robust::{Coord, orient2d};
-use rstar::{
-    RTree, RTreeObject,
-    primitives::{GeomWithData, Line},
-};
+use rstar::{RTree, RTreeObject, primitives::GeomWithData};
 use spade::{ConstrainedDelaunayTriangulation, Point2, RefinementParameters, Triangulation};
 
 use crate::{hir::ObjectTree, types::Value};
@@ -47,16 +44,18 @@ pub(super) fn validate(tree: &ObjectTree, input: Spanned<Value>) -> Option<Diagn
     let rows = tree.elements(input.inner);
     let n = points.len();
     for i in 0..n {
-        let a = points[(i + n - 1) % n];
-        let b = points[i];
-        let c = points[(i + 1) % n];
+        let a = coord(points[(i + n - 1) % n]);
+        let b = coord(points[i]);
+        let c = coord(points[(i + 1) % n]);
         if b == c {
             return Some(invalid(
                 rows[(i + 1).min(n - 1)].span,
                 "consecutive points coincide",
             ));
         }
-        if turn(a, b, c) == 0. && !between(a, b, c) {
+        if RobustKernel::orient2d(a, b, c) == Orientation::Collinear
+            && !Line::new(a, c).intersects(&b)
+        {
             return Some(invalid(rows[i].span, "adjacent edges overlap"));
         }
     }
@@ -69,24 +68,18 @@ pub(super) fn validate(tree: &ObjectTree, input: Spanned<Value>) -> Option<Diagn
 
 fn intersecting_edges(points: &[Vec2]) -> Option<(usize, usize)> {
     let n = points.len();
-    // Widen before computing envelope extents for opposite f32 extremes.
-    let edge = |i: usize| {
-        Line::new(
-            points[i].as_dvec2().to_array(),
-            points[(i + 1) % n].as_dvec2().to_array(),
-        )
-    };
+    let edge = |i: usize| Line::new(coord(points[i]), coord(points[(i + 1) % n]));
     let tree = RTree::bulk_load((0..n).map(|i| GeomWithData::new(edge(i), i)).collect());
     // Preserve the first intersecting pair in declaration order, independent of tree traversal.
     for i in 0..n - 2 {
         let end = if i == 0 { n - 1 } else { n };
+        let line = edge(i);
         let other = tree
-            .locate_in_envelope_intersecting(edge(i).envelope())
-            .map(|candidate| candidate.data)
-            .filter(|&j| {
-                (i + 2..end).contains(&j)
-                    && intersects(points[i], points[i + 1], points[j], points[(j + 1) % n])
+            .locate_in_envelope_intersecting(line.envelope())
+            .filter(|candidate| {
+                (i + 2..end).contains(&candidate.data) && line.intersects(candidate.geom())
             })
+            .map(|candidate| candidate.data)
             .min();
         if let Some(j) = other {
             return Some((i, j));
@@ -95,25 +88,9 @@ fn intersecting_edges(points: &[Vec2]) -> Option<(usize, usize)> {
     None
 }
 
-fn between(a: Vec2, b: Vec2, c: Vec2) -> bool {
-    b.cmpge(a.min(c)).all() && b.cmple(a.max(c)).all()
-}
-
-fn intersects(a: Vec2, b: Vec2, c: Vec2, d: Vec2) -> bool {
-    fn straddles(a: Vec2, b: Vec2, c: Vec2, d: Vec2) -> bool {
-        let first = turn(a, b, c);
-        let second = turn(a, b, d);
-        (first == 0. && between(a, c, b))
-            || (second == 0. && between(a, d, b))
-            || first * second < 0.
-    }
-    straddles(a, b, c, d) && straddles(c, d, a, b)
-}
-
-// Adaptive orientation avoids cancellation when coordinates have very different scales.
-fn turn(a: Vec2, b: Vec2, c: Vec2) -> f64 {
-    let coord = |Vec2 { x, y }| Coord { x, y };
-    orient2d(coord(a), coord(b), coord(c))
+// Widen before computing envelope extents for opposite f32 extremes.
+fn coord(point: Vec2) -> Coord<f64> {
+    point.as_dvec2().to_array().into()
 }
 
 /// At the leftmost, then backmost point of a simple contour the corner is convex.
@@ -127,7 +104,12 @@ pub(crate) fn orient(points: &mut [Vec2]) {
                 .unwrap()
         })
         .unwrap();
-    if turn(points[(i + n - 1) % n], points[i], points[(i + 1) % n]) < 0. {
+    if RobustKernel::orient2d(
+        coord(points[(i + n - 1) % n]),
+        coord(points[i]),
+        coord(points[(i + 1) % n]),
+    ) == Orientation::Clockwise
+    {
         points[1..].reverse();
     }
 }

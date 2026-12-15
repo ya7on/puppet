@@ -210,21 +210,31 @@ fn a_narrow_notch_keeps_both_caps_inside_the_outline() {
     }
 }
 
+fn assert_intersection(points: &str, first: &str, second: &str) {
+    let source = format!("ExtrudedPolygon {{height:1 points:{points}}}");
+    let doc = parse(&source).unwrap();
+    let errors = analyze_scene(&doc).unwrap_err();
+    let [error] = errors.as_slice() else {
+        panic!("expected a single intersection diagnostic, got {errors:?}");
+    };
+    assert_eq!(error.code, DiagnosticCode::InvalidValue, "intersection");
+    assert_eq!(&source[error.span.into_range()], second, "second edge");
+    let other = error.related.as_ref().expect("intersected edge");
+    assert_eq!(&source[other.span.into_range()], first, "first edge");
+}
+
 #[test]
 fn multiple_crossings_report_the_first_pair_in_declaration_order() {
     // Edge zero intersects both vertical segments. The earlier one is farther right.
-    let source = "ExtrudedPolygon {height:1 points:[[0,0],[10,0],[9,1],[9,-1],[1,-1],[1,1]]}";
-    let doc = parse(source).unwrap();
-    let errors = analyze_scene(&doc).unwrap_err();
-    let [error] = errors.as_slice() else {
-        panic!("expected a single crossing diagnostic, got {errors:?}");
-    };
-    assert_eq!(error.code, DiagnosticCode::InvalidValue, "crossing");
-    assert_eq!(
-        &source[error.span.into_range()],
-        "[9,1]",
-        "earlier crossing"
-    );
-    let other = error.related.as_ref().expect("intersected edge");
-    assert_eq!(&source[other.span.into_range()], "[0,0]", "first edge");
+    assert_intersection("[[0,0],[10,0],[9,1],[9,-1],[1,-1],[1,1]]", "[0,0]", "[9,1]");
+}
+
+#[test]
+fn contained_edge_is_reported_before_an_endpoint_touch() {
+    assert_intersection("[[0,1],[0,2],[1,2],[0,4],[0,0],[1,1]]", "[0,1]", "[0,4]");
+}
+
+#[test]
+fn closing_edge_is_identified_by_its_start() {
+    assert_intersection("[[0,0],[2,0],[0,2],[2,2]]", "[2,0]", "[2,2]");
 }

@@ -51,3 +51,8 @@ two numbers. After [rounding](types.md#bounds-and-precision), the outline
 must enclose an area. Repeated points, crossing edges, overlapping edges
 and edges touching away from a shared endpoint give [P005](errors.md#p005).
 Keep each corner once, including the first one.
+
+An edge from `[0, 1]` to `[0, 2]` overlaps an edge from `[0, 4]` to `[0, 0]`
+even though they share no endpoints. For intersections between nonadjacent
+edges, Puppet marks the start of each edge in the first conflicting pair
+in declaration order. The last point starts the closing edge.
