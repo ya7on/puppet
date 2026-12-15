@@ -94,7 +94,9 @@ to a typed `gltf::json::Root` and an embedded buffer. It preserves root and chil
 intrinsic YXZ rotation as a unit quaternion. It converts sRGB colors
 to linear factors, copies metallic and roughness unchanged and assigns
 material indices to mesh primitives. It embeds opaque albedo images and
-packs linear roughness and metallic maps into green and blue channels. It writes the GLB to a
+packs linear roughness and metallic maps into green and blue channels.
+The exporter uses the same `puppet-texture` PNG writer as standalone texture outputs.
+It writes the GLB to a
 caller-supplied stream without interpreting Puppet block types. Animation samplers use typed channels and the same YXZ conversion as static nodes.
 Only the CLI accesses files. Its [output module](../crates/puppet-cli/src/output.rs)
 validates destinations together and stages files before publication.

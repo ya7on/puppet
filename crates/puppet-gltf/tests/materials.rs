@@ -290,6 +290,35 @@ fn pending_images_require_matching_pixels_before_export() {
 }
 
 #[test]
+fn embedded_albedo_uses_only_the_pixels_inside_the_declared_raster() {
+    use puppet_gltf::{TextureInput, Textures, write_glb_with_textures};
+
+    let doc =
+        parse(r#"Material m { albedo_texture:"a" } Plane {width:1 depth:1 material:m}"#).unwrap();
+    let analysis = analyze_scene(&doc).unwrap();
+    let mut textures = Textures::prepare(analysis.material_textures(), |_| {
+        Ok(TextureInput::Pending {
+            width: 1,
+            height: 1,
+        })
+    })
+    .unwrap();
+    // A valid RgbImage may have more backing bytes than its pixels require.
+    let pixels = image::RgbImage::from_raw(1, 1, vec![1, 2, 3, 99]).unwrap();
+    textures.supply("a", pixels.into()).unwrap();
+    let mut bytes = Vec::new();
+    write_glb_with_textures(&analysis.into_scene().into_meshes(), &textures, &mut bytes).unwrap();
+
+    let glb = Gltf::from_slice(&bytes).unwrap();
+    let gltf::image::Source::View { view, .. } = glb.images().next().unwrap().source() else {
+        panic!("expected an embedded albedo");
+    };
+    let png = &glb.blob.as_ref().unwrap()[view.offset()..view.offset() + view.length()];
+    let decoded = image::load_from_memory(png).unwrap().into_rgb8();
+    assert_eq!(decoded.into_raw(), [1, 2, 3], "only the declared pixel");
+}
+
+#[test]
 fn an_empty_deferred_texture_is_invalid_even_without_pixels() {
     let doc =
         parse(r#"Material m {roughness_texture:"empty"} Sphere {radius:1 material:m}"#).unwrap();

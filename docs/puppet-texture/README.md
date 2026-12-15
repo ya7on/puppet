@@ -67,7 +67,9 @@ before the rasterizer rounds the final RGB sample to bytes. Each channel uses
 ## Output
 
 `render` returns an `image::RgbImage`. Call `write_png` with a borrowed
-raster and any `std::io::Write`. It returns `EncodingError` on failure,
+raster and any `std::io::Write`. The encoder uses only samples inside the
+image dimensions, ignoring any trailing bytes in the backing buffer.
+It returns `EncodingError` on failure,
 including `EncodingError::IoError` for a failed write or flush. The caller
 handles partial streams. Compare decoded pixels for reproducibility.
 Compressed bytes may change with the encoder version.

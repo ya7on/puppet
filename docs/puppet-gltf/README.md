@@ -69,7 +69,8 @@ buffer. A size mismatch leaves the slot pending. Exporting a scene that
 uses a pending map fails before the first write.
 
 The [texture encoder](../../crates/puppet-gltf/src/builder/texture.rs)
-embeds RGB PNGs in aligned, targetless buffer views and uses the default
+calls `puppet_texture::write_png` for both albedo and packed scalar maps.
+It embeds RGB PNGs in aligned, targetless buffer views and uses the default
 sampler on `TEXCOORD_0`. Albedo retains sRGB samples and ignores alpha.
 Linear scalar maps contribute their red samples to the green (roughness)
 and blue (metallic) channels of a combined image. Missing channels use 255

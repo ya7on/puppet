@@ -86,6 +86,12 @@ pub fn write_png(image: &RgbImage, output: impl Write) -> Result<(), EncodingErr
     let mut encoder = png::Encoder::new(output, image.width(), image.height());
     encoder.set_color(png::ColorType::Rgb);
     let mut writer = encoder.write_header()?;
-    writer.write_image_data(image.as_raw())?;
+    // RgbImage can own extra bytes beyond the final pixel.
+    let samples = image.as_flat_samples();
+    writer.write_image_data(
+        samples
+            .image_slice()
+            .expect("RgbImage covers its dimensions"),
+    )?;
     writer.finish()
 }

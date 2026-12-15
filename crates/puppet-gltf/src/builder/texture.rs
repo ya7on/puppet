@@ -1,10 +1,7 @@
 use std::collections::{HashMap, hash_map::Entry};
 
 use gltf::json::{self, Index, Texture, image::MimeType, texture::Info};
-use image::{
-    ImageEncoder, Rgb, RgbImage,
-    codecs::png::{CompressionType, FilterType, PngEncoder},
-};
+use image::{Rgb, RgbImage};
 use puppet_core::MaterialTextures;
 
 use super::GltfBuilder;
@@ -72,14 +69,7 @@ impl<'a> Cache<'a> {
 impl GltfBuilder {
     fn image(&mut self, pixels: &RgbImage) -> Result<Index<Texture>, String> {
         let mut bytes = Vec::new();
-        PngEncoder::new_with_quality(&mut bytes, CompressionType::Default, FilterType::Adaptive)
-            .write_image(
-                pixels,
-                pixels.width(),
-                pixels.height(),
-                image::ExtendedColorType::Rgb8,
-            )
-            .map_err(|error| error.to_string())?;
+        puppet_texture::write_png(pixels, &mut bytes).map_err(|e| e.to_string())?;
         let view = self.view(None, bytes.into_iter());
         let source = self.root.push(json::Image {
             buffer_view: Some(view),
