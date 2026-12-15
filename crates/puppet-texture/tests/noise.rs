@@ -21,6 +21,8 @@ fn seed_and_cell_coordinates_determine_all_three_channels() {
     for (seed, expected) in [
         (0, [72, 23, 157, 50]),
         (-1, [68, 187, 25, 214]),
+        // The seed increment wraps to zero. The origin must stay black.
+        (7_046_029_254_386_353_131, [0, 215, 86, 16]),
         (i64::MIN, [158, 125, 201, 49]),
         (i64::MAX, [229, 153, 89, 179]),
     ] {

@@ -7,3 +7,4 @@ edition.workspace = true
 glam.workspace = true
 image.workspace = true
 png.workspace = true
+rand_philox.workspace = true

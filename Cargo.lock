@@ -801,6 +801,7 @@ dependencies = [
  "glam",
  "image",
  "png",
+ "rand_philox",
 ]
 
 [[package]]
@@ -850,6 +851,12 @@ checksum = "eb95882a1e14462c69aea9984bb261293ccfe6022ef8de0eda18bd5afb0052df"
 dependencies = [
  "rand_core",
 ]
+
+[[package]]
+name = "rand_philox"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4d53114d99caf3a5e3dd6ef1f8d0e59377e243b440a532d528d3c1c8d413361a"
 
 [[package]]
 name = "regex-automata"
