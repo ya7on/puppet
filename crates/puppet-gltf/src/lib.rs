@@ -5,11 +5,7 @@ mod textures;
 
 pub use textures::{TextureInput, Textures};
 
-use std::{
-    error::Error,
-    fmt,
-    io::{self, Write},
-};
+use std::io::{self, Write};
 
 use gltf::binary::{Glb, Header};
 use puppet_core::{Mesh, Scene};
@@ -17,12 +13,16 @@ use puppet_core::{Mesh, Scene};
 use builder::GltfBuilder;
 
 /// Failures while encoding a scene or sending the GLB to the caller's writer.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum ExportError {
-    Encode(gltf::Error),
+    #[error("GLB export failed")]
+    Encode(#[source] gltf::Error),
+    #[error("Scene exceeds the GLB size limit")]
     SizeLimit,
+    #[error("Cannot export texture: {0}")]
     Texture(String),
-    Write(io::Error),
+    #[error("Cannot write GLB data")]
+    Write(#[source] io::Error),
 }
 
 impl From<gltf::Error> for ExportError {
@@ -30,27 +30,6 @@ impl From<gltf::Error> for ExportError {
         match error {
             gltf::Error::Io(error) => Self::Write(error),
             error => Self::Encode(error),
-        }
-    }
-}
-
-impl fmt::Display for ExportError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Self::Texture(reason) => return write!(f, "Cannot export texture: {reason}"),
-            Self::Encode(_) => "GLB export failed",
-            Self::SizeLimit => "Scene exceeds the GLB size limit",
-            Self::Write(_) => "Cannot write GLB data",
-        })
-    }
-}
-
-impl Error for ExportError {
-    fn source(&self) -> Option<&(dyn Error + 'static)> {
-        match self {
-            Self::Encode(error) => Some(error),
-            Self::SizeLimit | Self::Texture(_) => None,
-            Self::Write(error) => Some(error),
         }
     }
 }

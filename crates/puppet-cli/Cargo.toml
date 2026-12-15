@@ -15,6 +15,7 @@ puppet-parser.workspace = true
 puppet-core.workspace = true
 puppet-gltf.workspace = true
 tempfile.workspace = true
+thiserror.workspace = true
 
 [dev-dependencies]
 image.workspace = true

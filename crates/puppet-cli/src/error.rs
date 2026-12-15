@@ -3,19 +3,19 @@ use std::{error::Error, fmt, io, path::Path};
 use puppet_gltf::ExportError;
 use puppet_parser::DiagnosticCode;
 
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub enum CliError<'a> {
     Texture(&'a Path, String),
     OverwriteTexture(&'a Path),
     DuplicateOutput(&'a Path, &'a Path),
     OutputAlias(&'a Path),
-    Read(&'a Path, io::Error),
-    CreateDirectory(&'a Path, io::Error),
+    Read(&'a Path, #[source] io::Error),
+    CreateDirectory(&'a Path, #[source] io::Error),
     SameFile { input: &'a Path, output: &'a Path },
-    Write(&'a Path, io::Error),
-    Resolve(&'a Path, io::Error),
-    Export(&'a Path, ExportError),
-    Png(&'a Path, puppet_texture::EncodingError),
+    Write(&'a Path, #[source] io::Error),
+    Resolve(&'a Path, #[source] io::Error),
+    Export(&'a Path, #[source] ExportError),
+    Png(&'a Path, #[source] puppet_texture::EncodingError),
 }
 
 impl<'a> CliError<'a> {
@@ -75,24 +75,6 @@ impl<'a> CliError<'a> {
             Self::Export(_, ExportError::SizeLimit) => {
                 "Reduce the number of parts or split the model into smaller files."
             }
-        }
-    }
-}
-
-impl Error for CliError<'_> {
-    fn source(&self) -> Option<&(dyn Error + 'static)> {
-        match self {
-            Self::Read(_, error)
-            | Self::CreateDirectory(_, error)
-            | Self::Write(_, error)
-            | Self::Resolve(_, error) => Some(error),
-            Self::SameFile { .. }
-            | Self::Texture(..)
-            | Self::OverwriteTexture(_)
-            | Self::OutputAlias(_)
-            | Self::DuplicateOutput(..) => None,
-            Self::Png(_, error) => Some(error),
-            Self::Export(_, error) => Some(error),
         }
     }
 }
