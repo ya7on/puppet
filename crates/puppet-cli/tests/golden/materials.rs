@@ -7,8 +7,8 @@ const DEFAULT_PAINT: Hashes<'static> = Hashes {
 };
 
 const SRGB: Hashes<'static> = Hashes {
-    glb: "65baaefad736a667fe4a48f519eeb8d7c5ad78b5c624d951c26fdde7c952856d",
-    json: "20b55dd828f816c475f9dfed53a7a6e8b6120a3ec1ee4431dc58115250d87434",
+    glb: "cbfecef60b90e095545a31cc90a71a68e6b786dfebef74f480695961892668d6",
+    json: "c4bfe0d504118e35d50934356e129bba1d37171b62cb29d08cf52da1fb79883b",
     bin: DEFAULT_PAINT.bin,
 };
 
@@ -27,8 +27,8 @@ golden_tests! {
     material_default => DEFAULT_PAINT,
     material_explicit_defaults => DEFAULT_PAINT,
     material_factors => Hashes {
-        glb: "09500fca17045f017e4e2534d2e641a628ba8106c2dcccbd99e0e1d98b5b0b86",
-        json: "08a13e6d0ec353d3453d0903ac1bb0b7743c90719886f4ff05ee453bff3388b2",
+        glb: "70a567696f8a38ad1ec91e15c654f31eee1f855692cd28d33b79db5314f8c147",
+        json: "5e16aa98582023323e368b346f54cd748243c84557ab3bec19f5868ebeb9d2cb",
         bin: "9dde5ee7b5a5b98775c564f6c17bd59ccca94b7433ed0787d7b117daf56fdf4b",
     },
     material_forward => DEFAULT_PAINT,
@@ -43,8 +43,8 @@ golden_tests! {
         bin: DEFAULT_PAINT.bin,
     },
     material_identical_values => Hashes {
-        glb: "ba62c8489bfa980950f071bb2d3999bbcff12b140b65e7ca956fd16277b0dd09",
-        json: "655882256ccbeb175cd07ffba7d73f7074b16386106001c101faca0b125de6a0",
+        glb: "d6dc1deed779bf532afc6679e43b62b8c69ca99610a8ac12ef5ebbd7745ba78e",
+        json: "52f7582ffbb035d5716d2ffebf48cc4ee003db4e49b88322e3474e5f2532a63a",
         bin: "4c620e9d7dbc551c376923f7af282fc4f61e2652f91c9dd73e212d4368643816",
     },
     material_metallic => Hashes {
@@ -68,13 +68,13 @@ golden_tests! {
         bin: DEFAULT_PAINT.bin,
     },
     material_shared => Hashes {
-        glb: "b8fc9492484a9bba671d004757cd83adc14f0061810319448eb2f5feb57c3b34",
-        json: "6668b224099a59845054b7b6fe8acbe431d727529d485c2a66ce24a08490d523",
+        glb: "fb5618c336ac0adb1d5a1affecc5e46e8631cc3f08d939d34e767a8139d4db8a",
+        json: "89f923a30c4007914acad70be6711508c3e7e021757639907aef4cf8b92f1d95",
         bin: "4c620e9d7dbc551c376923f7af282fc4f61e2652f91c9dd73e212d4368643816",
     },
     material_srgb_boundary => Hashes {
-        glb: "0c67fa5183602f1b5293b3cb61153bd4cc083ded7ee9acc47b46f6fd2f6ff1cc",
-        json: "8289bb69e0408c35c06e2227eb1c54be9df1536f7b6ed21167f00bb2c7370007",
+        glb: "6dde8f6d3f929f442ef21bf4529ade50d3f6b9f89aec91d4a90e3919752bab63",
+        json: "313b8267efddf2e8e5c7af28b58a2ef90e046b06694d3386c378dc07c872a261",
         bin: DEFAULT_PAINT.bin,
     },
     material_srgb_lowercase => SRGB,

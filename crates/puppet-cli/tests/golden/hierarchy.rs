@@ -8,8 +8,8 @@ golden_tests! {
         bin: BOX.bin,
     },
     forward_nested => Hashes {
-        glb: "060fa00b90106a0aa5127e568544df52f50c335d159d89f45c9eb266d68d01ea",
-        json: "dfd0beb26eb31164a7c32e475d8fe47f024d23df82101ffc19c8f5173b498731",
+        glb: "d5b80372e192a87851aa40614d312345cdd32e609bf0e8153b8e3f73c82361fc",
+        json: "f052193f9405bcc278e1f6d2e174f8a85e5418bbed8442be8295726206b19478",
         bin: "4c620e9d7dbc551c376923f7af282fc4f61e2652f91c9dd73e212d4368643816",
     },
     interleaved => Hashes {
