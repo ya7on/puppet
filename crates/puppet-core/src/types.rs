@@ -113,16 +113,18 @@ pub(crate) fn integer(
     if let Literal::Integer(text) = &input.inner {
         return parse_integer(name, text, input.span, errors);
     }
-    errors.push(
-        Diagnostic::new(
-            DiagnosticCode::InvalidValue,
-            input.span,
-            format!("'{name}' requires an integer literal or Int expression"),
-        )
-        .with_label("expected an integer")
-        .with_help("Use a whole number or an Int constant. Division produces a Float."),
-    );
+    errors.push(expected_integer(name, input.span));
     None
+}
+
+pub(super) fn expected_integer(name: &str, span: Span) -> Diagnostic {
+    Diagnostic::new(
+        DiagnosticCode::InvalidValue,
+        span,
+        format!("'{name}' requires an integer literal or Int expression"),
+    )
+    .with_label("expected an integer")
+    .with_help("Use a whole number or an Int constant. Division produces a Float.")
 }
 
 pub(super) fn parse_integer(

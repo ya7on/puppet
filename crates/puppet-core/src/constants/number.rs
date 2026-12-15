@@ -1,10 +1,6 @@
-use puppet_parser::{
-    Diagnostic, DiagnosticCode,
-    ast::{Operator, Value as Literal},
-    span::{Span, Spanned},
-};
+use puppet_parser::{Diagnostic, DiagnosticCode, ast::Operator, span::Span};
 
-use crate::types::{self, Type, Value};
+use crate::types::{self, Value};
 
 #[derive(Clone, Copy)]
 pub(crate) enum Number {
@@ -26,26 +22,17 @@ impl Number {
         }
     }
 
-    fn float(self) -> f32 {
+    pub(crate) fn float(self) -> f32 {
         match self {
             Self::Int(value) => value as f32,
             Self::Float(value) => value,
         }
     }
 
-    pub(crate) fn convert(
-        self,
-        kind: Type,
-        name: &str,
-        input: &Spanned<Literal>,
-        errors: &mut Vec<Diagnostic>,
-    ) -> Option<Value> {
-        match (kind, self) {
-            (Type::Float, _) => Some(Value::Float(self.float())),
-            (Type::Int | Type::Any, Self::Int(n)) => Some(Value::Int(n)),
-            (Type::Any, Self::Float(n)) => Some(Value::Float(n)),
-            (Type::Int, Self::Float(_)) => types::integer(name, input, errors).map(Value::Int),
-            _ => unreachable!("numeric slot"),
+    pub(crate) fn value(self) -> Value {
+        match self {
+            Self::Int(n) => Value::Int(n),
+            Self::Float(n) => Value::Float(n),
         }
     }
 

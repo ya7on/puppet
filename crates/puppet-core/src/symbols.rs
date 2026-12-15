@@ -57,6 +57,46 @@ impl<'a> Symbols<'a> {
         }
     }
 
+    pub fn contains(&self, name: &str) -> bool {
+        self.0.contains_key(name)
+    }
+
+    pub fn resolve_constant(
+        &self,
+        name: &str,
+        span: Span,
+        errors: &mut Vec<Diagnostic>,
+    ) -> Option<usize> {
+        let Some(symbol) = self.0.get(name) else {
+            errors.push(
+                Diagnostic::new(
+                    DiagnosticCode::InvalidValue,
+                    span,
+                    format!("Unknown numeric constant '{name}'"),
+                )
+                .with_label("expected a numeric constant")
+                .with_help("Check the spelling or declare a constant with const name = value."),
+            );
+            return None;
+        };
+        match symbol.target? {
+            Target::Constant(index) => Some(index),
+            Target::Object(_, class) => {
+                errors.push(
+                    Diagnostic::new(
+                        DiagnosticCode::InvalidValue,
+                        span,
+                        format!("Expected a number, found {} '{name}'", class.name),
+                    )
+                    .with_label("expected a numeric constant")
+                    .with_related(symbol.span, format!("{} declared here", class.name))
+                    .with_help("Use a number or a numeric constant."),
+                );
+                None
+            }
+        }
+    }
+
     pub fn resolve(
         &self,
         property: &str,

@@ -4,8 +4,23 @@ use crate::span::{SourceId, Spanned};
 #[derive(Debug, Clone, PartialEq)]
 pub struct Document {
     pub source: SourceId,
-    pub constants: Vec<Spanned<Constant>>,
-    pub blocks: Vec<Spanned<Block>>,
+    pub declarations: Vec<Declaration>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Declaration {
+    Block(Spanned<Block>),
+    Constant(Spanned<Constant>),
+}
+
+impl Document {
+    /// Top-level blocks in source order, excluding constant definitions.
+    pub fn blocks(&self) -> impl Iterator<Item = &Spanned<Block>> {
+        self.declarations.iter().filter_map(|decl| match decl {
+            Declaration::Block(block) => Some(block),
+            Declaration::Constant(_) => None,
+        })
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]

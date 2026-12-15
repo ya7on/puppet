@@ -7,7 +7,7 @@ use puppet_parser::{
     span::{Span, Spanned},
 };
 
-use self::number::Number;
+pub(super) use self::number::Number;
 use crate::symbols::Symbols;
 
 #[derive(Clone, Copy)]
@@ -28,42 +28,38 @@ enum Work {
 
 impl Constants {
     pub fn resolve(
-        definitions: &[Spanned<Constant>],
+        definitions: &[&Constant],
         symbols: &Symbols,
         errors: &mut Vec<Diagnostic>,
     ) -> Self {
         let mut constants = Self(vec![State::Pending; definitions.len()]);
         let mut stack = Vec::new();
-        for (root, definition) in definitions.iter().enumerate() {
-            stack.push(Work::Visit(root, definition.name.span));
-            while let Some(work) = stack.pop() {
-                match work {
-                    Work::Visit(index, span) => match constants.0[index] {
-                        State::Pending => {
-                            constants.0[index] = State::Visiting;
-                            stack.push(Work::Finish(index));
-                            let terms = definitions[index].value.terms();
-                            for term in terms.iter().rev() {
-                                if let Term::Name(name) = &term.inner
-                                    && let Some(dependency) = symbols.constant(name)
-                                {
-                                    stack.push(Work::Visit(dependency, term.span));
-                                }
-                            }
-                        }
-                        State::Visiting => errors.push(cycle(span, &definitions[index].name)),
-                        State::Done(_) => {}
-                    },
-                    Work::Finish(index) => {
-                        let definition = &definitions[index];
-                        let value = constants.evaluate(
-                            &definition.name.inner,
-                            &definition.value,
-                            symbols,
-                            errors,
-                        );
-                        constants.0[index] = State::Done(value);
+        for (index, definition) in definitions.iter().enumerate().rev() {
+            stack.push(Work::Visit(index, definition.name.span));
+        }
+        while let Some(work) = stack.pop() {
+            match work {
+                Work::Visit(index, span) => match constants.0[index] {
+                    State::Pending => {
+                        constants.0[index] = State::Visiting;
+                        stack.push(Work::Finish(index));
+                        stack.extend(dependencies(definitions[index], symbols));
                     }
+                    State::Visiting => {
+                        errors.push(cycle(span, &definitions[index].name));
+                        constants.0[index] = State::Done(None);
+                    }
+                    State::Done(_) => {}
+                },
+                Work::Finish(index) => {
+                    let definition = definitions[index];
+                    let value = constants.evaluate(
+                        &definition.name.inner,
+                        &definition.value,
+                        symbols,
+                        errors,
+                    );
+                    constants.0[index] = State::Done(value);
                 }
             }
         }
@@ -73,8 +69,7 @@ impl Constants {
     pub fn get(&self, index: usize) -> Option<Number> {
         match self.0[index] {
             State::Done(value) => value,
-            State::Visiting => None,
-            State::Pending => unreachable!("dependencies are visited before evaluation"),
+            _ => unreachable!("dependencies are visited before evaluation"),
         }
     }
 
@@ -90,12 +85,7 @@ impl Constants {
             let value = match &term.inner {
                 Term::Number(text) => Number::parse(name, text, term.span, errors)?,
                 Term::Name(id) => {
-                    let Some(index) = symbols.constant(id) else {
-                        errors.push(Diagnostic::new(DiagnosticCode::InvalidValue,term.span,format!("Unknown numeric constant '{id}'"))
-                            .with_label("expected a numeric constant")
-                            .with_help("Check the spelling or declare a file-level constant with const name = value."));
-                        return None;
-                    };
+                    let index = symbols.resolve_constant(id, term.span, errors)?;
                     self.get(index)?
                 }
                 Term::Negate => stack.pop().unwrap().negate(term.span, errors)?,
@@ -109,6 +99,21 @@ impl Constants {
         }
         stack.pop()
     }
+}
+
+// Reverse the operands so a LIFO traversal visits references left to right.
+fn dependencies<'a>(
+    definition: &'a Constant,
+    symbols: &'a Symbols,
+) -> impl Iterator<Item = Work> + 'a {
+    definition.value.terms().iter().rev().filter_map(|term| {
+        let Term::Name(name) = &term.inner else {
+            return None;
+        };
+        symbols
+            .constant(name)
+            .map(|index| Work::Visit(index, term.span))
+    })
 }
 
 fn cycle(span: Span, name: &Spanned<String>) -> Diagnostic {

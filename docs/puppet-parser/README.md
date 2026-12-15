@@ -32,7 +32,9 @@ number   = digit+ ("." digit+)?
 digit    = "0" … "9"
 ```
 
-The [AST](../../crates/puppet-parser/src/ast.rs) keeps blocks and properties
+The [AST](../../crates/puppet-parser/src/ast.rs) stores top-level constants and blocks
+in `Document::declarations`. Use `document.blocks()` to iterate over just the blocks.
+Each block keeps child blocks and properties
 in source order, including duplicates. Names and values carry half-open
 UTF-8 byte spans. Parsing accepts identifiers as values, unknown block names,
 nested blocks and empty documents. The semantic stage decides which are valid.
@@ -43,7 +45,7 @@ including the sign and all digits. A decimal point distinguishes `1.0` from
 The [expression parser](../../crates/puppet-parser/src/expression.rs)
 folds products before sums. Operators at the same level associate to the
 left. The lexer treats minus as punctuation, so `1-2` is subtraction.
-An adjacent unary minus stays with the numeric spelling, including
+A unary minus on a number stays with the numeric spelling, including
 the minimum signed integer. Bare names still produce `Value::Identifier`.
 A compound expression stores spanned operands and operators in postfix
 order, so long chains require no recursive evaluation or drop. Each

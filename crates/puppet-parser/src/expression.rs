@@ -17,6 +17,7 @@ where
             Token::Number(text) => Term::Number(text.to_owned()),
             Token::Ident(name) => Term::Name(name.to_owned()),
         }
+        .labelled("number or constant name")
         .spanned()
         .map(|term| Expression(vec![term]))
         .or(expr.delimited_by(just(Token::Punct('(')), just(Token::Punct(')'))));
@@ -25,7 +26,8 @@ where
             .to(Term::Negate)
             .spanned()
             .repeated()
-            .foldr(atom, negate);
+            .foldr(atom.spanned(), negate)
+            .map(|operand| operand.inner);
         let product_op = select! {
             Token::Punct('*') => Term::Binary(Operator::Multiply),
             Token::Punct('/') => Term::Binary(Operator::Divide),
@@ -51,17 +53,18 @@ fn binary(mut left: Expression, (op, right): (Spanned<Term>, Expression)) -> Exp
     left
 }
 
-fn negate(sign: Spanned<Term>, mut operand: Expression) -> Expression {
+fn negate(sign: Spanned<Term>, mut operand: Spanned<Expression>) -> Spanned<Expression> {
     // Keep a signed literal intact so -9223372036854775808 fits in Int.
-    if let [term] = operand.0.as_mut_slice()
+    let terms = &mut operand.inner.0;
+    if let [term] = terms.as_mut_slice()
+        && term.span == operand.span
         && let Term::Number(number) = &mut term.inner
         && !number.starts_with('-')
-        && term.span.start == sign.span.end
     {
         number.insert(0, '-');
         term.span.start = sign.span.start;
     } else {
-        operand.0.push(sign);
+        terms.push(sign);
     }
     operand
 }

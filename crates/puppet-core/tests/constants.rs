@@ -99,7 +99,7 @@ fn forward_constants_can_share_dependencies_in_arrays_and_track_keys() {
 fn integer_math_preserves_exact_seeds_and_dimensions() {
     let doc = parse(
         r#"
-        const min=-9223372036854775808
+        const min=- 9223372036854775808
         const samples=2*3
         WhiteNoise n { seed:min+1 scale: samples }
         Texture {input:n width:samples height:9007199254740993-9007199254740991 output:"noise.png"}
@@ -138,6 +138,11 @@ fn invalid_values_mark_the_operation_or_property_and_never_fall_back_to_defaults
         (
             "const m=-9223372036854775808 const n=-m",
             "-",
+            "Integer overflow",
+        ),
+        (
+            "const n=-(9223372036854775808)",
+            "9223372036854775808",
             "Integer overflow",
         ),
         (
@@ -262,4 +267,49 @@ fn deep_forward_chains_and_repeated_references_are_stack_safe() {
         ),
         "shared values are computed once"
     );
+}
+
+#[test]
+fn ambiguous_names_do_not_trigger_secondary_numeric_errors() {
+    for source in [
+        "const a=1 const a=2 Sphere {radius:a position_x:a*2}",
+        "Object {Material a {}} const a=1 const b=a+1 Sphere {radius:b}",
+    ] {
+        let errors = check(&parse(source).unwrap()).unwrap_err();
+        assert_eq!(errors.len(), 1, "{source}: {errors:?}");
+        assert_eq!(
+            errors[0].code,
+            DiagnosticCode::DuplicateDeclaration,
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn repeated_edges_into_a_cycle_produce_one_error() {
+    for source in ["const a=a+a", "const a=b+b const b=a+a Sphere {radius:b}"] {
+        let errors = check(&parse(source).unwrap()).unwrap_err();
+        assert_eq!(errors.len(), 1, "{source}: {errors:?}");
+        assert!(errors[0].message.contains("Cyclic"), "{source}: {errors:?}");
+    }
+}
+
+#[test]
+fn objects_used_as_numbers_mark_the_use_and_declaration() {
+    for source in [
+        "Sphere r {radius:1} const d=r*2",
+        "Sphere r {radius:1} Sphere {radius:r}",
+    ] {
+        let errors = check(&parse(source).unwrap()).unwrap_err();
+        let [error] = errors.as_slice() else {
+            panic!("{source}: {errors:?}")
+        };
+        assert!(error.message.contains("Sphere"), "{error:?}");
+        assert_eq!(error.span.start, source.rfind('r').unwrap(), "numeric use");
+        assert_eq!(
+            error.related.as_ref().unwrap().span.start,
+            7,
+            "object declaration"
+        );
+    }
 }

@@ -2,16 +2,11 @@ use chumsky::{error::RichPattern, input::ValueInput, prelude::*};
 
 use crate::{
     Diagnostic, DiagnosticCode,
-    ast::{Block, Constant, Document, Item, Property, Value},
+    ast::{Block, Constant, Declaration, Document, Item, Property, Value},
     expression::expression,
     lexer::Token,
     span::{Span, Spanned},
 };
-
-enum Declaration {
-    Block(Spanned<Block>),
-    Constant(Spanned<Constant>),
-}
 
 fn grammar<'tokens, 'src: 'tokens, I>()
 -> impl Parser<'tokens, I, Vec<Declaration>, extra::Err<Rich<'tokens, Token<'src>, Span>>>
@@ -37,7 +32,6 @@ where
             u8::from_str_radix(&text[i..i + 2], 16).expect("lexer validated the color")
         })),
         Token::String(text) => Value::String(text[1..text.len()-1].replace("\\\"", "\"").replace("\\\\", "\\")),
-
     }
     .or(expr.map_with(|expr, extra| expr.into_value(extra.span())))
     .labelled("value");
@@ -124,19 +118,9 @@ pub(crate) fn parse_tokens(
     grammar()
         .parse(tokens.map(eof, |(token, span)| (token, span)))
         .into_result()
-        .map(|declarations| {
-            let mut doc = Document {
-                source: eof.context,
-                constants: Vec::new(),
-                blocks: Vec::new(),
-            };
-            for declaration in declarations {
-                match declaration {
-                    Declaration::Block(block) => doc.blocks.push(block),
-                    Declaration::Constant(constant) => doc.constants.push(constant),
-                }
-            }
-            doc
+        .map(|declarations| Document {
+            source: eof.context,
+            declarations,
         })
         .map_err(|errors| errors.into_iter().map(syntax_diagnostic).collect())
 }
@@ -147,18 +131,24 @@ fn syntax_diagnostic(error: Rich<'_, Token<'_>, Span>) -> Diagnostic {
     } else {
         "unexpected end of file"
     };
-    let expects_comma = error.expected().any(
-        |expected| matches!(expected, RichPattern::Token(token) if **token == Token::Punct(',')),
-    );
+    let expects = |punctuation| {
+        let token = Token::Punct(punctuation);
+        error
+            .expected()
+            .any(|pattern| matches!(pattern, RichPattern::Token(t) if **t == token))
+    };
     let help = match error.found() {
         Some(Token::Punct(',')) => {
             "Use commas only between array elements. Separate properties with whitespace."
         }
         Some(Token::Punct(']')) => "Check for a trailing comma or an extra closing bracket.",
-        None | Some(Token::Punct('}')) if expects_comma => {
+        None | Some(Token::Punct('}')) if expects(',') => {
             "Close the array with ']' after the last element."
         }
-        _ if expects_comma => "Separate array elements with commas, including nested arrays.",
+        _ if expects(',') => "Separate array elements with commas, including nested arrays.",
+        _ if expects('=') => "Write const name = expression outside any block.",
+        _ if expects(')') => "Close the parenthesized expression with ')'.",
+        _ if expects('(') => "Supply a number, a constant name or a parenthesized expression.",
         _ => "Check the surrounding braces, brackets and colons.",
     };
     Diagnostic::new(

@@ -3,12 +3,12 @@ use std::collections::{HashMap, VecDeque, hash_map::Entry};
 
 use puppet_parser::{
     Diagnostic, DiagnosticCode,
-    ast::{Block, Document, Item, Property, Value as Literal},
+    ast::{Block, Declaration as TopLevel, Document, Item, Property, Value as Literal},
     span::{Span, Spanned},
 };
 
 use crate::{
-    constants::Constants,
+    constants::{Constants, Number},
     diagnostics::{self, Declaration},
     hir::{Argument, ObjectTree},
     ids::InstanceId,
@@ -27,40 +27,29 @@ pub(crate) fn validate<'doc>(
     let mut validator = Validator {
         check_argument,
         check_instance,
-        tree: ObjectTree::new(registry, document.blocks.len()),
+        tree: ObjectTree::new(registry, document.blocks().count()),
         symbols: Symbols::default(),
         constants: Constants::default(),
         declarations: VecDeque::new(),
         slots: Vec::new(),
         errors: Vec::new(),
     };
-    // Interleave the two kinds of declaration for source-ordered duplicate reports.
-    let mut constants = document.constants.iter().enumerate().peekable();
-    for block in &document.blocks {
-        while let Some((index, constant)) =
-            constants.next_if(|(_, c)| c.span.start < block.span.start)
-        {
-            validator.symbols.declare(
-                &constant.name,
-                Some(Target::Constant(index)),
-                &mut validator.errors,
-            );
+    let mut constants = Vec::new();
+    for declaration in &document.declarations {
+        match declaration {
+            TopLevel::Block(block) => validator.declare(block),
+            TopLevel::Constant(constant) => {
+                validator.symbols.declare(
+                    &constant.name,
+                    Some(Target::Constant(constants.len())),
+                    &mut validator.errors,
+                );
+                constants.push(&constant.inner);
+            }
         }
-        validator.declare(block);
     }
-    for (index, constant) in constants {
-        validator.symbols.declare(
-            &constant.name,
-            Some(Target::Constant(index)),
-            &mut validator.errors,
-        );
-    }
-    validator.constants = Constants::resolve(
-        &document.constants,
-        &validator.symbols,
-        &mut validator.errors,
-    );
-    for block in &document.blocks {
+    validator.constants = Constants::resolve(&constants, &validator.symbols, &mut validator.errors);
+    for block in document.blocks() {
         if let Some(id) = validator.block(block) {
             validator.tree.roots.push(id);
         }
@@ -227,24 +216,34 @@ where
         });
     }
 
-    fn convert(&mut self, name: &str, kind: Type, input: &'doc Spanned<Literal>) -> Option<Value> {
-        if matches!(kind, Type::Int | Type::Float | Type::Any) {
-            match &input.inner {
-                Literal::Expression(expr) => {
-                    let number =
-                        self.constants
-                            .evaluate(name, expr, &self.symbols, &mut self.errors)?;
-                    return number.convert(kind, name, input, &mut self.errors);
-                }
-                Literal::Identifier(id) if let Some(index) = self.symbols.constant(id) => {
-                    return self
-                        .constants
-                        .get(index)?
-                        .convert(kind, name, input, &mut self.errors);
-                }
-                _ => {}
+    fn numeric(&mut self, name: &str, kind: Type, input: &Spanned<Literal>) -> Option<Value> {
+        let number = match &input.inner {
+            Literal::Expression(expr) => {
+                self.constants
+                    .evaluate(name, expr, &self.symbols, &mut self.errors)?
             }
+            Literal::Identifier(id) if self.symbols.contains(id) => {
+                let index = self
+                    .symbols
+                    .resolve_constant(id, input.span, &mut self.errors)?;
+                self.constants.get(index)?
+            }
+            _ if kind == Type::Float => {
+                return types::float(name, input, &mut self.errors).map(Value::Float);
+            }
+            _ => return types::integer(name, input, &mut self.errors).map(Value::Int),
+        };
+        match (kind, number) {
+            (Type::Float, _) => Some(Value::Float(number.float())),
+            (Type::Int, Number::Float(_)) => {
+                self.errors.push(types::expected_integer(name, input.span));
+                None
+            }
+            _ => Some(number.value()),
         }
+    }
+
+    fn convert(&mut self, name: &str, kind: Type, input: &'doc Spanned<Literal>) -> Option<Value> {
         match kind {
             Type::String => {
                 if let Literal::String(text) = &input.inner {
@@ -268,7 +267,10 @@ where
                         Err(_) => Type::Float,
                     },
                     Literal::Float(_) => Type::Float,
-                    Literal::Expression(_) => unreachable!("evaluated before Any conversion"),
+                    Literal::Expression(_) => return self.numeric(name, kind, input),
+                    Literal::Identifier(id) if self.symbols.constant(id).is_some() => {
+                        return self.numeric(name, kind, input);
+                    }
                     Literal::String(_) => Type::String,
                     Literal::Color(_) => Type::Color,
                     Literal::Identifier(_) => Type::Ref(crate::classes::OBJECT.name),
@@ -277,8 +279,7 @@ where
                 self.convert(name, concrete, input)
             }
             Type::Bool => types::boolean(name, input, &mut self.errors).map(Value::Bool),
-            Type::Float => types::float(name, input, &mut self.errors).map(Value::Float),
-            Type::Int => types::integer(name, input, &mut self.errors).map(Value::Int),
+            Type::Float | Type::Int => self.numeric(name, kind, input),
             Type::Color => types::color(name, input, &mut self.errors).map(Value::Color),
             Type::Ref(target) => self
                 .symbols
