@@ -7,6 +7,10 @@ use puppet_parser::{
     span::{Span, Spanned},
 };
 use robust::{Coord, orient2d};
+use rstar::{
+    RTree, RTreeObject,
+    primitives::{GeomWithData, Line},
+};
 use spade::{ConstrainedDelaunayTriangulation, Point2, RefinementParameters, Triangulation};
 
 use crate::{hir::ObjectTree, types::Value};
@@ -65,12 +69,27 @@ pub(super) fn validate(tree: &ObjectTree, input: Spanned<Value>) -> Option<Diagn
 
 fn intersecting_edges(points: &[Vec2]) -> Option<(usize, usize)> {
     let n = points.len();
-    for i in 0..n {
-        for j in i + 2..n {
-            let next = (j + 1) % n;
-            if next != i && intersects(points[i], points[i + 1], points[j], points[next]) {
-                return Some((i, j));
-            }
+    // Widen before computing envelope extents for opposite f32 extremes.
+    let edge = |i: usize| {
+        Line::new(
+            points[i].as_dvec2().to_array(),
+            points[(i + 1) % n].as_dvec2().to_array(),
+        )
+    };
+    let tree = RTree::bulk_load((0..n).map(|i| GeomWithData::new(edge(i), i)).collect());
+    // Preserve the first intersecting pair in declaration order, independent of tree traversal.
+    for i in 0..n - 2 {
+        let end = if i == 0 { n - 1 } else { n };
+        let other = tree
+            .locate_in_envelope_intersecting(edge(i).envelope())
+            .map(|candidate| candidate.data)
+            .filter(|&j| {
+                (i + 2..end).contains(&j)
+                    && intersects(points[i], points[i + 1], points[j], points[(j + 1) % n])
+            })
+            .min();
+        if let Some(j) = other {
+            return Some((i, j));
         }
     }
     None
