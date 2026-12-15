@@ -1,3 +1,5 @@
+use glam::Vec3;
+
 mod cylinder;
 mod polygon;
 mod prism;
@@ -44,7 +46,7 @@ impl Mesh {
     }
 
     pub(super) fn cuboid(size: [f32; 3]) -> Self {
-        let half = size.map(crate::geometry::half_extent);
+        let half = Vec3::from_array(size.map(crate::geometry::half_extent));
         let mut mesh = Self::with_capacity(24, 36);
         for axis in 0..3 {
             // Cyclic axes form a right-handed basis. Reverse one tangent on negative faces.
@@ -58,7 +60,7 @@ impl Mesh {
                     let mut corner = normal;
                     corner[u] = sign * s;
                     corner[v] = t;
-                    let point = [0, 1, 2].map(|i| corner[i] * half[i]);
+                    let point = (Vec3::from_array(corner) * half).to_array();
                     mesh.vertex(point, normal, box_uv(normal, corner));
                 }
                 mesh.indices.extend(QUAD_INDICES.map(|i| base + i));
@@ -70,12 +72,8 @@ impl Mesh {
 
 /// Use the rounded mesh positions. Widen before subtracting or multiplying.
 fn face_normal(a: Point, b: Point, c: Point) -> Point {
-    let edge = |p: Point| [0, 1, 2].map(|i| f64::from(p[i]) - f64::from(a[i]));
-    let [x, y, z] = edge(b);
-    let [u, v, w] = edge(c);
-    let normal = [y * w - z * v, z * u - x * w, x * v - y * u];
-    let length = normal[0].hypot(normal[1]).hypot(normal[2]);
-    normal.map(|component| (component / length) as f32)
+    let [a, b, c] = [a, b, c].map(|p| Vec3::from_array(p).as_dvec3());
+    (b - a).cross(c - a).normalize().as_vec3().to_array()
 }
 
 /// Project unit corners onto a 3 by 2 grid as seen from outside each face.

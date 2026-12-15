@@ -8,6 +8,16 @@ const SQUARE: Hashes<'static> = Hashes {
 
 golden_tests! {
     "polygons";
+    polygon_negative_zero_last => Hashes {
+        glb: "1083527540ff1fa5b9868fa3247ec25e78f0c94f035d96d2da6bfbc5953664b5",
+        json: "6ac06dee4e918c397659f6fe072881dbd3307460acef01647189ba89b65da10e",
+        bin: "5b9eb251f2d76a708a5639632c7993b1a002f4cc9b51c6a118d498759110905a",
+    },
+    polygon_negative_zero_first => Hashes {
+        glb: "735d8291df8a5a1c0d88f70830958cd22b0a864cff549346ae6ece7326819f03",
+        json: "c4ff80703aa6c373fbfd1057093106ff0658c9488b511447e7b97ef1c4bc43ca",
+        bin: "e2ff78b0cc6c9a78880cb0c7ed4cc2bcde327926ba77110b9401f9a6ab6af119",
+    },
     polygon_collinear => Hashes {
         glb: "63aa8f52d1b2eafc5a47d70dd35183d24dfa68485c63f1b923f5c62db7a0dfb5",
         json: "2cc70b11c8a8a2ef031c16dd2d4ea9711c56dc0f3a11778a5d54e1d62bf3b1b9",

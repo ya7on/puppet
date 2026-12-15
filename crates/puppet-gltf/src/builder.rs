@@ -3,6 +3,7 @@ mod buffer;
 mod material;
 mod texture;
 
+use glam::{DQuat, EulerRot, Quat};
 use gltf::json::{
     self, Index,
     mesh::{Mode, Primitive, Semantic},
@@ -86,7 +87,9 @@ impl GltfBuilder {
         self.root.push(json::Node {
             name: node.name.clone(),
             translation: Some(node.transform.position),
-            rotation: Some(rotation(node.transform.rotation.map(f64::from))),
+            rotation: Some(json::scene::UnitQuaternion(
+                rotation(node.transform.rotation.map(f64::from)).to_array(),
+            )),
             scale: Some(node.transform.scale),
             mesh,
             ..Default::default()
@@ -123,14 +126,8 @@ impl GltfBuilder {
 }
 
 /// Compose intrinsic YXZ rotations as q_y * q_x * q_z in glTF's XYZW order.
-fn rotation(degrees: [f64; 3]) -> json::scene::UnitQuaternion {
+fn rotation(degrees: [f64; 3]) -> Quat {
     // Reduce before converting to radians to preserve the phase of large angles.
-    let [(sx, cx), (sy, cy), (sz, cz)] =
-        degrees.map(|angle| ((angle % 360.).to_radians() / 2.).sin_cos());
-    json::scene::UnitQuaternion([
-        (cy * sx * cz + sy * cx * sz) as f32,
-        (sy * cx * cz - cy * sx * sz) as f32,
-        (cy * cx * sz - sy * sx * cz) as f32,
-        (cy * cx * cz + sy * sx * sz) as f32,
-    ])
+    let [x, y, z] = degrees.map(|angle| (angle % 360.).to_radians());
+    DQuat::from_euler(EulerRot::YXZ, y, x, z).as_quat()
 }

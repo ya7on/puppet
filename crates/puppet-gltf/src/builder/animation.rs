@@ -72,13 +72,13 @@ impl GltfBuilder {
 
 fn rotations(keys: &[Keyframe]) -> impl Iterator<Item = f32> {
     // q and -q represent the same orientation. Keep successive samples on the same hemisphere.
-    let mut previous = [0.; 4];
+    let mut previous = None;
     keys.iter().flat_map(move |key| {
-        let mut q = rotation(key.value).0;
-        if q.iter().zip(previous).map(|(a, b)| a * b).sum::<f32>() < 0. {
-            q = q.map(|v| -v);
+        let mut q = rotation(key.value);
+        if previous.is_some_and(|p| q.dot(p) < 0.) {
+            q = -q;
         }
-        previous = q;
-        q
+        previous = Some(q);
+        q.to_array()
     })
 }
