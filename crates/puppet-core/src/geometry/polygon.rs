@@ -93,37 +93,16 @@ fn coord(point: Vec2) -> Coord<f64> {
     point.as_dvec2().to_array().into()
 }
 
-/// At the leftmost, then backmost point of a simple contour the corner is convex.
-pub(crate) fn orient(points: &mut [Vec2]) {
-    let n = points.len();
-    let i = (0..n)
-        .min_by(|&a, &b| {
-            points[a]
-                .to_array()
-                .partial_cmp(&points[b].to_array())
-                .unwrap()
-        })
-        .unwrap();
-    if RobustKernel::orient2d(
-        coord(points[(i + n - 1) % n]),
-        coord(points[i]),
-        coord(points[(i + 1) % n]),
-    ) == Orientation::Clockwise
-    {
-        points[1..].reverse();
-    }
-}
-
 /// Triangulate a validated, positively wound XZ contour. Every boundary edge
 /// must also be an edge of the cap, including collinear runs along the rim.
-pub(crate) fn triangulate(points: &[Vec2]) -> Vec<[u32; 3]> {
+pub(crate) fn triangulate(points: &[Coord<f32>]) -> Vec<[u32; 3]> {
     let n = points.len();
     // Map the smallest nonzero f32 (2^-149) to Spade's minimum (2^-142).
     // Scaling by a power of two in f64 is exact. Only indices leave this function.
     let vertices = points
         .iter()
         .map(|p| {
-            let p = p.as_dvec2() * 128.;
+            let p = glam::dvec2(p.x.into(), p.y.into()) * 128.;
             Point2::new(p.x, p.y)
         })
         .collect();

@@ -121,6 +121,26 @@ fn concave_caps_cover_only_the_l_shape_and_share_a_closed_rim_in_either_order() 
 }
 
 #[test]
+fn reversing_a_contour_preserves_the_seam_inside_a_straight_side() {
+    let scene = meshes("[1, 0], [2, 0], [2, 1], [0, 1], [0, 0]");
+    assert_eq!(
+        scene,
+        meshes("[1, 0], [0, 0], [0, 1], [2, 1], [2, 0]"),
+        "same caps and walls in both directions"
+    );
+    let mesh = scene.nodes()[0].geometry().unwrap();
+    for u in [0., 1.] {
+        assert!(
+            mesh.positions
+                .iter()
+                .zip(&mesh.uvs)
+                .any(|(&p, &uv)| p == vec3(1., 1., 0.) && uv == glam::vec2(u, 0.)),
+            "seam at the first vertex for u={u}"
+        );
+    }
+}
+
+#[test]
 fn triangular_and_collinear_rims_have_no_degenerate_faces() {
     assert_surface(
         meshes("[0, 0], [2, 0], [0, 2]").nodes()[0]
