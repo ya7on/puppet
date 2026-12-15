@@ -102,8 +102,9 @@
    Omitted components default to zero for position and rotation and one
    for scale. Material defaults are white, metallic 0 and roughness 1.
    A metallic map changes only an omitted metallic factor to 1.
-   Each referenced declaration enters the scene once. The first shape
-   without a reference creates a shared unnamed material with these defaults.
+   The first use of each material reserves its scene index. Shapes without
+   a reference share one index for the unnamed default. After traversal
+   the builder fills the material table in first-use order.
    Library callers can also select a named subtree and a sequence of clips
    from an analysis. Each selected target must lie within the root's
    depth-first declaration interval. This preserves local transforms

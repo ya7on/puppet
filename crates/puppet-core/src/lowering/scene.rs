@@ -1,5 +1,5 @@
 //! Build spatial nodes and intern referenced materials in first-use order.
-use std::collections::HashMap;
+use indexmap::IndexSet;
 use typed_index_collections::{TiVec, ti_vec};
 
 use super::{Lowering, Plan, motion::Motion};
@@ -19,13 +19,9 @@ pub(super) fn build(
     let mut builder = Builder {
         lowering,
         tree,
-        scene: Scene {
-            roots: Vec::new(),
-            nodes: Vec::new(),
-            materials: Vec::new(),
-            animations: Vec::new(),
-        },
-        materials: HashMap::new(),
+        roots: Vec::new(),
+        nodes: Vec::new(),
+        material_refs: IndexSet::new(),
         targets: if animations.is_empty() {
             TiVec::new()
         } else {
@@ -35,34 +31,45 @@ pub(super) fn build(
     for &root in roots {
         builder.visit(root, None);
     }
-    builder.scene.animations = animations
-        .into_iter()
-        .map(|motion| motion.bind(tree, &builder.targets, &builder.scene.nodes))
+    let materials = builder
+        .material_refs
+        .iter()
+        .map(|target| target.map_or(Material::DEFAULT, |id| builder.material(id)))
         .collect();
-    builder.scene
+    let animations = animations
+        .into_iter()
+        .map(|motion| motion.bind(tree, &builder.targets, &builder.nodes))
+        .collect();
+    Scene {
+        roots: builder.roots,
+        nodes: builder.nodes,
+        materials,
+        animations,
+    }
 }
 
 struct Builder<'a, 'doc> {
     lowering: &'a Lowering,
     tree: &'a ObjectTree<'doc>,
-    scene: Scene,
+    roots: Vec<NodeId>,
+    nodes: Vec<Node<Primitive>>,
     targets: TiVec<InstanceId, Option<NodeId>>,
-    // None represents the shared default material.
-    materials: HashMap<Option<InstanceId>, MaterialId>,
+    // Append only: positions are MaterialIds. None is the shared default.
+    material_refs: IndexSet<Option<InstanceId>>,
 }
 
 impl Builder<'_, '_> {
     fn visit(&mut self, id: InstanceId, parent: Option<NodeId>) {
         // Non-spatial declarations leave the nearest spatial ancestor in effect.
         let spatial_parent = if let Some(node) = self.node(id) {
-            let current = NodeId(self.scene.nodes.len());
+            let current = NodeId(self.nodes.len());
             if !self.targets.is_empty() {
                 self.targets[id] = Some(current);
             }
-            self.scene.nodes.push(node);
+            self.nodes.push(node);
             match parent {
-                Some(parent) => self.scene.nodes[parent.index()].children.push(current),
-                None => self.scene.roots.push(current),
+                Some(parent) => self.nodes[parent.index()].children.push(current),
+                None => self.roots.push(current),
             }
             Some(current)
         } else {
@@ -93,10 +100,11 @@ impl Builder<'_, '_> {
                 let reference = slots
                     .material
                     .and_then(|slot| properties[slot])
-                    .map(|arg| arg.value());
+                    .map(|arg| arg.value().reference());
+                let (index, _) = self.material_refs.insert_full(reference);
                 let content = NodeContent::Geometry {
                     geometry: geometry.lower(value, self.tree),
-                    material: self.material_id(reference),
+                    material: MaterialId(index),
                 };
                 (&slots.transform, content)
             }
@@ -112,18 +120,6 @@ impl Builder<'_, '_> {
             children: Vec::new(),
             content,
         })
-    }
-
-    fn material_id(&mut self, reference: Option<Value>) -> MaterialId {
-        let target = reference.map(Value::reference);
-        if let Some(&id) = self.materials.get(&target) {
-            return id;
-        }
-        let id = MaterialId(self.scene.materials.len());
-        let material = target.map_or(Material::DEFAULT, |id| self.material(id));
-        self.scene.materials.push(material);
-        self.materials.insert(target, id);
-        id
     }
 
     fn material(&self, id: InstanceId) -> Material {

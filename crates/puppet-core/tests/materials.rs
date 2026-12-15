@@ -51,6 +51,32 @@ fn references_preserve_identity_across_declaration_order_and_meshing() {
     );
 }
 
+#[test]
+fn equal_materials_and_the_default_keep_distinct_first_use_indices() {
+    let doc = parse(
+        "Material a {} Material b {}
+         Sphere { radius:1 material:b }
+         Sphere { radius:1 }
+         Sphere { radius:1 material:a }
+         Sphere { radius:1 material:b }
+         Sphere { radius:1 }",
+    )
+    .unwrap();
+    let scene = analyze_scene(&doc).unwrap().into_scene();
+    let names: Vec<_> = scene
+        .materials()
+        .iter()
+        .map(|m| m.name.as_deref())
+        .collect();
+    let indices: Vec<_> = scene
+        .nodes()
+        .iter()
+        .map(|n| n.material().unwrap().index())
+        .collect();
+    assert_eq!(names, [Some("b"), None, Some("a")], "first use order");
+    assert_eq!(indices, [0, 1, 2, 0, 1], "declaration and default reuse");
+}
+
 #[track_caller]
 fn one_error(source: &str, code: DiagnosticCode) -> Diagnostic {
     let doc = parse(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"));

@@ -299,8 +299,10 @@ conversion plan while retaining distinct identities in the HIR.
 For a shape, use the `MaterialId` from `node.material()` to read
 `scene.materials()[id.index()]`. Each referenced declaration receives a distinct ID
 on first use. Unused and anonymous declarations stay out of the table.
-Shapes without a reference share one unnamed `Material::DEFAULT`, allocated
-on first use. Its values also define the property defaults in the registry.
+The builder records references in an append-only `IndexSet`. Each position
+is a `MaterialId`. After traversal it builds the material table in that order.
+Shapes without a reference share the `None` entry for `Material::DEFAULT`.
+Its values also define the property defaults in the registry.
 
 `Analysis::generated_textures()` yields PNG paths and sizes without rendering.
 `Analysis::material_textures()` yields `MaterialTextures` for every material
