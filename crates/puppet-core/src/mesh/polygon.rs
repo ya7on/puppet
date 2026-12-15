@@ -1,5 +1,11 @@
+use glam::{DVec2, Vec2};
+
 use super::{Mesh, QUAD_INDICES, face_normal};
 use crate::geometry::{half_extent, polygon};
+
+fn point(p: [f32; 2]) -> DVec2 {
+    Vec2::from_array(p).as_dvec2()
+}
 
 impl Mesh {
     pub(crate) fn extruded_polygon(mut points: Vec<[f32; 2]>, height: f32) -> Self {
@@ -7,19 +13,17 @@ impl Mesh {
         let n = points.len();
         let mut mesh = Self::with_capacity(6 * n, 6 * (n - 2) + 6 * n);
         let y = half_extent(height);
-        let [u, v] = [0, 1].map(|axis| {
-            let values = points.iter().map(|p| f64::from(p[axis]));
-            let min = values.clone().fold(f64::INFINITY, f64::min);
-            let max = values.fold(f64::NEG_INFINITY, f64::max);
-            move |value: f32| ((f64::from(value) - min) / (max - min)) as f32
-        });
+        let mut min = point(points[0]);
+        let mut max = min;
+        for p in points[1..].iter().copied().map(point) {
+            min = min.min(p);
+            max = max.max(p);
+        }
+        let size = max - min;
         for &[x, z] in &points {
-            mesh.vertex([x, -y, z], [0., -1., 0.], [u(x) * 0.5, 1. - v(z) * 0.5]);
-            mesh.vertex(
-                [x, y, z],
-                [0., 1., 0.],
-                [0.5 + u(x) * 0.5, 0.5 + v(z) * 0.5],
-            );
+            let [u, v] = ((point([x, z]) - min) / size).as_vec2().to_array();
+            mesh.vertex([x, -y, z], [0., -1., 0.], [u * 0.5, 1. - v * 0.5]);
+            mesh.vertex([x, y, z], [0., 1., 0.], [0.5 + u * 0.5, 0.5 + v * 0.5]);
         }
         // Positive winding in XZ faces downward.
         for [a, b, c] in polygon::triangulate(&points) {
@@ -34,10 +38,7 @@ impl Mesh {
         let edges = points
             .iter()
             .zip(points.iter().cycle().skip(1))
-            .map(|(&a, &b)| {
-                let [dx, dz] = [0, 1].map(|i| f64::from(b[i]) - f64::from(a[i]));
-                (a, b, dx.hypot(dz))
-            });
+            .map(|(&a, &b)| (a, b, point(a).distance(point(b))));
         let perimeter: f64 = edges.clone().map(|edge| edge.2).sum();
         let mut distance = 0.;
         for ([x, z], [next_x, next_z], length) in edges {

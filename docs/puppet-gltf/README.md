@@ -22,6 +22,9 @@ group has no mesh or material. Each geometry node references one mesh
 with one indexed triangle primitive. Translation uses meters and scale
 uses positive local factors. The exporter converts XYZ angles in degrees to
 a unit quaternion in XYZW order using the intrinsic product `q_y * q_x * q_z`.
+It reduces each angle modulo 360 degrees before converting to radians and
+passes the angles in Y, X, Z order to `glam::DQuat::from_euler`. Only the
+result is narrowed to single precision.
 The node applies scale, rotation and translation in that order. Vertex data,
 normals and accessor bounds stay in local space. The exporter consumes only
 meshed geometry, materials, node metadata and animation channels. It has no knowledge of Puppet block types.

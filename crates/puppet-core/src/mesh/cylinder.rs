@@ -1,16 +1,18 @@
+use glam::DVec2;
+
 use super::{Mesh, Point, face_normal};
-use crate::geometry::{Ring, half_extent, ring_point};
+use crate::geometry::{Ring, half_extent, ring_direction, ring_point};
 
 fn side_profile(bottom: f32, top: f32, half: f32) -> [Ring; 2] {
     // Normalize in f64 before narrowing so even extreme cones have finite normals.
     let height = 2. * f64::from(half);
     let taper = f64::from(bottom) - f64::from(top);
-    let length = height.hypot(taper);
+    let normal = DVec2::new(height, taper).normalize().as_vec2();
     [(bottom, -half), (top, half)].map(|(radius, y)| Ring {
         radius,
         y,
-        normal_radius: (height / length) as f32,
-        normal_y: (taper / length) as f32,
+        normal_radius: normal.x,
+        normal_y: normal.y,
     })
 }
 
@@ -79,7 +81,8 @@ impl Mesh {
         let v = if pointed_up { 0. } else { 0.5 };
         for i in 0..segments {
             // Odd steps at twice the resolution bisect the rim sectors.
-            let [x, z] = ring_point(tip.normal_radius, 2 * i + 1, 2 * segments);
+            let direction = ring_direction(2 * i + 1, 2 * segments);
+            let [x, z] = ring_point(direction, tip.normal_radius).to_array();
             let [_, u, _] = sector_u(i, segments);
             let apex = self.positions.len() as u32;
             self.vertex([0., tip.y, 0.], [x, tip.normal_y, z], [u, v]);
@@ -141,10 +144,11 @@ impl Mesh {
         let u = if y > 0. { 0.25 } else { 0.75 };
         self.vertex([0., y, 0.], normal, [u, 0.75]);
         for i in 0..segments {
-            let [x, z] = ring_point(radius, i, segments);
+            let direction = ring_direction(i, segments);
+            let [x, z] = ring_point(direction, radius).to_array();
             // Derive the disk from the angle. A subnormal rim can round
             // diagonal positions all the way to the corners of its bounds.
-            let [dx, dz] = ring_point(1., i, segments);
+            let [dx, dz] = direction.as_vec2().to_array();
             let uv = [u + 0.25 * dx, 0.75 + y.signum() * 0.25 * dz];
             self.vertex([x, y, z], normal, uv);
             let current = start + i;

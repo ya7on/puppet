@@ -86,6 +86,8 @@ each selected scene to meshes. Each primitive generates its own UV layout
 alongside the positions and normals. Round shapes select smooth or flat
 normals from their `smooth_faces` property. The exporter writes the resulting
 coordinates as `TEXCOORD_0`.
+Core and the exporter use `glam` for vector and quaternion math. Core keeps
+rotation samples in degrees until export to preserve full turns.
 The exporter maps `Scene<Mesh>`
 to a typed `gltf::json::Root` and an embedded buffer. It preserves root and child links and encodes each node's
 intrinsic YXZ rotation as a unit quaternion. It converts sRGB colors

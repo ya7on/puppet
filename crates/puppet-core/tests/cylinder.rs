@@ -1,5 +1,7 @@
 mod common;
 
+use glam::Vec3;
+
 use puppet_core::{Primitive, analyze_scene};
 use puppet_parser::{
     DiagnosticCode::{DuplicateDeclaration, InvalidStructure, InvalidValue, MissingDeclaration},
@@ -190,15 +192,11 @@ fn tiny_dimensions_must_preserve_the_height_and_each_ring_sector() {
         );
         for normal in &mesh.normals {
             assert!(
-                (dot(*normal, *normal) - 1.).abs() < 1e-6,
+                (Vec3::from_array(*normal).length_squared() - 1.).abs() < 1e-6,
                 "{source}: {normal:?}"
             );
         }
     }
-}
-
-fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
 #[test]
@@ -219,20 +217,20 @@ fn flat_normals_are_perpendicular_to_the_exported_triangle_edges() {
             .into_meshes();
         let mesh = scene.nodes()[0].geometry().unwrap();
         for triangle in mesh.indices.as_chunks::<3>().0 {
-            let [a, b, c] = triangle.map(|index| mesh.positions[index as usize].map(f64::from));
+            let [a, b, c] =
+                triangle.map(|index| Vec3::from_array(mesh.positions[index as usize]).as_dvec3());
             let [normal, second, third] = triangle.map(|i| mesh.normals[i as usize]);
             assert_eq!(normal, second, "{source}: {triangle:?}");
             assert_eq!(normal, third, "{source}: {triangle:?}");
             assert!(
-                (dot(normal, normal) - 1.).abs() < 1e-6,
+                (Vec3::from_array(normal).length_squared() - 1.).abs() < 1e-6,
                 "{source}: {normal:?} on {triangle:?}"
             );
-            let [nx, ny, nz] = normal.map(f64::from);
+            let normal = Vec3::from_array(normal).as_dvec3();
             for (from, to) in [(a, b), (b, c), (c, a)] {
-                let [x, y, z] = [0, 1, 2].map(|axis| to[axis] - from[axis]);
-                let length = x.hypot(y).hypot(z);
+                let edge = to - from;
                 assert!(
-                    (x * nx + y * ny + z * nz).abs() < 1e-6 * length,
+                    edge.dot(normal).abs() < 1e-6 * edge.length(),
                     "{source}: normal is not perpendicular to edge {from:?} -> {to:?} of {triangle:?}"
                 );
             }
@@ -282,19 +280,17 @@ fn closed_flat_faces_follow_both_radii_with_outward_winding() {
             assert_eq!(normal, second, "{source}: {triangle:?}");
             assert_eq!(normal, third, "{source}: {triangle:?}");
             assert!(
-                (dot(normal, normal) - 1.).abs() < 1e-6,
+                (Vec3::from_array(normal).length_squared() - 1.).abs() < 1e-6,
                 "{source}: {triangle:?} has non-unit normal {normal:?}"
             );
-            let edge = |p: [f32; 3]| [p[0] - a[0], p[1] - a[1], p[2] - a[2]];
-            let [x, y, z] = edge(b);
-            let [u, v, w] = edge(c);
-            let cross = [y * w - z * v, z * u - x * w, x * v - y * u];
+            let [a, b, c] = [a, b, c].map(Vec3::from_array);
+            let cross = (b - a).cross(c - a);
             assert!(
-                dot(cross, a) > 0.,
+                cross.dot(a) > 0.,
                 "{source}: inward or degenerate triangle {triangle:?}"
             );
             assert!(
-                dot(cross, normal) > 0.99999 * dot(cross, cross).sqrt(),
+                cross.dot(Vec3::from_array(normal)) > 0.99999 * cross.length(),
                 "{source}: incorrect normal {normal:?} for triangle {triangle:?}"
             );
             if a[1] == b[1] && a[1] == c[1] {

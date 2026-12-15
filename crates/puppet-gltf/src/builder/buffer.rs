@@ -1,3 +1,4 @@
+use glam::Vec3;
 use gltf::json::{
     Accessor, Index,
     accessor::{ComponentType, GenericComponentType, Type},
@@ -9,17 +10,16 @@ use super::GltfBuilder;
 
 impl GltfBuilder {
     pub(super) fn positions(&mut self, positions: &[[f32; 3]]) -> Index<Accessor> {
-        let mut min = positions[0];
+        let mut min = Vec3::from_array(positions[0]);
         let mut max = min;
-        for point in positions {
-            for axis in 0..3 {
-                min[axis] = min[axis].min(point[axis]);
-                max[axis] = max[axis].max(point[axis]);
-            }
+        for &p in &positions[1..] {
+            let point = Vec3::from_array(p);
+            min = min.min(point);
+            max = max.max(point);
         }
         let mut accessor = self.vectors(positions);
-        accessor.min = Some(min.into());
-        accessor.max = Some(max.into());
+        accessor.min = Some(min.to_array().into());
+        accessor.max = Some(max.to_array().into());
         self.root.push(accessor)
     }
 

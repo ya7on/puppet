@@ -357,7 +357,8 @@ The exporter receives ordinary linear samples.
 
 Rotation intervals use at most 120°
 per step on a single changing axis or 4° of combined absolute changes for
-simultaneous axes. Each intermediate angle follows the elapsed fraction
+simultaneous axes. The sampler uses `DVec3::lerp_monotonic` for the binary search within a chord.
+Each intermediate angle follows the elapsed fraction
 of the sampled chord at its stored Float time. The sampler picks the latest
 representable time within the angular limit, sharing the step budget across
 all eased chords in a merged interval. An interval requiring over 4096 steps or indistinguishable
@@ -376,6 +377,8 @@ even with large starting rotations. Meshing preserves all channels. See [jump](.
 root IDs, child links, local transforms, material IDs and material table.
 Local +X points right, +Y up and +Z forward. Cylinders, spheres, capsules and tori
 share the same ring order in XZ, starting at −Z and advancing toward −X.
+A single double-precision `glam` direction supplies the position and normal at
+each sector. Validation measures the turn after rounding positions to `f32`.
 The cross product of consecutive radius vectors points along +Y. Validation
 uses that sign to detect collapsed sectors after rounding.
 

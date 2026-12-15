@@ -1,4 +1,6 @@
 //! Local transform channels with a shared time grid for all three axes.
+use glam::DVec3;
+
 use crate::NodeId;
 
 #[derive(Debug, PartialEq)]
@@ -200,17 +202,18 @@ fn subdivide(
     const MAX_STEPS: usize = 4096;
     let a = samples.last;
     let changes = angular_changes(a, b);
-    let limit = if changes.iter().filter(|&&d| d > 0.).count() > 1 {
+    let moving_axes = changes.cmpgt(DVec3::ZERO).bitmask().count_ones();
+    let limit = if moving_axes > 1 {
         4. // Combined absolute change across all moving axes.
     } else {
         120. // Leave a margin below a half-turn.
     };
     // A wider time grid cannot help a turn that already exceeds the budget.
-    if changes.iter().sum::<f64>() > limit * (MAX_STEPS - samples.steps) as f64 {
+    if changes.element_sum() > limit * (MAX_STEPS - samples.steps) as f64 {
         return Err(SamplingError::RotationLimit(MAX_STEPS));
     }
     for _ in samples.steps..MAX_STEPS {
-        if angular_changes(samples.last, b).iter().sum::<f64>() <= limit {
+        if angular_changes(samples.last, b).element_sum() <= limit {
             return Ok(());
         }
         samples.push(next_rotation(a, b, samples.last, limit)?);
@@ -218,8 +221,8 @@ fn subdivide(
     Err(SamplingError::RotationLimit(MAX_STEPS))
 }
 
-fn angular_changes(a: Keyframe, b: Keyframe) -> [f64; 3] {
-    std::array::from_fn(|i| (b.value[i] - a.value[i]).abs())
+fn angular_changes(a: Keyframe, b: Keyframe) -> DVec3 {
+    (DVec3::from_array(b.value) - DVec3::from_array(a.value)).abs()
 }
 
 // Each component is monotone along the chord. The farthest safe time
@@ -230,6 +233,8 @@ fn next_rotation(
     previous: Keyframe,
     limit: f64,
 ) -> Result<Keyframe, SamplingError> {
+    let start = DVec3::from_array(a.value);
+    let end = DVec3::from_array(b.value);
     // Nonnegative Float timestamps have ordered bits once -0 is normalized.
     let mut low = previous.time.abs().to_bits();
     let mut high = b.time.to_bits();
@@ -238,9 +243,9 @@ fn next_rotation(
         let mid = low + (high - low) / 2;
         let time = f32::from_bits(mid);
         let t = duration(a.time, time) / duration(a.time, b.time);
-        let value = std::array::from_fn(|i| a.value[i] + (b.value[i] - a.value[i]) * t);
+        let value = start.lerp_monotonic(end, t).to_array();
         let sample = Keyframe { time, value };
-        if angular_changes(previous, sample).iter().sum::<f64>() <= limit {
+        if angular_changes(previous, sample).element_sum() <= limit {
             low = mid;
             next = Some(sample);
         } else {
