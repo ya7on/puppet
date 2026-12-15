@@ -4,5 +4,6 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+glam.workspace = true
 image.workspace = true
 png.workspace = true

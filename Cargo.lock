@@ -576,6 +576,7 @@ dependencies = [
 name = "puppet-texture"
 version = "0.1.0"
 dependencies = [
+ "glam",
  "image",
  "png",
 ]
