@@ -10,6 +10,7 @@ use crate::{
     registry::Class,
     types::Type,
 };
+use glam::vec3;
 
 const SPATIAL_ROOT: Class = Class {
     parent: None,
@@ -302,15 +303,19 @@ fn distinct_class_ids_can_share_box_lowering_with_reordered_properties() {
     assert_eq!(registry.classes()[a.0].name, "Derived");
     assert_eq!(registry.classes()[b.0].name, "Box");
     let scene = lowering.lower(&tree, &tree.roots, vec![]).unwrap();
-    assert_eq!(scene.nodes()[0].transform.position, [-2., 0., 1.]);
+    assert_eq!(scene.nodes()[0].transform.position, vec3(-2., 0., 1.));
     assert_eq!(
         *scene.nodes()[0].geometry().unwrap(),
-        Primitive::Box { size: [1., 2., 3.] }
+        Primitive::Box {
+            size: vec3(1., 2., 3.)
+        }
     );
-    assert_eq!(scene.nodes()[1].transform.position, [0.; 3]);
+    assert_eq!(scene.nodes()[1].transform.position, vec3(0., 0., 0.));
     assert_eq!(
         *scene.nodes()[1].geometry().unwrap(),
-        Primitive::Box { size: [3., 2., 1.] }
+        Primitive::Box {
+            size: vec3(3., 2., 1.)
+        }
     );
 }
 
@@ -337,23 +342,27 @@ fn each_root_uses_its_own_class_property_order() {
     let [cuboid, panel] = scene.nodes() else {
         panic!("expected a box followed by a panel");
     };
-    assert_eq!(cuboid.transform.position, [0., 1., 0.]);
+    assert_eq!(cuboid.transform.position, vec3(0., 1., 0.));
     assert_eq!(
         *cuboid.geometry().unwrap(),
-        Primitive::Box { size: [1., 2., 3.] }
+        Primitive::Box {
+            size: vec3(1., 2., 3.)
+        }
     );
     assert_eq!(
         panel.transform,
         Transform {
-            position: [-4., 0., 5.],
-            rotation: [0., -65., 0.],
-            scale: [1., 1., 2.]
+            position: vec3(-4., 0., 5.),
+            rotation: vec3(0., -65., 0.),
+            scale: vec3(1., 1., 2.)
         },
         "reordered transform slots"
     );
     assert_eq!(
         *panel.geometry().unwrap(),
-        Primitive::Box { size: [3., 2., 1.] }
+        Primitive::Box {
+            size: vec3(3., 2., 1.)
+        }
     );
 }
 
@@ -418,10 +427,12 @@ fn rejects_a_tree_from_another_registry_before_reading_property_slots() {
     let tree = a.validate(&doc).unwrap();
     assert_eq!(b.lower(&tree, &tree.roots, vec![]), Err(RegistryMismatch));
     let scene = a.lower(&tree, &tree.roots, vec![]).unwrap();
-    assert_eq!(scene.nodes()[0].transform.position, [-4., 0., 5.]);
+    assert_eq!(scene.nodes()[0].transform.position, vec3(-4., 0., 5.));
     assert_eq!(
         *scene.nodes()[0].geometry().unwrap(),
-        Primitive::Box { size: [1., 2., 3.] }
+        Primitive::Box {
+            size: vec3(1., 2., 3.)
+        }
     );
 }
 
@@ -554,7 +565,7 @@ fn cylinder_binding_accepts_equivalent_bounds_and_reordered_slots() {
     let doc = puppet_parser::parse("Cylinder {height:3 radius_top:0 radius_bottom:2 position_y:1}")
         .unwrap();
     let scene = lowering.analyze_scene(&doc).unwrap().into_scene();
-    assert_eq!(scene.nodes()[0].transform.position, [0., 1., 0.]);
+    assert_eq!(scene.nodes()[0].transform.position, vec3(0., 1., 0.));
     assert_eq!(
         *scene.nodes()[0].geometry().unwrap(),
         Primitive::Cylinder {
@@ -830,7 +841,9 @@ fn a_box_can_bind_dimensions_inherited_from_another_shape() {
     let scene = lowering.analyze_scene(&doc).unwrap().into_scene();
     assert_eq!(
         scene.nodes()[0].geometry(),
-        Some(&Primitive::Box { size: [1., 2., 3.] }),
+        Some(&Primitive::Box {
+            size: vec3(1., 2., 3.)
+        }),
         "the box consumes all three inherited dimensions"
     );
 }

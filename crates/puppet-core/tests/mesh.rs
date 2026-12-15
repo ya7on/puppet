@@ -1,9 +1,8 @@
 mod common;
 
-use puppet_core::{Primitive, analyze_scene};
+use glam::vec3;
+use puppet_core::{Primitive, Vec3, analyze_scene};
 use puppet_parser::parse;
-
-type Point = [f32; 3];
 
 #[test]
 fn subnormal_widths_round_to_even_when_placing_opposite_faces() {
@@ -38,7 +37,7 @@ fn cuboid_has_six_complete_outward_faces_with_flat_normals() {
     let scene = analyze_scene(&doc).unwrap().into_scene().into_meshes();
     let node = &scene.nodes()[0];
     assert_eq!(node.name.as_deref(), Some("tower"));
-    assert_eq!(node.transform.position, [4., 5., 6.]);
+    assert_eq!(node.transform.position, vec3(4., 5., 6.));
     let mesh = node.geometry().unwrap();
     assert_eq!(mesh.positions.len(), 24);
     assert_eq!(mesh.normals.len(), 24);
@@ -51,11 +50,11 @@ fn cuboid_has_six_complete_outward_faces_with_flat_normals() {
         let n = mesh.normals[a];
         assert_eq!(mesh.normals[b], n);
         assert_eq!(mesh.normals[c], n);
-        assert_eq!(n.map(f32::abs).iter().sum::<f32>(), 1.);
-        let axis = n.iter().position(|x| x.abs() == 1.).unwrap();
+        assert_eq!(n.abs().element_sum(), 1.);
+        let axis = n.to_array().iter().position(|x| x.abs() == 1.).unwrap();
         for idx in [a, b, c] {
             let p = mesh.positions[idx];
-            assert_eq!(p.map(f32::abs), [1., 2., 3.]);
+            assert_eq!(p.abs(), vec3(1., 2., 3.));
             assert!(p[axis] * n[axis] > 0.);
         }
         let edge = |i: usize, k: usize| mesh.positions[i][k] - mesh.positions[a][k];
@@ -77,7 +76,7 @@ fn cuboid_has_six_complete_outward_faces_with_flat_normals() {
     }
 }
 
-fn assert_complete_face(triangles: &[[Point; 3]], axis: usize) {
+fn assert_complete_face(triangles: &[[Vec3; 3]], axis: usize) {
     let [first, second] = triangles else {
         panic!("expected two triangles per face, got {triangles:?}");
     };
@@ -102,13 +101,13 @@ fn plane_covers_one_centered_xz_rectangle_facing_up() {
     let scene = analyze_scene(&doc).unwrap().into_scene().into_meshes();
     let mesh = scene.nodes()[0].geometry().unwrap();
     assert_eq!(mesh.positions.len(), 4, "one vertex per corner");
-    assert_eq!(mesh.normals, [[0., 1., 0.]; 4], "upward normals");
+    assert_eq!(mesh.normals, [Vec3::Y; 4], "upward normals");
     assert_eq!(mesh.indices.len(), 6, "two triangles");
     let mut triangles = Vec::new();
     for triangle in mesh.indices.as_chunks::<3>().0 {
         let corners = triangle.map(|i| mesh.positions[i as usize]);
         for point in corners {
-            assert_eq!(point.map(f32::abs), [2.5, 0., 1.5], "corner {point:?}");
+            assert_eq!(point.abs(), vec3(2.5, 0., 1.5), "corner {point:?}");
         }
         let [a, b, c] = corners;
         let cross_y = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
@@ -143,18 +142,18 @@ fn every_shape_preserves_its_transform_without_changing_the_local_mesh() {
         assert_eq!(
             changed.transform,
             Transform {
-                position: [0., 3., 0.],
-                rotation: [45., 0., -90.],
-                scale: [0.25, 1., 2.],
+                position: vec3(0., 3., 0.),
+                rotation: vec3(45., 0., -90.),
+                scale: vec3(0.25, 1., 2.),
             },
             "{shape} explicit axes"
         );
         assert_eq!(
             original.transform,
             Transform {
-                position: [0.; 3],
-                rotation: [0.; 3],
-                scale: [1.; 3],
+                position: vec3(0., 0., 0.),
+                rotation: vec3(0., 0., 0.),
+                scale: vec3(1., 1., 1.),
             },
             "{shape} defaults"
         );

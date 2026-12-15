@@ -1,5 +1,5 @@
 //! Local transform channels with a shared time grid for all three axes.
-use glam::DVec3;
+use glam::{DVec3, FloatExt};
 
 use crate::NodeId;
 
@@ -29,7 +29,7 @@ pub struct Keyframe {
     pub time: f32,
     /// Local XYZ components, in meters, intrinsic YXZ degrees or scale factors.
     /// Double precision preserves small increments on top of large initial angles.
-    pub value: [f64; 3],
+    pub value: DVec3,
 }
 
 pub(crate) type Axis = Vec<AxisKey>;
@@ -61,9 +61,8 @@ impl Interpolation {
     }
 }
 
-fn lerp(a: f64, b: f64, t: f64) -> f64 {
-    // Preserve a constant component even at the largest Float magnitudes.
-    if a == b { a } else { a * (1. - t) + b * t }
+fn time_fraction(start: f32, end: f32, time: f32) -> f64 {
+    f64::inverse_lerp(f64::from(start), f64::from(end), f64::from(time))
 }
 
 fn at(keys: &Axis, time: f32) -> f64 {
@@ -76,12 +75,12 @@ fn at(keys: &Axis, time: f32) -> f64 {
         return f64::from(b.value);
     }
     let a = keys[i - 1];
-    let t = duration(a.time, time) / duration(a.time, b.time);
-    lerp(
-        f64::from(a.value),
-        f64::from(b.value),
-        a.outgoing.progress(t),
-    )
+    // Interpolating equal large angles can introduce a spurious turn.
+    if a.value == b.value {
+        return f64::from(a.value);
+    }
+    let t = time_fraction(a.time, b.time, time);
+    f64::from(a.value).lerp(f64::from(b.value), a.outgoing.progress(t))
 }
 
 fn duration(start: f32, end: f32) -> f64 {
@@ -181,12 +180,14 @@ fn append_interval(
 fn sample(axes: [Option<&Axis>; 3], time: f32) -> Keyframe {
     Keyframe {
         time,
-        value: axes.map(|axis| axis.map_or(0., |keys| at(keys, time))),
+        value: axes
+            .map(|axis| axis.map_or(0., |keys| at(keys, time)))
+            .into(),
     }
 }
 
 fn intermediate_time(start: f32, end: f32, t: f64, last: f32) -> Result<f32, SamplingError> {
-    let time = lerp(f64::from(start), f64::from(end), t) as f32;
+    let time = f64::from(start).lerp(f64::from(end), t) as f32;
     if time <= last || time >= end {
         return Err(SamplingError::TimePrecision);
     }
@@ -222,7 +223,7 @@ fn subdivide(
 }
 
 fn angular_changes(a: Keyframe, b: Keyframe) -> DVec3 {
-    (DVec3::from_array(b.value) - DVec3::from_array(a.value)).abs()
+    (b.value - a.value).abs()
 }
 
 // Each component is monotone along the chord. The farthest safe time
@@ -233,8 +234,6 @@ fn next_rotation(
     previous: Keyframe,
     limit: f64,
 ) -> Result<Keyframe, SamplingError> {
-    let start = DVec3::from_array(a.value);
-    let end = DVec3::from_array(b.value);
     // Nonnegative Float timestamps have ordered bits once -0 is normalized.
     let mut low = previous.time.abs().to_bits();
     let mut high = b.time.to_bits();
@@ -242,8 +241,8 @@ fn next_rotation(
     while high - low > 1 {
         let mid = low + (high - low) / 2;
         let time = f32::from_bits(mid);
-        let t = duration(a.time, time) / duration(a.time, b.time);
-        let value = start.lerp_monotonic(end, t).to_array();
+        let t = time_fraction(a.time, b.time, time);
+        let value = a.value.lerp_monotonic(b.value, t);
         let sample = Keyframe { time, value };
         if angular_changes(previous, sample).element_sum() <= limit {
             low = mid;

@@ -1,17 +1,17 @@
 mod common;
 
 use common::topology::assert_closed;
-use puppet_core::Mesh;
+use puppet_core::{Mesh, Vec3};
 
 fn tetrahedron() -> Mesh {
     // The last face uses a separate vertex at the origin.
     Mesh {
         positions: vec![
-            [0.; 3],
-            [1., 0., 0.],
-            [0., 1., 0.],
-            [0., 0., 1.],
-            [-0., 0., -0.],
+            Vec3::ZERO,
+            Vec3::X,
+            Vec3::Y,
+            Vec3::Z,
+            Vec3::new(-0., 0., -0.),
         ],
         indices: vec![0, 2, 1, 0, 1, 3, 1, 2, 3, 4, 3, 2],
         normals: vec![],

@@ -1,29 +1,26 @@
-use glam::{DVec2, Vec2};
+use glam::{Vec2, Vec3, vec2, vec3};
 
 use super::{Mesh, QUAD_INDICES, face_normal};
 use crate::geometry::{half_extent, polygon};
 
-fn point(p: [f32; 2]) -> DVec2 {
-    Vec2::from_array(p).as_dvec2()
-}
-
 impl Mesh {
-    pub(crate) fn extruded_polygon(mut points: Vec<[f32; 2]>, height: f32) -> Self {
+    pub(crate) fn extruded_polygon(mut points: Vec<Vec2>, height: f32) -> Self {
         polygon::orient(&mut points);
         let n = points.len();
         let mut mesh = Self::with_capacity(6 * n, 6 * (n - 2) + 6 * n);
         let y = half_extent(height);
-        let mut min = point(points[0]);
+        let mut min = points[0];
         let mut max = min;
-        for p in points[1..].iter().copied().map(point) {
+        for &p in &points[1..] {
             min = min.min(p);
             max = max.max(p);
         }
-        let size = max - min;
-        for &[x, z] in &points {
-            let [u, v] = ((point([x, z]) - min) / size).as_vec2().to_array();
-            mesh.vertex([x, -y, z], [0., -1., 0.], [u * 0.5, 1. - v * 0.5]);
-            mesh.vertex([x, y, z], [0., 1., 0.], [0.5 + u * 0.5, 0.5 + v * 0.5]);
+        let min = min.as_dvec2();
+        let size = max.as_dvec2() - min;
+        for &p in &points {
+            let uv = ((p.as_dvec2() - min) / size).as_vec2() * 0.5;
+            mesh.vertex(vec3(p.x, -y, p.y), Vec3::NEG_Y, vec2(uv.x, 1. - uv.y));
+            mesh.vertex(vec3(p.x, y, p.y), Vec3::Y, uv + Vec2::splat(0.5));
         }
         // Positive winding in XZ faces downward.
         for [a, b, c] in polygon::triangulate(&points) {
@@ -34,23 +31,26 @@ impl Mesh {
         mesh
     }
 
-    fn polygon_sides(&mut self, points: &[[f32; 2]], y: f32) {
+    fn polygon_sides(&mut self, points: &[Vec2], y: f32) {
         let edges = points
             .iter()
             .zip(points.iter().cycle().skip(1))
-            .map(|(&a, &b)| (a, b, point(a).distance(point(b))));
+            .map(|(&a, &b)| (a, b, a.as_dvec2().distance(b.as_dvec2())));
         let perimeter: f64 = edges.clone().map(|edge| edge.2).sum();
         let mut distance = 0.;
-        for ([x, z], [next_x, next_z], length) in edges {
+        for (a, b, length) in edges {
             let base = self.positions.len() as u32;
             let start = (1. - distance / perimeter) as f32;
             distance += length;
             let end = (1. - distance / perimeter) as f32;
-            let normal = face_normal([x, -y, z], [x, y, z], [next_x, y, next_z]);
-            self.vertex([x, -y, z], normal, [start, 0.5]);
-            self.vertex([x, y, z], normal, [start, 0.]);
-            self.vertex([next_x, y, next_z], normal, [end, 0.]);
-            self.vertex([next_x, -y, next_z], normal, [end, 0.5]);
+            let bottom = vec3(a.x, -y, a.y);
+            let top = vec3(a.x, y, a.y);
+            let next = vec3(b.x, y, b.y);
+            let normal = face_normal(bottom, top, next);
+            self.vertex(bottom, normal, vec2(start, 0.5));
+            self.vertex(top, normal, vec2(start, 0.));
+            self.vertex(next, normal, vec2(end, 0.));
+            self.vertex(vec3(b.x, -y, b.y), normal, vec2(end, 0.5));
             self.indices.extend(QUAD_INDICES.map(|i| base + i));
         }
     }

@@ -3,7 +3,7 @@ mod buffer;
 mod material;
 mod texture;
 
-use glam::{DQuat, EulerRot, Quat};
+use glam::{DQuat, DVec3, EulerRot, Quat};
 use gltf::json::{
     self, Index,
     mesh::{Mode, Primitive, Semantic},
@@ -86,11 +86,11 @@ impl GltfBuilder {
         };
         self.root.push(json::Node {
             name: node.name.clone(),
-            translation: Some(node.transform.position),
+            translation: Some(node.transform.position.to_array()),
             rotation: Some(json::scene::UnitQuaternion(
-                rotation(node.transform.rotation.map(f64::from)).to_array(),
+                rotation(node.transform.rotation.as_dvec3()).to_array(),
             )),
-            scale: Some(node.transform.scale),
+            scale: Some(node.transform.scale.to_array()),
             mesh,
             ..Default::default()
         })
@@ -126,8 +126,8 @@ impl GltfBuilder {
 }
 
 /// Compose intrinsic YXZ rotations as q_y * q_x * q_z in glTF's XYZW order.
-fn rotation(degrees: [f64; 3]) -> Quat {
+fn rotation(degrees: DVec3) -> Quat {
     // Reduce before converting to radians to preserve the phase of large angles.
-    let [x, y, z] = degrees.map(|angle| (angle % 360.).to_radians());
+    let DVec3 { x, y, z } = degrees.map(|angle| (angle % 360.).to_radians());
     DQuat::from_euler(EulerRot::YXZ, y, x, z).as_quat()
 }

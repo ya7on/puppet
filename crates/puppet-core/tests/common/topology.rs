@@ -4,8 +4,10 @@ use puppet_core::Mesh;
 
 // UV seams and hard edges can split a geometric point across several indices.
 // Keep exact mesh coordinates, with one representation for both signs of zero.
-fn vertex(point: [f32; 3]) -> [u32; 3] {
-    point.map(|value| if value == 0. { 0 } else { value.to_bits() })
+fn vertex(point: puppet_core::Vec3) -> [u32; 3] {
+    point
+        .to_array()
+        .map(|value| if value == 0. { 0 } else { value.to_bits() })
 }
 
 #[track_caller]
@@ -22,10 +24,7 @@ pub fn assert_closed(mesh: &Mesh, case: &str) {
                 .unwrap_or_else(|| panic!("{case}: missing vertex {i} on triangle {triangle:?}"))
         });
         for (from, to) in [(a, b), (b, c), (c, a)] {
-            assert!(
-                from.into_iter().all(f32::is_finite),
-                "{case}: invalid point {from:?}"
-            );
+            assert!(from.is_finite(), "{case}: invalid point {from:?}");
             assert_ne!(from, to, "{case}: collapsed edge on {triangle:?}");
             assert!(
                 edges.insert((vertex(from), vertex(to))),

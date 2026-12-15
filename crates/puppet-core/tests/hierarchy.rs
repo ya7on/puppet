@@ -1,3 +1,4 @@
+use glam::vec3;
 use puppet_core::{Color, NodeId, Scene, analyze_scene};
 use puppet_parser::parse;
 
@@ -47,10 +48,14 @@ fn nearest_spatial_ancestor_survives_logical_groups_and_materials() {
     for leaf in [ball, pivot, sibling, floor] {
         assert!(leaf.children.is_empty(), "leaf {:?}", leaf.name);
     }
-    assert_eq!(ball.transform.position, [2., 0., 0.], "ball remains local");
+    assert_eq!(
+        ball.transform.position,
+        vec3(2., 0., 0.),
+        "ball remains local"
+    );
     assert_eq!(
         pivot.transform.position,
-        [0., 0., 3.],
+        vec3(0., 0., 3.),
         "box dimensions do not scale offsets"
     );
     assert_eq!(
@@ -95,9 +100,7 @@ fn meshing_preserves_every_link_and_keeps_vertices_local() {
     }
     let mesh = meshes.nodes()[1].geometry().unwrap();
     assert!(
-        mesh.positions
-            .iter()
-            .all(|p| p.map(f32::abs) == [1., 2., 3.]),
+        mesh.positions.iter().all(|p| p.abs() == vec3(1., 2., 3.)),
         "box half extents"
     );
 }

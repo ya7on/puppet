@@ -64,7 +64,11 @@ fn multiple_meshes_round_trip_through_the_binary_container() {
         assert_eq!(node.children().len(), 0);
         assert_eq!(
             node.transform().decomposed(),
-            (expected.transform.position, [0., 0., 0., 1.], [1.; 3])
+            (
+                expected.transform.position.to_array(),
+                [0., 0., 0., 1.],
+                [1.; 3]
+            )
         );
         let mesh = node.mesh().unwrap();
         assert_eq!(mesh.primitives().len(), 1);
@@ -88,13 +92,13 @@ fn multiple_meshes_round_trip_through_the_binary_container() {
             reader
                 .read_positions()
                 .unwrap()
-                .eq(data.positions.iter().copied())
+                .eq(data.positions.iter().map(|v| v.to_array()))
         );
         assert!(
             reader
                 .read_normals()
                 .unwrap()
-                .eq(data.normals.iter().copied())
+                .eq(data.normals.iter().map(|v| v.to_array()))
         );
         assert!(
             reader
@@ -108,7 +112,7 @@ fn multiple_meshes_round_trip_through_the_binary_container() {
                 .read_tex_coords(0)
                 .unwrap()
                 .into_f32()
-                .eq(data.uvs.iter().copied()),
+                .eq(data.uvs.iter().map(|v| v.to_array())),
             "UV stream on node {}",
             node.index()
         );

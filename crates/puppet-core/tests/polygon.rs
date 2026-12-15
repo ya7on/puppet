@@ -1,5 +1,6 @@
 mod common;
 
+use glam::vec3;
 use puppet_core::{Mesh, Primitive, analyze_scene};
 use puppet_parser::{DiagnosticCode, parse};
 
@@ -19,14 +20,14 @@ fn local_points_stay_relative_to_the_authored_origin() {
     };
     assert_eq!(
         step.transform.position,
-        [3., 0., 0.],
+        vec3(3., 0., 0.),
         "translation stays on the node"
     );
     assert_eq!(
         *step.geometry().unwrap(),
         Primitive::ExtrudedPolygon {
             height: 0.2,
-            points: vec![[0., 0.], [2., 0.], [0., 1.5]]
+            points: vec![glam::Vec2::ZERO, glam::vec2(2., 0.), glam::vec2(0., 1.5)]
         },
         "local coordinates"
     );
@@ -100,7 +101,11 @@ fn concave_caps_cover_only_the_l_shape_and_share_a_closed_rim_in_either_order() 
         "four triangles per cap and two per wall"
     );
     assert!(
-        shape.uvs.iter().flatten().all(|v| (0.0..=1.).contains(v)),
+        shape
+            .uvs
+            .iter()
+            .flat_map(glam::Vec2::to_array)
+            .all(|v| (0.0..=1.).contains(&v)),
         "UV bounds"
     );
     for u in [0., 1.] {
@@ -109,7 +114,7 @@ fn concave_caps_cover_only_the_l_shape_and_share_a_closed_rim_in_either_order() 
                 .positions
                 .iter()
                 .zip(&shape.uvs)
-                .any(|(&p, &uv)| p == [0., 1., 0.] && uv == [u, 0.]),
+                .any(|(&p, &uv)| p == glam::Vec3::Y && uv == glam::vec2(u, 0.)),
             "side seam at u={u}"
         );
     }
@@ -145,7 +150,7 @@ fn assert_surface(mesh: &Mesh, expected_area: f32) {
         let length = cross[0].hypot(cross[1]).hypot(cross[2]);
         assert!(length > 0., "degenerate triangle {triangle:?}");
         assert_eq!(
-            normal,
+            normal.to_array(),
             cross.map(|v| v / length),
             "flat normal and winding {triangle:?}"
         );
@@ -163,11 +168,14 @@ fn wide_contours_keep_finite_normals_and_uvs() {
     let scene = meshes(&format!("[-{max}, 0], [{max}, 0], [0, 1]"));
     let mesh = scene.nodes()[0].geometry().unwrap();
     assert!(
-        mesh.normals.iter().flatten().all(|x| x.is_finite()),
+        mesh.normals.iter().all(|x| x.is_finite()),
         "wide wall normals"
     );
     assert!(
-        mesh.uvs.iter().flatten().all(|x| (0.0..=1.).contains(x)),
+        mesh.uvs
+            .iter()
+            .flat_map(glam::Vec2::to_array)
+            .all(|x| (0.0..=1.).contains(&x)),
         "wide contour UVs"
     );
 }

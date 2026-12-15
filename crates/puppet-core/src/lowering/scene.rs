@@ -104,9 +104,9 @@ impl Builder<'_, '_> {
         Some(Node {
             name: instance.name.map(str::to_owned),
             transform: Transform {
-                position: slots.position.map(component),
-                rotation: slots.rotation.map(component),
-                scale: slots.scale.map(component),
+                position: slots.position.map(component).into(),
+                rotation: slots.rotation.map(component).into(),
+                scale: slots.scale.map(component).into(),
             },
             children: Vec::new(),
             content,
