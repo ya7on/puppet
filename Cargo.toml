@@ -27,6 +27,7 @@ chumsky = { version = "0.14", default-features = false, features = ["std"] }
 clap = { version = "4", features = ["derive", "env"] }
 glam = "0.34.3"
 gltf = { version = "1.4", default-features = false }
+hex = { version = "0.4.3", default-features = false }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 palette = { version = "0.7.7", default-features = false, features = ["std"] }
 png = "0.18"

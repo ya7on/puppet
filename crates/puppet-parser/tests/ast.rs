@@ -268,6 +268,21 @@ fn colors_are_generic_values_with_their_own_spans() {
 }
 
 #[test]
+fn unexpected_color_keeps_its_mixed_case_spelling_in_diagnostics() {
+    let source = "Thing {#a1BcD2}";
+    let errors = parse(source).unwrap_err();
+    let [error] = errors.as_slice() else {
+        panic!("expected a single syntax error, got {errors:?}");
+    };
+    assert_eq!(
+        error.code,
+        DiagnosticCode::InvalidSyntax,
+        "unexpected color"
+    );
+    assert!(error.message.contains("#a1BcD2"), "{}", error.message);
+}
+
+#[test]
 fn rejects_invalid_colors_as_one_literal() {
     for literal in [
         "#",
@@ -277,6 +292,7 @@ fn rejects_invalid_colors_as_one_literal() {
         "#123456x",
         "#123456.0",
         "#12é456",
+        "#12é45",
     ] {
         let source = format!("Thing {{ tint:{literal}}}");
         let errors = parse(&source).unwrap_err();

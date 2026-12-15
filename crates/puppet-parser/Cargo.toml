@@ -6,3 +6,4 @@ edition.workspace = true
 [dependencies]
 ariadne.workspace = true
 chumsky.workspace = true
+hex.workspace = true
