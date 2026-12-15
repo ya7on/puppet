@@ -258,6 +258,12 @@ high-level intermediate representation (HIR). Each instance has a tree-local
 `InstanceId`, its original `ClassId`, a declaration span, an optional name borrowed from the AST,
 and an ordered list of child IDs. Root IDs preserve source order. Each
 instance's arguments occupy a contiguous range in the tree's value array.
+The instance table and the scene builder's animation target table use
+`typed-index-collections` with `InstanceId` keys. Appending an instance
+returns its ID. A subtree spans the inclusive range from its root to its
+last descendant in preorder. Lowering plans are indexed by `ClassId`.
+These keys distinguish table types but do not identify a particular document.
+
 The tree borrows the registry used for validation. Lowering returns
 `RegistryMismatch` if the tree came from another registry, before reading any
 class ID or property slot. This is an internal error independent of source diagnostics.

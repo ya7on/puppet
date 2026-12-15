@@ -63,7 +63,7 @@ impl Analysis<'_> {
 
 /// Both named library selections and Model references use this membership check.
 pub(super) struct Selection {
-    inside: std::ops::Range<usize>,
+    inside: std::ops::RangeInclusive<InstanceId>,
     seen: HashSet<InstanceId>,
 }
 
@@ -85,7 +85,7 @@ impl Selection {
         if !self.seen.insert(clip) {
             return Err(SubtreeError::DuplicateAnimation(name()));
         }
-        if let Some(target) = targets.find(|id| !self.inside.contains(&id.0)) {
+        if let Some(target) = targets.find(|id| !self.inside.contains(id)) {
             return Err(SubtreeError::OutsideSubtree {
                 animation: name(),
                 target: tree[target].name.expect("explicit track target").to_owned(),

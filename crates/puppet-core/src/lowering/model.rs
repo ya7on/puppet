@@ -33,7 +33,7 @@ impl Model<'_> {
                 // Motion compilation visits animation declarations in ID order.
                 let index = analysis
                     .animations
-                    .binary_search_by_key(&id.0, |clip| clip.id.0)
+                    .binary_search_by_key(id, |clip| clip.id)
                     .expect("validated animation");
                 analysis.animations[index].clone()
             })
@@ -64,8 +64,8 @@ impl Lowering {
     ) -> InstanceId {
         let root = input.inner.reference();
         if !tree
-            .subtree_ids(root)
-            .any(|index| self.plan(tree[InstanceId(index)].class_id).has_geometry())
+            .subtree(root)
+            .any(|instance| self.plan(instance.class_id).has_geometry())
         {
             errors.push(
                 Diagnostic::new(

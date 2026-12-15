@@ -17,6 +17,7 @@ use puppet_parser::{
 };
 use std::collections::HashMap;
 use track::Track;
+use typed_index_collections::TiSlice;
 
 fn invalid(span: Span, message: impl Into<String>) -> Diagnostic {
     Diagnostic::new(DiagnosticCode::InvalidValue, span, message)
@@ -60,14 +61,14 @@ impl Motion {
     pub(super) fn bind(
         self,
         tree: &ObjectTree,
-        targets: &[Option<NodeId>],
+        targets: &TiSlice<InstanceId, Option<NodeId>>,
         nodes: &[Node<Primitive>],
     ) -> Animation {
         let channels = self
             .channels
             .into_iter()
             .map(|mut channel| {
-                let target = targets[channel.target.0].expect("validated spatial target");
+                let target = targets[channel.target].expect("validated spatial target");
                 let transform = nodes[target.index()].transform;
                 let base = match channel.property {
                     TransformProperty::Position => transform.position,

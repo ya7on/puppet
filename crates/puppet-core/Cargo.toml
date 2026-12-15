@@ -13,3 +13,4 @@ rstar.workspace = true
 spade.workspace = true
 puppet-parser.workspace = true
 thiserror.workspace = true
+typed-index-collections.workspace = true
