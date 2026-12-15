@@ -1,6 +1,8 @@
 //! Validate all nodes once and evaluate only the selected dependencies per pixel.
 use std::sync::Arc;
 
+use glam::Vec3;
+
 use super::{RgbImage, Size, WhiteNoise};
 
 #[derive(Debug, Clone, Copy)]
@@ -73,15 +75,13 @@ pub struct Source {
 impl Source {
     pub fn render(&self, size: Size) -> RgbImage {
         let order = self.graph.contributing_nodes(self.root);
-        let mut samples = vec![[0.0; 3]; self.graph.nodes.len()];
+        let mut samples = vec![Vec3::ZERO; self.graph.nodes.len()];
         size.rasterize(|pixel| {
             for &id in &order {
                 samples[id] = match self.graph.nodes[id] {
-                    Node::Black => [0.0; 3],
+                    Node::Black => Vec3::ZERO,
                     Node::WhiteNoise(noise) => noise.sample(pixel),
-                    Node::Mix { a, b, factor } => std::array::from_fn(|channel| {
-                        samples[a][channel] * (1.0 - factor) + samples[b][channel] * factor
-                    }),
+                    Node::Mix { a, b, factor } => samples[a].lerp(samples[b], factor),
                 };
             }
             samples[self.root]
