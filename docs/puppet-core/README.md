@@ -409,7 +409,10 @@ wind counterclockwise when viewed from +Y. All four normals point along +Y.
 An [extruded polygon](../../examples/extruded_polygon.puppet) keeps its XZ
 coordinates and spans ±half the height. The polygon plan checks pair length,
 a minimum of three points and a simple closed perimeter after Float conversion.
-Adaptive orientation tests from `robust` distinguish turns near collinearity.
+An `rstar` spatial index selects edges with intersecting bounding boxes.
+Exact segment checks use adaptive orientation tests from `robust`. The first
+intersecting pair in declaration order determines both diagnostic spans,
+regardless of the order in which the index returns candidates.
 The mesh normalizes winding while retaining the first point. Spade computes
 a constrained Delaunay triangulation with each rim segment fixed, including
 collinear segments. Only interior faces are used. Both caps share this
