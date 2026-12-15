@@ -2,7 +2,7 @@
 
 [Object](object.md) → [Spatial](spatial.md) → **Sphere**
 
-A round shape with a smooth-shaded surface. Its radius sets the distance
+A round shape with a smooth surface by default. Its radius sets the distance
 from the center to each vertex before scaling.
 
 ```puppet
@@ -19,6 +19,7 @@ Optional [name](names.md) · Any [child blocks](syntax.md#nesting)
 | --- | --- | --- | --- | --- |
 | <a id="radius"></a>[`radius`](properties.md#radius) | [Float](types.md#numeric-types) | Positive radius in meters | Required | `Sphere` |
 | <a id="segments"></a>[`segments`](properties.md#segments) | [Int](types.md#numeric-types) | Divisions around the equator, 3 to 256 inclusive | `32` | `Sphere` |
+| <a id="smooth_faces"></a>[`smooth_faces`](properties.md#smooth_faces) | [Bool](types.md#booleans) | Smooth the surface across triangle edges | `true` | `Sphere` |
 | <a id="material"></a>[`material`](properties.md#material) | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | Shared [default material](material.md#default-material) | `Sphere` |
 
 {{#include inherited.md}}
@@ -39,8 +40,9 @@ to get the number of bands per hemisphere.
 | 16 | 4 | 224 |
 | 32 | 8 | 960 |
 
-Smooth shading softens the lighting across triangle edges. The outline
-still follows the triangles. At very small radii, rounding can merge
+Smooth shading softens the lighting across triangle edges. Set
+`smooth_faces: false` to see each face, as in the octahedron below.
+The outline still follows the triangles. At very small radii, rounding can merge
 rings or sectors. If this produces [P005](errors.md#p005), increase
 the radius or reduce `segments`.
 
@@ -66,7 +68,7 @@ With four segments the mesh is an octahedron. A 45° turn around Z
 leaves its lowest vertices about 0.293 m above the ground in this example.
 
 ```puppet
-Sphere tilted { radius: 1 segments: 4 position_y: 1 rotation_z: 45 }
+Sphere tilted { radius: 1 segments: 4 smooth_faces: false position_y: 1 rotation_z: 45 }
 
 Model { input: tilted output: "sphere.glb" }
 ```

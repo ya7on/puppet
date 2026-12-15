@@ -260,37 +260,48 @@ impl geometry::Plan {
                 radius,
                 height,
                 segments,
+                smooth_faces,
             } => {
                 let radius = value(radius).float();
                 let segments = geometry::segment_count(value(segments));
+                let smooth_faces = value(smooth_faces).boolean();
                 match height {
                     Some(slot) => Primitive::Capsule {
                         radius,
                         height: value(slot).float(),
                         segments,
+                        smooth_faces,
                     },
-                    None => Primitive::Sphere { radius, segments },
+                    None => Primitive::Sphere {
+                        radius,
+                        segments,
+                        smooth_faces,
+                    },
                 }
             }
             Self::Torus {
                 radius_inner,
                 radius_outer,
                 segments,
+                smooth_faces,
             } => Primitive::Torus {
                 radius_inner: value(radius_inner).float(),
                 radius_outer: value(radius_outer).float(),
                 segments: geometry::segment_count(value(segments)),
+                smooth_faces: value(smooth_faces).boolean(),
             },
             Self::Cylinder {
                 radius_top,
                 radius_bottom,
                 height,
                 segments,
+                smooth_faces,
             } => Primitive::Cylinder {
                 radius_top: value(radius_top).float(),
                 radius_bottom: value(radius_bottom).float(),
                 height: value(height).float(),
                 segments: geometry::segment_count(value(segments)),
+                smooth_faces: value(smooth_faces).boolean(),
             },
         }
     }

@@ -25,7 +25,8 @@ fn figure_keeps_dimensions_default_segments_and_shared_material() {
         Primitive::Capsule {
             radius: 0.3,
             height: 1.4,
-            segments: 32
+            segments: 32,
+            smooth_faces: true,
         },
         "body"
     );
@@ -33,7 +34,8 @@ fn figure_keeps_dimensions_default_segments_and_shared_material() {
         *head.geometry().unwrap(),
         Primitive::Sphere {
             radius: 0.25,
-            segments: 32
+            segments: 32,
+            smooth_faces: true,
         },
         "head"
     );
@@ -193,7 +195,8 @@ fn torus_preserves_a_small_hole_at_the_largest_outer_radius() {
         Primitive::Torus {
             radius_inner: 1.,
             radius_outer: f32::MAX,
-            segments: 32
+            segments: 32,
+            smooth_faces: true,
         },
         "defaults"
     );

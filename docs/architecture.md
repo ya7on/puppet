@@ -17,7 +17,7 @@ color literals into three sRGB bytes. Arrays retain nested element spans. Identi
 The core crate matches block types exactly against the PascalCase names of
 built-in classes. Its immutable class registry resolves single inheritance for
 parameters and checks their types, constraints and defaults once.
-Every class accepts child blocks of any class. The validator dispatches numeric and color literals to
+Every class accepts child blocks of any class. The validator dispatches numeric, boolean and color literals to
 [conversion functions](../crates/puppet-core/src/types.rs) and references to
 the symbol table. Array elements use the same conversion recursively.
 [Constraints](../crates/puppet-core/src/constraints.rs)
@@ -77,7 +77,8 @@ calls `analyze` to retain the sampled channels, collects paths from
 iterates over `Analysis::resources()`. It supplies rendered RGB8 buffers
 to the texture cache before GLB encoding and converts
 each selected scene to meshes. Each primitive generates its own UV layout
-alongside the positions and normals. The exporter writes the resulting
+alongside the positions and normals. Round shapes select smooth or flat
+normals from their `smooth_faces` property. The exporter writes the resulting
 coordinates as `TEXCOORD_0`.
 The exporter maps `Scene<Mesh>`
 to a typed `gltf::json::Root` and an embedded buffer. It preserves root and child links and encodes each node's

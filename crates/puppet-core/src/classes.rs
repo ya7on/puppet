@@ -156,10 +156,24 @@ pub(crate) const SEGMENTS: Parameter = Parameter {
     ],
 };
 
+pub(crate) const SMOOTH_FACES: Parameter = Parameter {
+    name: "smooth_faces",
+    kind: Type::Bool,
+    requirement: Requirement::Default(Value::Bool(true)),
+    constraints: &[],
+};
+
 pub(crate) const CYLINDER: Class = Class {
     name: "Cylinder",
     parent: Some(SPATIAL.name),
-    parameters: &[MATERIAL_REF, RADIUS_TOP, RADIUS_BOTTOM, HEIGHT, SEGMENTS],
+    parameters: &[
+        MATERIAL_REF,
+        RADIUS_TOP,
+        RADIUS_BOTTOM,
+        HEIGHT,
+        SEGMENTS,
+        SMOOTH_FACES,
+    ],
 };
 
 pub(crate) const RADIUS: Parameter = dimension("radius");
@@ -167,13 +181,13 @@ pub(crate) const RADIUS: Parameter = dimension("radius");
 pub(crate) const SPHERE: Class = Class {
     name: "Sphere",
     parent: Some(SPATIAL.name),
-    parameters: &[MATERIAL_REF, RADIUS, SEGMENTS],
+    parameters: &[MATERIAL_REF, RADIUS, SEGMENTS, SMOOTH_FACES],
 };
 
 pub(crate) const CAPSULE: Class = Class {
     name: "Capsule",
     parent: Some(SPATIAL.name),
-    parameters: &[MATERIAL_REF, RADIUS, HEIGHT, SEGMENTS],
+    parameters: &[MATERIAL_REF, RADIUS, HEIGHT, SEGMENTS, SMOOTH_FACES],
 };
 
 pub(crate) const RADIUS_INNER: Parameter = dimension("radius_inner");
@@ -182,7 +196,13 @@ pub(crate) const RADIUS_OUTER: Parameter = dimension("radius_outer");
 pub(crate) const TORUS: Class = Class {
     name: "Torus",
     parent: Some(SPATIAL.name),
-    parameters: &[MATERIAL_REF, RADIUS_INNER, RADIUS_OUTER, SEGMENTS],
+    parameters: &[
+        MATERIAL_REF,
+        RADIUS_INNER,
+        RADIUS_OUTER,
+        SEGMENTS,
+        SMOOTH_FACES,
+    ],
 };
 
 pub(crate) const POINTS: Parameter = Parameter {

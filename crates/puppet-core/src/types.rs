@@ -8,6 +8,7 @@ pub(crate) enum Type {
     Any,
     Float,
     Int,
+    Bool,
     Color,
     Ref(&'static str),
     Array(&'static Type),
@@ -18,6 +19,7 @@ pub(crate) enum Value {
     String(usize),
     Float(f32),
     Int(i64),
+    Bool(bool),
     Color(Color),
     Ref(InstanceId),
     Array(usize),
@@ -38,15 +40,45 @@ impl Value {
         n
     }
 
+    pub fn boolean(self) -> bool {
+        let Self::Bool(b) = self else {
+            unreachable!("expected a boolean slot")
+        };
+        b
+    }
+
     pub fn valid_constant_for(self, kind: Type) -> bool {
         match self {
             Self::Float(n) => kind == Type::Float && n.is_finite(),
             Self::Int(_) => kind == Type::Int,
+            Self::Bool(_) => kind == Type::Bool,
             Self::Color(_) => kind == Type::Color,
             // Document-local IDs cannot appear in registry defaults or bounds.
             Self::String(_) | Self::Ref(_) | Self::Array(_) => false,
         }
     }
+}
+
+pub(crate) fn boolean(
+    name: &str,
+    input: &Spanned<Literal>,
+    errors: &mut Vec<Diagnostic>,
+) -> Option<bool> {
+    if let Literal::Identifier(text) = &input.inner
+        && let Ok(value) = text.parse::<bool>()
+    {
+        return Some(value);
+    }
+    errors.push(
+        Diagnostic::new(
+            DiagnosticCode::InvalidValue,
+            input.span,
+            format!("Expected a boolean for '{name}'"),
+        )
+        .with_label("expected true or false (Bool)")
+        .with_help("Write true or false without quotes."),
+    );
+    None
 }
 
 pub(crate) fn color(

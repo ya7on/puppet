@@ -3,9 +3,9 @@ use super::Hashes;
 golden_tests! {
     "scenes";
     scene_all_shapes => Hashes {
-        glb: "7bd0b1ea42d78d4c557bc516a4ad3d04424635b91c9ccea33a50470888672629",
-        json: "ec964ac0510df6a4d49ad59807fb1aaae31c5ebd58e2bb61ec9d17774a218eb2",
-        bin: "57004785c841d9773b10b6543a1675398887bb2cf6ffe90feffc362e2f60bdfd",
+        glb: "5489e2f52f1771a7642d75ee2e156b1e7e29faa99b6ab96d21528c2baaa59768",
+        json: "1a3670ad50774213a6a85e74bf09f9966024f615671b74aec4aaa61e1431d62e",
+        bin: "b92653c8e0f538ef3313d5e60edf3ad2bf05bee528548120eda982aaaa6835b7",
     },
     scene_case_sensitive => Hashes {
         glb: "73be563004dd4204c870e77e2a354993bfc4f036e40669165d6ca3a4cc527024",
@@ -13,9 +13,9 @@ golden_tests! {
         bin: "2676a1eea6a35606c11a99e950835db7d261bcfdbb1272f8b303917ace1ad172",
     },
     scene_lamp => Hashes {
-        glb: "b178165690653ae769574e7b3e27bbc8a7c2c37a04da88a76884ea4eb49fb427",
-        json: "40bb3556355d06b1bcee0a85964d85f32713db039216da26a3c44c8385cd3430",
-        bin: "e79723b85109fe9573efcdbe28c56c6a35344090368380d6002716ef7fb9d1ea",
+        glb: "6c4258c5ffdaf441dd36f6a003105ea1feb4f3af38cfcf7f6af47802bd61aa16",
+        json: "fa72bd88ddf363281b6fa3cde45bfc5e662a6922b38787aac69d03e7815026ab",
+        bin: "c44950ecfcee294c008bb058d31d8f148badaa18ec4b950f9234f5607a54f878",
     },
     scene_order_ab => Hashes {
         glb: "e26317eb9e7169fffe2a354d33a1c610c6efdd89232fc1eb4c3c92840eb92bae",

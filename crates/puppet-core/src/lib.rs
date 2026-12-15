@@ -155,22 +155,26 @@ pub enum Primitive {
     Sphere {
         radius: f32,
         segments: u32,
+        smooth_faces: bool,
     },
     Capsule {
         radius: f32,
         height: f32,
         segments: u32,
+        smooth_faces: bool,
     },
     Torus {
         radius_inner: f32,
         radius_outer: f32,
         segments: u32,
+        smooth_faces: bool,
     },
     Cylinder {
         radius_top: f32,
         radius_bottom: f32,
         height: f32,
         segments: u32,
+        smooth_faces: bool,
     },
 }
 
@@ -211,23 +215,35 @@ impl Primitive {
                 left_to_right,
             } => Mesh::prism(size, left_to_right),
             Primitive::Plane { size } => Mesh::plane(size),
-            Primitive::Sphere { radius, segments } => Mesh::round(radius, radius, segments),
+            Primitive::Sphere {
+                radius,
+                segments,
+                smooth_faces,
+            } => Mesh::round(radius, radius, segments, smooth_faces),
             Primitive::Capsule {
                 radius,
                 height,
                 segments,
-            } => Mesh::round(radius, geometry::half_extent(height), segments),
+                smooth_faces,
+            } => Mesh::round(
+                radius,
+                geometry::half_extent(height),
+                segments,
+                smooth_faces,
+            ),
             Primitive::Torus {
                 radius_inner,
                 radius_outer,
                 segments,
-            } => Mesh::torus(radius_inner, radius_outer, segments),
+                smooth_faces,
+            } => Mesh::torus(radius_inner, radius_outer, segments, smooth_faces),
             Primitive::Cylinder {
                 radius_top,
                 radius_bottom,
                 height,
                 segments,
-            } => Mesh::cylinder(radius_top, radius_bottom, height, segments),
+                smooth_faces,
+            } => Mesh::cylinder(radius_top, radius_bottom, height, segments, smooth_faces),
         }
     }
 }

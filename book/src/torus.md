@@ -18,6 +18,7 @@ Optional [name](names.md) · Any [child blocks](syntax.md#nesting)
 | <a id="radius_inner"></a>[`radius_inner`](properties.md#radius_inner) | [Float](types.md#numeric-types) | Positive hole radius in meters | Required | `Torus` |
 | <a id="radius_outer"></a>[`radius_outer`](properties.md#radius_outer) | [Float](types.md#numeric-types) | Outside radius in meters, larger than the hole radius | Required | `Torus` |
 | [`segments`](#segments) | [Int](types.md#numeric-types) | Divisions around the hole, 3 to 256 inclusive | `32` | `Torus` |
+| <a id="smooth_faces"></a>[`smooth_faces`](properties.md#smooth_faces) | [Bool](types.md#booleans) | Smooth the surface around the tube | `true` | `Torus` |
 | <a id="material"></a>[`material`](properties.md#material) | [`Ref<Material>`](types.md#references) | Name of a [material](material.md) | Shared [default material](material.md#default-material) | `Torus` |
 
 {{#include inherited.md}}
@@ -33,7 +34,8 @@ the ring on the ground.
 
 The tube uses half the segment count rounded up to a multiple of four.
 With `segments: 16`, the mesh has 16 divisions around the hole and 8
-around the tube. Shading stays smooth across both [UV seams](uv.md#torus).
+around the tube. By default, shading stays smooth across both [UV seams](uv.md#torus).
+Set `smooth_faces: false` to show facets around the ring and the tube.
 
 If the hole is too small or the tube is too thin to retain the requested
 detail, [P005](errors.md#p005) marks the radii. Try fewer segments or a
