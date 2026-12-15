@@ -9,6 +9,7 @@ use glam::{U64Vec2, Vec3};
 use image::Rgb;
 pub use image::RgbImage;
 pub use png::EncodingError;
+use rand_philox::splitmix64;
 
 /// Upper bound per side. A full RGB8 buffer uses at most 48 MiB.
 pub const MAX_DIMENSION: i64 = 4096;
@@ -63,7 +64,8 @@ impl WhiteNoise {
     /// Scale counts cells along each axis and must be in 1..=MAX_SCALE.
     pub fn new(seed: i64, scale: i64) -> Option<Self> {
         (1..=MAX_SCALE).contains(&scale).then_some(Self {
-            key: scramble((seed as u64).wrapping_add(0x9e37_79b9_7f4a_7c15)),
+            // The finalizer takes a raw word. Apply the SplitMix64 increment only to the seed.
+            key: splitmix64((seed as u64).wrapping_add(0x9e37_79b9_7f4a_7c15)),
             scale: scale as u32,
         })
     }
@@ -74,16 +76,9 @@ impl WhiteNoise {
 
     fn sample(self, pixel: Pixel) -> Vec3 {
         let cell = pixel.center * u64::from(self.scale) / pixel.extent;
-        let bits = scramble(self.key ^ (cell.x << 32 | cell.y)) >> 40;
+        let bits = splitmix64(self.key ^ (cell.x << 32 | cell.y)) >> 40;
         Vec3::splat(bits as f32 / 16_777_215.0)
     }
-}
-
-// SplitMix64 finalizer. Wrapping operations make the mapping build-independent.
-fn scramble(mut n: u64) -> u64 {
-    n = (n ^ (n >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-    n = (n ^ (n >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-    n ^ (n >> 31)
 }
 
 /// Encode opaque RGB pixels without taking ownership of the raster.

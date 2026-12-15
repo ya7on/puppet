@@ -27,7 +27,9 @@ assert_eq!(pixels.dimensions(), size.dimensions());
   have no samples. The grid starts at the upper left. The rasterizer stores
   centers and dimensions in half-pixel units with `glam::U64Vec2` so the
   multiplication and integer division stay exact at the maximum scale.
-- The SplitMix64 finalizer scrambles the seeded cell coordinates. The
+- `rand_philox::splitmix64` applies the SplitMix64 finalizer. Puppet adds
+  the wrapping increment once to the seed before mixing it. Each cell
+  mixes that key XOR the packed coordinates without another increment. The
   upper 24 bits give an intensity in [0, 1] shared by all three channels.
   Rendering rounds each channel to its nearest byte without gamma correction.
 
