@@ -7,5 +7,6 @@ edition.workspace = true
 glam.workspace = true
 puppet-texture.workspace = true
 robust.workspace = true
+spade.workspace = true
 puppet-parser.workspace = true
 thiserror.workspace = true
