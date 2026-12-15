@@ -103,9 +103,9 @@ fn selections_reject_ancestors_and_siblings_even_when_other_tracks_are_valid() {
             },
             "{animation}"
         );
-        assert!(
-            error.to_string().contains(target),
-            "name the offending target"
+        assert_eq!(
+            error.to_string(),
+            format!("Animation '{animation}' targets '{target}' outside the selected subtree")
         );
     }
 }
@@ -114,29 +114,34 @@ fn selections_reject_ancestors_and_siblings_even_when_other_tracks_are_valid() {
 fn invalid_names_and_repeated_clips_fail_before_scene_construction() {
     let doc = parse(RIG).unwrap();
     let analysis = analyze_scene(&doc).unwrap();
-    for (root, clips, expected) in [
+    for (root, clips, expected, message) in [
         (
             "absent",
             &[][..],
             SubtreeError::UnknownSpatial("absent".into()),
+            "Unknown spatial node 'absent'",
         ),
-        ("red", &[], SubtreeError::UnknownSpatial("red".into())),
+        (
+            "red",
+            &[],
+            SubtreeError::UnknownSpatial("red".into()),
+            "Unknown spatial node 'red'",
+        ),
         (
             "head",
             &["eye"],
             SubtreeError::UnknownAnimation("eye".into()),
+            "Unknown animation 'eye'",
         ),
         (
             "head",
             &["rise", "rise"],
             SubtreeError::DuplicateAnimation("rise".into()),
+            "Duplicate animation 'rise'",
         ),
     ] {
         let error = analysis.subtree(root, clips).unwrap_err();
         assert_eq!(error, expected, "{root} with {clips:?}");
-        assert!(
-            error.to_string().contains(clips.first().unwrap_or(&root)),
-            "identify invalid selection"
-        );
+        assert_eq!(error.to_string(), message);
     }
 }

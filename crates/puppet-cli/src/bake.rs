@@ -198,13 +198,26 @@ mod tests {
         fs::write(&input, "Box {width:1 height:1 depth:1}").unwrap();
         fs::write(&output, b"previous").unwrap();
         let json_error = gltf::json::Root::from_slice(b"{").unwrap_err();
-        for (error, code) in [
-            (ExportError::from(gltf::Error::from(json_error)), "P007"),
-            (ExportError::SizeLimit, "P007"),
-            (ExportError::Texture("missing map".into()), "P007"),
+        for (error, code, message) in [
+            (
+                ExportError::from(gltf::Error::from(json_error)),
+                "P007",
+                "GLB export failed",
+            ),
+            (
+                ExportError::SizeLimit,
+                "P007",
+                "Scene exceeds the GLB size limit",
+            ),
+            (
+                ExportError::Texture("missing map".into()),
+                "P007",
+                "Cannot export texture: missing map",
+            ),
             (
                 ExportError::Write(io::Error::from(io::ErrorKind::WriteZero)),
                 "P006",
+                "Cannot write GLB data",
             ),
         ] {
             let failure = output::save(
@@ -220,7 +233,10 @@ mod tests {
             assert_eq!(fs::read(&output).unwrap(), b"previous");
             assert_eq!(fs::read_dir(tmp.path()).unwrap().count(), 2);
             let report = failure.to_string();
-            assert!(report.starts_with(&format!("error[{code}]: ")), "{report}");
+            assert_eq!(
+                report.lines().next().unwrap(),
+                format!("error[{code}]: {message}")
+            );
             assert!(report.contains(&format!("path: {}", output.display())));
             let source = failure
                 .source()
@@ -234,10 +250,10 @@ mod tests {
             )));
             if matches!(source, ExportError::SizeLimit) {
                 assert!(report.contains("split the model"));
+            }
+            if matches!(source, ExportError::SizeLimit | ExportError::Texture(_)) {
                 assert!(source.source().is_none());
                 assert!(!report.contains("cause:"));
-            } else if matches!(source, ExportError::Texture(_)) {
-                assert!(report.contains("Cannot export texture: missing map"));
             } else {
                 let cause = source.source().unwrap();
                 assert!(report.contains(&format!("cause: {cause}")));

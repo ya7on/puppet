@@ -1,38 +1,21 @@
 //! Select a spatial root and named animations without consuming the analysis.
-use std::{
-    collections::{HashMap, HashSet},
-    fmt,
-};
+use std::collections::{HashMap, HashSet};
 
 use super::{Analysis, motion::Motion};
 use crate::{Scene, classes::SPATIAL, hir::ObjectTree, ids::InstanceId};
 
 /// A named selection that cannot form an independent scene.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, thiserror::Error)]
 pub enum SubtreeError {
+    #[error("Unknown spatial node '{0}'")]
     UnknownSpatial(String),
+    #[error("Unknown animation '{0}'")]
     UnknownAnimation(String),
+    #[error("Duplicate animation '{0}'")]
     DuplicateAnimation(String),
+    #[error("Animation '{animation}' targets '{target}' outside the selected subtree")]
     OutsideSubtree { animation: String, target: String },
 }
-
-impl fmt::Display for SubtreeError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::UnknownSpatial(name) => write!(f, "Unknown spatial node '{name}'"),
-            Self::UnknownAnimation(name) => write!(f, "Unknown animation '{name}'"),
-            Self::DuplicateAnimation(name) => write!(f, "Duplicate animation '{name}'"),
-            Self::OutsideSubtree { animation, target } => {
-                write!(
-                    f,
-                    "Animation '{animation}' targets '{target}' outside the selected subtree"
-                )
-            }
-        }
-    }
-}
-
-impl std::error::Error for SubtreeError {}
 
 impl Analysis<'_> {
     /// Build an independent scene rooted at a named shape or Spatial.
