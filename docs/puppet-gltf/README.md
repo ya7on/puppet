@@ -39,7 +39,8 @@ buffer. It links objects with typed indices returned by `Root::push`. The
 `min` and `max` bounds require JSON values.
 
 The [material encoder](../../crates/puppet-gltf/src/builder/material.rs)
-converts each sRGB channel to a linear value for `baseColorFactor`. It sets
+uses `palette` to normalize sRGB channels and decode them in `f64` before
+rounding to `f32` for the linear `baseColorFactor`. It sets
 alpha to one and copies `metallic` and `roughness` directly into
 `metallicFactor` and `roughnessFactor`. The builder preserves material names
 and maps scene IDs to typed glTF indices. Every primitive carries

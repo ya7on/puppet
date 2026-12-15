@@ -6,6 +6,7 @@ edition.workspace = true
 [dependencies]
 glam.workspace = true
 image.workspace = true
+palette.workspace = true
 puppet-core.workspace = true
 gltf = { workspace = true, features = ["names"] }
 thiserror.workspace = true

@@ -49,6 +49,42 @@ fn red_cube_has_one_opaque_nonmetallic_material_and_no_textures() {
 }
 
 #[test]
+fn all_srgb_levels_round_to_the_nearest_linear_f32() {
+    use std::fmt::Write;
+
+    fn reference(channel: u8) -> f32 {
+        let c = f64::from(channel) / 255.0;
+        let linear = if c <= 0.04045 {
+            c / 12.92
+        } else {
+            ((c + 0.055) / 1.055).powf(2.4)
+        };
+        linear as f32
+    }
+
+    let colors = (0..=u8::MAX).map(|x| [x, !x, x.rotate_left(1)]);
+    let mut source = String::new();
+    for [r, g, b] in colors.clone() {
+        writeln!(
+            source,
+            "Material m{r} {{albedo_color:#{r:02X}{g:02X}{b:02X} metallic:0.25 roughness:0.75}}
+             Plane {{width:1 depth:1 material:m{r}}}"
+        )
+        .unwrap();
+    }
+
+    let glb = bake(&source);
+    assert_eq!(glb.materials().len(), colors.len());
+    for (material, rgb) in glb.materials().zip(colors) {
+        let pbr = material.pbr_metallic_roughness();
+        let [r, g, b] = rgb.map(reference);
+        assert_eq!(pbr.base_color_factor(), [r, g, b, 1.0], "{rgb:?}");
+        assert_eq!(pbr.metallic_factor(), 0.25);
+        assert_eq!(pbr.roughness_factor(), 0.75);
+    }
+}
+
+#[test]
 fn shared_colors_are_linearized_once_and_unused_resources_are_omitted() {
     let glb = bake(
         "Box a {width:1 height:1 depth:1 material:tint}
