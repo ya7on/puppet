@@ -1,5 +1,6 @@
 //! Validated Puppet objects. IDs are local to one tree and its class registry.
-use std::ops::{Index, Range};
+use std::ops::{Index, Range, RangeInclusive};
+use typed_index_collections::TiVec;
 
 use puppet_parser::{
     ast::Block,
@@ -38,7 +39,7 @@ pub(crate) struct Instance<'doc> {
 pub(crate) struct ObjectTree<'doc> {
     registry: &'doc ClassRegistry,
     pub roots: Vec<InstanceId>,
-    instances: Vec<Instance<'doc>>,
+    instances: TiVec<InstanceId, Instance<'doc>>,
     // Keep variable-sized values out of scalar slots and registry constants.
     strings: Vec<&'doc str>,
     arrays: Vec<Box<[Spanned<Value>]>>,
@@ -51,7 +52,7 @@ impl<'doc> ObjectTree<'doc> {
         Self {
             registry,
             roots: Vec::with_capacity(roots),
-            instances: Vec::with_capacity(roots),
+            instances: TiVec::with_capacity(roots),
             strings: Vec::new(),
             arrays: Vec::new(),
             properties: Vec::new(),
@@ -68,8 +69,7 @@ impl<'doc> ObjectTree<'doc> {
 
     /// Allocate identity before checking properties so references can point forward.
     pub fn declare(&mut self, class_id: ClassId, block: &'doc Block) -> InstanceId {
-        let id = InstanceId(self.instances.len());
-        self.instances.push(Instance {
+        self.instances.push_and_get_key(Instance {
             class_id,
             name: block.name.as_ref().map(|name| name.inner.as_str()),
             declaration: block
@@ -78,8 +78,7 @@ impl<'doc> ObjectTree<'doc> {
                 .map_or(block.kind.span, |name| name.span),
             children: Box::default(),
             properties: 0..0,
-        });
-        id
+        })
     }
 
     pub fn define(
@@ -90,7 +89,7 @@ impl<'doc> ObjectTree<'doc> {
     ) {
         let start = self.properties.len();
         self.properties.extend(properties);
-        let instance = &mut self.instances[id.0];
+        let instance = &mut self.instances[id];
         instance.properties = start..self.properties.len();
         instance.children = children.into_boxed_slice();
     }
@@ -122,17 +121,21 @@ impl<'doc> ObjectTree<'doc> {
     }
 
     pub fn ids(&self) -> impl ExactSizeIterator<Item = InstanceId> {
-        (0..self.instances.len()).map(InstanceId)
+        self.instances.keys()
     }
 
     /// Declarations are numbered in depth-first preorder. The rightmost leaf
     /// closes the subtree, even when logical blocks separate spatial nodes.
-    pub fn subtree_ids(&self, root: InstanceId) -> Range<usize> {
+    pub fn subtree_ids(&self, root: InstanceId) -> RangeInclusive<InstanceId> {
         let mut last = root;
         while let Some(&child) = self[last].children.last() {
             last = child;
         }
-        root.0..last.0 + 1
+        root..=last
+    }
+
+    pub fn subtree(&self, root: InstanceId) -> impl Iterator<Item = &Instance<'doc>> {
+        self.instances[self.subtree_ids(root)].iter()
     }
 
     pub fn values(&self) -> impl Iterator<Item = Value> + '_ {
@@ -162,6 +165,6 @@ impl<'doc> Index<InstanceId> for ObjectTree<'doc> {
     type Output = Instance<'doc>;
 
     fn index(&self, id: InstanceId) -> &Self::Output {
-        &self.instances[id.0]
+        &self.instances[id]
     }
 }

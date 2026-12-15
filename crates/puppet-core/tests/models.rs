@@ -102,3 +102,31 @@ fn output_declarations_do_not_reparent_spatial_children() {
     );
     assert_eq!(scenes[1].nodes().len(), 1, "shape exported independently");
 }
+
+#[test]
+fn last_descendant_keeps_its_target_in_both_group_and_leaf_exports() {
+    let doc = parse(
+        r#"Model {input:rig animations:[move] output:"rig.glb"}
+        Model {input:tip animations:[move] output:"tip.glb"}
+        Animation move {tracks:[rise]}
+        Track rise {target:tip parameter:"position_y" keys:[[0,2]]}
+        Spatial rig {Object {Plane tip {width:1 depth:1}}}
+        Spatial sibling {}"#,
+    )
+    .unwrap();
+    let analysis = analyze(&doc).unwrap();
+    let targets: Vec<_> = analysis
+        .models()
+        .map(|model| {
+            let scene = model.scene();
+            let target = scene.animations()[0].channels[0].target;
+            assert_eq!(
+                scene.nodes()[target.index()].name.as_deref(),
+                Some("tip"),
+                "selected leaf"
+            );
+            target.index()
+        })
+        .collect();
+    assert_eq!(targets, [1, 0], "each export uses local node IDs");
+}

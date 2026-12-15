@@ -21,6 +21,7 @@ use crate::{
 };
 use plan::{BindingError, Plan};
 use puppet_parser::{Diagnostic, Document};
+use typed_index_collections::TiVec;
 
 #[derive(Debug, PartialEq, Eq)]
 struct RegistryMismatch;
@@ -32,7 +33,7 @@ enum Samples {
 
 pub(crate) struct Lowering {
     registry: ClassRegistry,
-    plans: Vec<Plan>,
+    plans: TiVec<ClassId, Plan>,
 }
 
 /// Inputs for file validation, including maps on unused materials.
@@ -98,7 +99,7 @@ impl Lowering {
     }
 
     fn plan(&self, id: ClassId) -> &Plan {
-        &self.plans[id.0]
+        &self.plans[id]
     }
 
     pub fn analyze<'doc>(

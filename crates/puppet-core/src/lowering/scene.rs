@@ -1,5 +1,6 @@
 //! Build spatial nodes and intern referenced materials in first-use order.
 use std::collections::HashMap;
+use typed_index_collections::{TiVec, ti_vec};
 
 use super::{Lowering, Plan, motion::Motion};
 use crate::{
@@ -26,9 +27,9 @@ pub(super) fn build(
         },
         materials: HashMap::new(),
         targets: if animations.is_empty() {
-            vec![]
+            TiVec::new()
         } else {
-            vec![None; tree.ids().len()]
+            ti_vec![None; tree.ids().len()]
         },
     };
     for &root in roots {
@@ -45,7 +46,7 @@ struct Builder<'a, 'doc> {
     lowering: &'a Lowering,
     tree: &'a ObjectTree<'doc>,
     scene: Scene,
-    targets: Vec<Option<NodeId>>,
+    targets: TiVec<InstanceId, Option<NodeId>>,
     // None represents the shared default material.
     materials: HashMap<Option<InstanceId>, MaterialId>,
 }
@@ -56,7 +57,7 @@ impl Builder<'_, '_> {
         let spatial_parent = if let Some(node) = self.node(id) {
             let current = NodeId(self.scene.nodes.len());
             if !self.targets.is_empty() {
-                self.targets[id.0] = Some(current);
+                self.targets[id] = Some(current);
             }
             self.scene.nodes.push(node);
             match parent {
