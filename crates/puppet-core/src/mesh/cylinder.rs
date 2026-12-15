@@ -1,6 +1,6 @@
-use glam::DVec2;
+use glam::{DVec2, Vec3, vec2, vec3};
 
-use super::{Mesh, Point, face_normal};
+use super::{Mesh, face_normal};
 use crate::geometry::{Ring, half_extent, ring_direction, ring_point};
 
 fn side_profile(bottom: f32, top: f32, half: f32) -> [Ring; 2] {
@@ -85,7 +85,7 @@ impl Mesh {
             let [x, z] = ring_point(direction, tip.normal_radius).to_array();
             let [_, u, _] = sector_u(i, segments);
             let apex = self.positions.len() as u32;
-            self.vertex([0., tip.y, 0.], [x, tip.normal_y, z], [u, v]);
+            self.vertex(vec3(0., tip.y, 0.), vec3(x, tip.normal_y, z), vec2(u, v));
             let edge = rim + i;
             self.indices.extend(if pointed_up {
                 [edge, edge + 1, apex]
@@ -97,15 +97,15 @@ impl Mesh {
 
     fn flat_side(
         &mut self,
-        bottom: Option<[Point; 2]>,
-        top: Option<[Point; 2]>,
+        bottom: Option<[Vec3; 2]>,
+        top: Option<[Vec3; 2]>,
         half: f32,
         [left, middle, right]: [f32; 3],
     ) {
-        let [a, b] = bottom.unwrap_or([[0., -half, 0.]; 2]);
-        let [d, c] = top.unwrap_or([[0., half, 0.]; 2]);
-        let uv_a = [if bottom.is_some() { left } else { middle }, 0.5];
-        let uv_c = [if top.is_some() { right } else { middle }, 0.];
+        let [a, b] = bottom.unwrap_or([vec3(0., -half, 0.); 2]);
+        let [d, c] = top.unwrap_or([vec3(0., half, 0.); 2]);
+        let uv_a = vec2(if bottom.is_some() { left } else { middle }, 0.5);
+        let uv_c = vec2(if top.is_some() { right } else { middle }, 0.);
 
         // Start each normal with a rim edge. Subtracting long diagonals can
         // lose that edge when the radii differ by many orders of magnitude.
@@ -114,19 +114,19 @@ impl Mesh {
         if bottom.is_some() {
             let normal = face_normal(a, b, c);
             self.vertex(a, normal, uv_a);
-            self.vertex(b, normal, [right, 0.5]);
+            self.vertex(b, normal, vec2(right, 0.5));
             self.vertex(c, normal, uv_c);
             self.indices.extend([base, base + 1, base + 2]);
         }
         if top.is_some() {
             let normal = face_normal(c, d, a);
             if bottom.is_some() && self.normals[base as usize] == normal {
-                self.vertex(d, normal, [left, 0.]);
+                self.vertex(d, normal, vec2(left, 0.));
                 self.indices.extend([base + 2, base + 3, base]);
             } else {
                 let start = self.positions.len() as u32;
                 self.vertex(c, normal, uv_c);
-                self.vertex(d, normal, [left, 0.]);
+                self.vertex(d, normal, vec2(left, 0.));
                 self.vertex(a, normal, uv_a);
                 self.indices.extend([start, start + 1, start + 2]);
             }
@@ -140,17 +140,16 @@ impl Mesh {
         }
         let center = self.positions.len() as u32;
         let start = center + 1;
-        let normal = [0., y.signum(), 0.];
+        let normal = vec3(0., y.signum(), 0.);
         let u = if y > 0. { 0.25 } else { 0.75 };
-        self.vertex([0., y, 0.], normal, [u, 0.75]);
+        self.vertex(vec3(0., y, 0.), normal, vec2(u, 0.75));
         for i in 0..segments {
             let direction = ring_direction(i, segments);
             let [x, z] = ring_point(direction, radius).to_array();
             // Derive the disk from the angle. A subnormal rim can round
             // diagonal positions all the way to the corners of its bounds.
-            let [dx, dz] = direction.as_vec2().to_array();
-            let uv = [u + 0.25 * dx, 0.75 + y.signum() * 0.25 * dz];
-            self.vertex([x, y, z], normal, uv);
+            let uv = vec2(u, 0.75) + vec2(0.25, y.signum() * 0.25) * direction.as_vec2();
+            self.vertex(vec3(x, y, z), normal, uv);
             let current = start + i;
             let next = start + (i + 1) % segments;
             self.indices.extend(if y > 0. {

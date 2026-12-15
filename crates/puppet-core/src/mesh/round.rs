@@ -1,5 +1,7 @@
 use std::f64::consts::FRAC_PI_2;
 
+use glam::{Vec3, vec2, vec3};
+
 use super::{Mesh, face_normal};
 use crate::geometry::{Ring, ring_direction, ring_point, round::hemisphere, torus};
 
@@ -55,9 +57,9 @@ impl Mesh {
             let [x, z] = ring_point(direction, ring.radius).to_array();
             let [nx, nz] = ring_point(direction, ring.normal_radius).to_array();
             self.vertex(
-                [x, ring.y, z],
-                [nx, ring.normal_y, nz],
-                [i as f32 / segments as f32, v],
+                vec3(x, ring.y, z),
+                vec3(nx, ring.normal_y, nz),
+                vec2(i as f32 / segments as f32, v),
             );
         }
     }
@@ -104,8 +106,8 @@ impl Mesh {
             let bottom = self.positions.len() as u32;
             let top = bottom + 1;
             let u = (i as f32 + 0.5) / segments as f32;
-            self.vertex([0., -half, 0.], [0., -1., 0.], [u, 1.]);
-            self.vertex([0., half, 0.], [0., 1., 0.], [u, 0.]);
+            self.vertex(vec3(0., -half, 0.), Vec3::NEG_Y, vec2(u, 1.));
+            self.vertex(vec3(0., half, 0.), Vec3::Y, vec2(u, 0.));
 
             self.indices.extend([bottom, i + 1, i]);
             self.connect_sector(i, rings - 1, segments);

@@ -32,7 +32,11 @@ fn forward_tracks_merge_independent_times_and_keep_local_defaults() {
         TransformProperty::Position,
         "local translation"
     );
-    let samples: Vec<_> = channel.keys.iter().map(|k| (k.time, k.value)).collect();
+    let samples: Vec<_> = channel
+        .keys
+        .iter()
+        .map(|k| (k.time, k.value.to_array()))
+        .collect();
     assert_eq!(
         samples,
         [
@@ -45,7 +49,7 @@ fn forward_tracks_merge_independent_times_and_keep_local_defaults() {
         "clamp ends, interpolate inside"
     );
     assert_eq!(
-        rise.channels[0].keys[1].value,
+        rise.channels[0].keys[1].value.to_array(),
         [0., 2., 7.],
         "shared track uses the original base"
     );
@@ -70,7 +74,7 @@ fn nested_tracks_neither_join_an_animation_nor_interrupt_spatial_parentage() {
     assert_eq!(animation.name, None, "anonymous animation");
     assert_eq!(animation.channels.len(), 1, "explicit membership only");
     assert_eq!(
-        animation.channels[0].keys[0].value,
+        animation.channels[0].keys[0].value.to_array(),
         [1., 1., 2.],
         "single scale key"
     );
@@ -210,7 +214,7 @@ fn mixed_axes_keep_their_own_outgoing_curves_and_linear_defaults() {
         (8., [0., 8., 7.]),
     ] {
         let key = keys.iter().find(|k| k.time == time).unwrap();
-        assert_eq!(key.value, expected, "local position at {time}s");
+        assert_eq!(key.value.to_array(), expected, "local position at {time}s");
     }
 }
 
@@ -261,7 +265,7 @@ fn extreme_float_interpolation_remains_finite_and_integer_syntax_can_exceed_i64(
         Track y {target:ball parameter:"position_y" keys:[[1, 1]]}"#).unwrap();
     let scene = analyze_scene(&doc).unwrap().into_scene();
     assert_eq!(
-        scene.animations()[0].channels[0].keys[1].value,
+        scene.animations()[0].channels[0].keys[1].value.to_array(),
         [0., 1., 0.]
     );
 }
@@ -302,7 +306,7 @@ fn compound_turns_use_the_combined_limit_after_time_rounding() {
     for [a, b] in keys.array_windows() {
         let elapsed = f64::from(b.time - 16777216.);
         assert_eq!(
-            b.value,
+            b.value.to_array(),
             [elapsed, -elapsed / 2., 0.],
             "orientation at {}s",
             b.time

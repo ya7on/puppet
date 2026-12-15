@@ -1,3 +1,4 @@
+use glam::vec3;
 use puppet_core::{Primitive, analyze_scene};
 use puppet_parser::{
     Diagnostic,
@@ -17,13 +18,15 @@ fn builds_named_and_anonymous_boxes_in_order() {
     let nodes = scene.nodes();
     assert_eq!(nodes.len(), 3);
     assert_eq!(nodes[0].name.as_deref(), Some("base"));
-    assert_eq!(nodes[0].transform.position, [-1., 2.5, 0.]);
+    assert_eq!(nodes[0].transform.position, vec3(-1., 2.5, 0.));
     assert_eq!(
         *nodes[0].geometry().unwrap(),
-        Primitive::Box { size: [2., 3., 4.] }
+        Primitive::Box {
+            size: vec3(2., 3., 4.)
+        }
     );
     assert_eq!(nodes[1].name, None);
-    assert_eq!(nodes[1].transform.position, [0.; 3]);
+    assert_eq!(nodes[1].transform.position, vec3(0., 0., 0.));
 }
 
 #[test]
@@ -144,7 +147,7 @@ fn accepts_signed_zero_and_the_smallest_nonzero_position() {
         .into_scene();
     assert_eq!(
         scene.nodes()[0].transform.position,
-        [0., 0., f32::from_bits(1)]
+        vec3(0., 0., f32::from_bits(1))
     );
 }
 
@@ -312,9 +315,9 @@ fn lowers_example_models_with_explicit_and_inherited_positions() {
     assert_eq!(
         nodes,
         [
-            (Some("base"), [0., 0.25, 0.], [4., 0.5, 3.]),
-            (Some("tower"), [0., 1.5, 0.], [1., 2., 1.]),
-            (Some("cube"), [0.; 3], [1.; 3]),
+            (Some("base"), vec3(0., 0.25, 0.), vec3(4., 0.5, 3.)),
+            (Some("tower"), vec3(0., 1.5, 0.), vec3(1., 2., 1.)),
+            (Some("cube"), glam::Vec3::ZERO, glam::Vec3::ONE),
         ]
     );
 }
@@ -335,7 +338,7 @@ fn rounds_decimal_literals_once_to_the_nearest_float() {
     assert_eq!(
         *node.geometry().unwrap(),
         Primitive::Box {
-            size: [next, 1., 16777216.]
+            size: vec3(next, 1., 16777216.)
         }
     );
     assert_eq!(node.transform.position[0], next);
@@ -354,8 +357,8 @@ fn accepts_extreme_finite_floats_when_box_half_extents_survive() {
         .into_scene()
         .into_meshes();
     let node = &meshes.nodes()[0];
-    assert_eq!(node.transform.position, [f32::MIN, 0., f32::MAX]);
-    for [x, y, z] in &node.geometry().unwrap().positions {
+    assert_eq!(node.transform.position, vec3(f32::MIN, 0., f32::MAX));
+    for glam::Vec3 { x, y, z } in &node.geometry().unwrap().positions {
         assert_eq!(x.abs(), f32::MAX * 0.5);
         assert_eq!(y.abs(), 0.5);
         assert_eq!(z.abs(), f32::from_bits(1));
@@ -423,7 +426,7 @@ fn box_width_must_survive_halving_after_a_single_rounding() {
         assert_eq!(
             *scene.nodes()[0].geometry().unwrap(),
             Primitive::Box {
-                size: [f32::from_bits(2), 1., 1.]
+                size: vec3(f32::from_bits(2), 1., 1.)
             },
             "{width}"
         );
@@ -444,7 +447,10 @@ fn coordinates_default_independently_and_do_not_leak_between_boxes() {
         .iter()
         .map(|node| node.transform.position)
         .collect();
-    assert_eq!(centers, [[0., 0., 3.], [-1., 0., 0.], [0., 2., 0.]]);
+    assert_eq!(
+        centers,
+        [vec3(0., 0., 3.), vec3(-1., 0., 0.), vec3(0., 2., 0.)]
+    );
 }
 
 #[test]
@@ -497,7 +503,9 @@ fn a_shape_keeps_its_geometry_when_it_contains_another_shape() {
     };
     assert_eq!(
         *body.geometry().unwrap(),
-        Primitive::Box { size: [1., 2., 3.] },
+        Primitive::Box {
+            size: vec3(1., 2., 3.)
+        },
         "outer box"
     );
     assert!(
@@ -553,9 +561,9 @@ fn meshing_keeps_transform_only_roots_without_allocating_materials_for_them() {
     assert_eq!(
         group.transform,
         puppet_core::Transform {
-            position: [0., 0., 2.],
-            rotation: [30., 0., 0.],
-            scale: [1., 4., 1.]
+            position: vec3(0., 0., 2.),
+            rotation: vec3(30., 0., 0.),
+            scale: vec3(1., 4., 1.)
         },
         "group transform"
     );

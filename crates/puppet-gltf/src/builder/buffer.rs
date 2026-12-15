@@ -1,4 +1,4 @@
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 use gltf::json::{
     Accessor, Index,
     accessor::{ComponentType, GenericComponentType, Type},
@@ -9,11 +9,10 @@ use gltf::json::{
 use super::GltfBuilder;
 
 impl GltfBuilder {
-    pub(super) fn positions(&mut self, positions: &[[f32; 3]]) -> Index<Accessor> {
-        let mut min = Vec3::from_array(positions[0]);
+    pub(super) fn positions(&mut self, positions: &[Vec3]) -> Index<Accessor> {
+        let mut min = positions[0];
         let mut max = min;
-        for &p in &positions[1..] {
-            let point = Vec3::from_array(p);
+        for &point in &positions[1..] {
             min = min.min(point);
             max = max.max(point);
         }
@@ -23,23 +22,27 @@ impl GltfBuilder {
         self.root.push(accessor)
     }
 
-    pub(super) fn normals(&mut self, normals: &[[f32; 3]]) -> Index<Accessor> {
+    pub(super) fn normals(&mut self, normals: &[Vec3]) -> Index<Accessor> {
         let accessor = self.vectors(normals);
         self.root.push(accessor)
     }
 
-    pub(super) fn uvs(&mut self, uvs: &[[f32; 2]]) -> Index<Accessor> {
+    pub(super) fn uvs(&mut self, uvs: &[Vec2]) -> Index<Accessor> {
         let accessor = self.vectors(uvs);
         self.root.push(accessor)
     }
 
-    fn vectors<const N: usize>(&mut self, vectors: &[[f32; N]]) -> Accessor {
+    fn vectors<const N: usize>(&mut self, vectors: &[impl AsRef<[f32; N]>]) -> Accessor {
         let kind = match N {
             2 => Type::Vec2,
             3 => Type::Vec3,
             _ => unreachable!("only UVs, positions and normals use float vectors"),
         };
-        let bytes = vectors.iter().flatten().copied().flat_map(f32::to_le_bytes);
+        let bytes = vectors
+            .iter()
+            .flat_map(AsRef::as_ref)
+            .copied()
+            .flat_map(f32::to_le_bytes);
         let view = self.view(Some(Target::ArrayBuffer), bytes);
         accessor(view, vectors.len(), ComponentType::F32, kind)
     }

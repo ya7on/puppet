@@ -29,7 +29,7 @@ pub struct Keyframe {
     pub time: f32,
     /// Local XYZ components, in meters, intrinsic YXZ degrees or scale factors.
     /// Double precision preserves small increments on top of large initial angles.
-    pub value: [f64; 3],
+    pub value: DVec3,
 }
 
 pub(crate) type Axis = Vec<AxisKey>;
@@ -181,7 +181,9 @@ fn append_interval(
 fn sample(axes: [Option<&Axis>; 3], time: f32) -> Keyframe {
     Keyframe {
         time,
-        value: axes.map(|axis| axis.map_or(0., |keys| at(keys, time))),
+        value: axes
+            .map(|axis| axis.map_or(0., |keys| at(keys, time)))
+            .into(),
     }
 }
 
@@ -222,7 +224,7 @@ fn subdivide(
 }
 
 fn angular_changes(a: Keyframe, b: Keyframe) -> DVec3 {
-    (DVec3::from_array(b.value) - DVec3::from_array(a.value)).abs()
+    (b.value - a.value).abs()
 }
 
 // Each component is monotone along the chord. The farthest safe time
@@ -233,8 +235,6 @@ fn next_rotation(
     previous: Keyframe,
     limit: f64,
 ) -> Result<Keyframe, SamplingError> {
-    let start = DVec3::from_array(a.value);
-    let end = DVec3::from_array(b.value);
     // Nonnegative Float timestamps have ordered bits once -0 is normalized.
     let mut low = previous.time.abs().to_bits();
     let mut high = b.time.to_bits();
@@ -243,7 +243,7 @@ fn next_rotation(
         let mid = low + (high - low) / 2;
         let time = f32::from_bits(mid);
         let t = duration(a.time, time) / duration(a.time, b.time);
-        let value = start.lerp_monotonic(end, t).to_array();
+        let value = a.value.lerp_monotonic(b.value, t);
         let sample = Keyframe { time, value };
         if angular_changes(previous, sample).element_sum() <= limit {
             low = mid;

@@ -1,4 +1,5 @@
 //! A simple contour in local XZ. Predicates use the rounded mesh coordinates.
+use glam::Vec2;
 use puppet_parser::{
     Diagnostic, DiagnosticCode,
     span::{Span, Spanned},
@@ -7,16 +8,14 @@ use robust::{Coord, orient2d};
 
 use crate::{hir::ObjectTree, types::Value};
 
-type Point = [f32; 2];
-
-pub(crate) fn points(tree: &ObjectTree, value: Value) -> Result<Vec<Point>, Span> {
+pub(crate) fn points(tree: &ObjectTree, value: Value) -> Result<Vec<Vec2>, Span> {
     tree.elements(value)
         .iter()
         .map(|row| {
             let [x, z] = tree.elements(row.inner) else {
                 return Err(row.span);
             };
-            Ok([x.inner.float(), z.inner.float()])
+            Ok(Vec2::new(x.inner.float(), z.inner.float()))
         })
         .collect()
 }
@@ -61,7 +60,7 @@ pub(super) fn validate(tree: &ObjectTree, input: Spanned<Value>) -> Option<Diagn
     )
 }
 
-fn intersecting_edges(points: &[Point]) -> Option<(usize, usize)> {
+fn intersecting_edges(points: &[Vec2]) -> Option<(usize, usize)> {
     let n = points.len();
     for i in 0..n {
         for j in i + 2..n {
@@ -74,12 +73,12 @@ fn intersecting_edges(points: &[Point]) -> Option<(usize, usize)> {
     None
 }
 
-fn between(a: Point, b: Point, c: Point) -> bool {
-    (0..2).all(|k| (a[k].min(c[k])..=a[k].max(c[k])).contains(&b[k]))
+fn between(a: Vec2, b: Vec2, c: Vec2) -> bool {
+    b.cmpge(a.min(c)).all() && b.cmple(a.max(c)).all()
 }
 
-fn intersects(a: Point, b: Point, c: Point, d: Point) -> bool {
-    fn straddles(a: Point, b: Point, c: Point, d: Point) -> bool {
+fn intersects(a: Vec2, b: Vec2, c: Vec2, d: Vec2) -> bool {
+    fn straddles(a: Vec2, b: Vec2, c: Vec2, d: Vec2) -> bool {
         let first = turn(a, b, c);
         let second = turn(a, b, d);
         (first == 0. && between(a, c, b))
@@ -90,16 +89,21 @@ fn intersects(a: Point, b: Point, c: Point, d: Point) -> bool {
 }
 
 // Adaptive orientation avoids cancellation when coordinates have very different scales.
-fn turn(a: Point, b: Point, c: Point) -> f64 {
-    let coord = |[x, y]: Point| Coord { x, y };
+fn turn(a: Vec2, b: Vec2, c: Vec2) -> f64 {
+    let coord = |Vec2 { x, y }| Coord { x, y };
     orient2d(coord(a), coord(b), coord(c))
 }
 
 /// At the leftmost, then backmost point of a simple contour the corner is convex.
-pub(crate) fn orient(points: &mut [Point]) {
+pub(crate) fn orient(points: &mut [Vec2]) {
     let n = points.len();
     let i = (0..n)
-        .min_by(|&a, &b| points[a].partial_cmp(&points[b]).unwrap())
+        .min_by(|&a, &b| {
+            points[a]
+                .to_array()
+                .partial_cmp(&points[b].to_array())
+                .unwrap()
+        })
         .unwrap();
     if turn(points[(i + n - 1) % n], points[i], points[(i + 1) % n]) < 0. {
         points[1..].reverse();
@@ -108,7 +112,7 @@ pub(crate) fn orient(points: &mut [Point]) {
 
 /// Clip convex corners whose closed triangle contains no other remaining vertex.
 /// Including the boundary keeps collinear points on the rim connected to both caps.
-pub(crate) fn triangulate(points: &[Point]) -> Vec<[u32; 3]> {
+pub(crate) fn triangulate(points: &[Vec2]) -> Vec<[u32; 3]> {
     let mut ring: Vec<_> = (0..points.len()).collect();
     let mut triangles = Vec::with_capacity(points.len() - 2);
     while ring.len() >= 3 {
@@ -123,7 +127,7 @@ pub(crate) fn triangulate(points: &[Point]) -> Vec<[u32; 3]> {
     triangles
 }
 
-fn is_ear(points: &[Point], ring: &[usize], corner: [usize; 3]) -> bool {
+fn is_ear(points: &[Vec2], ring: &[usize], corner: [usize; 3]) -> bool {
     let [a, b, c] = corner.map(|k| points[k]);
     if turn(a, b, c) <= 0. {
         return false;

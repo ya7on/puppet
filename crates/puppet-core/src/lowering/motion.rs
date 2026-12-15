@@ -9,6 +9,7 @@ use crate::{
     ids::InstanceId,
     types::Value,
 };
+use glam::{BVec3, DVec3};
 use puppet_parser::{
     Diagnostic, DiagnosticCode,
     span::{Span, Spanned},
@@ -46,7 +47,7 @@ pub(super) struct Motion {
 struct Pending {
     target: InstanceId,
     property: TransformProperty,
-    animated: [bool; 3],
+    animated: BVec3,
     keys: Vec<Keyframe>,
 }
 
@@ -72,12 +73,9 @@ impl Motion {
                     TransformProperty::Rotation => transform.rotation,
                     TransformProperty::Scale => transform.scale,
                 };
-                for (axis, value) in base.into_iter().enumerate() {
-                    if !channel.animated[axis] {
-                        for key in &mut channel.keys {
-                            key.value[axis] = f64::from(value);
-                        }
-                    }
+                let base = base.as_dvec3();
+                for key in &mut channel.keys {
+                    key.value = DVec3::select(channel.animated, key.value, base);
                 }
                 Channel {
                     target,
@@ -161,7 +159,7 @@ impl Group<'_> {
         channels.push(Pending {
             target: self.target,
             property: self.property,
-            animated: axes.map(|a| a.is_some()),
+            animated: axes.map(|a| a.is_some()).into(),
             keys,
         });
         Ok(())

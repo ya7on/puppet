@@ -244,17 +244,17 @@ impl geometry::Plan {
                 height: length(height),
             },
             Self::Box { dimensions } => Primitive::Box {
-                size: dimensions.map(length),
+                size: dimensions.map(length).into(),
             },
             Self::Prism {
                 dimensions,
                 left_to_right,
             } => Primitive::Prism {
-                size: dimensions.map(length),
+                size: dimensions.map(length).into(),
                 left_to_right: value(left_to_right).float(),
             },
             Self::Plane { dimensions } => Primitive::Plane {
-                size: dimensions.map(length),
+                size: dimensions.map(length).into(),
             },
             Self::Round {
                 radius,

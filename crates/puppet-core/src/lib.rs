@@ -23,6 +23,7 @@ use std::sync::LazyLock;
 use puppet_parser::{Diagnostic, Document};
 
 pub use animation::{Animation, Channel, Keyframe, TransformProperty};
+pub use glam::{DVec3, Vec2, Vec3};
 use lowering::Lowering;
 pub use lowering::{Analysis, CheckReport, Model, Resource, SubtreeError, Texture};
 pub use material::{Color, Material, MaterialId, MaterialTextures};
@@ -126,32 +127,43 @@ impl NodeId {
 }
 
 /// Scale along local axes, rotate about the local origin, then translate in meters.
+///
+/// ```
+/// use puppet_core::{Transform, Vec3};
+///
+/// let transform = Transform {
+///     position: Vec3::new(2., 0., 1.),
+///     rotation: Vec3::ZERO,
+///     scale: Vec3::ONE,
+/// };
+/// assert_eq!(transform.position.to_array(), [2., 0., 1.]);
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Transform {
-    pub position: [f32; 3],
+    pub position: Vec3,
     /// Degrees in XYZ component order, applied around intrinsic Y, X, then Z.
-    pub rotation: [f32; 3],
-    pub scale: [f32; 3],
+    pub rotation: Vec3,
+    pub scale: Vec3,
 }
 
 #[derive(Debug, PartialEq)]
 pub enum Primitive {
     /// A simple local XZ contour with caps at ±half the height.
     ExtrudedPolygon {
-        points: Vec<[f32; 2]>,
+        points: Vec<Vec2>,
         height: f32,
     },
     Box {
-        size: [f32; 3],
+        size: Vec3,
     },
     /// Triangular ends face ±Z. The ridge runs from back to front.
     Prism {
-        size: [f32; 3],
+        size: Vec3,
         left_to_right: f32,
     },
     /// Width along X and depth along Z, facing +Y.
     Plane {
-        size: [f32; 2],
+        size: Vec2,
     },
     Sphere {
         radius: f32,

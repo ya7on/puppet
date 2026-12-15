@@ -1,5 +1,6 @@
 mod common;
 
+use glam::vec3;
 use puppet_core::{Mesh, Primitive, analyze_scene};
 use puppet_parser::{
     DiagnosticCode::{InvalidStructure, InvalidValue, MissingDeclaration},
@@ -21,7 +22,7 @@ fn omitting_the_ridge_offset_centers_it_like_the_roof_example() {
     assert_eq!(
         *default.geometry().unwrap(),
         Primitive::Prism {
-            size: [2., 1., 3.],
+            size: vec3(2., 1., 3.),
             left_to_right: 0.5
         },
         "default ridge"
@@ -82,7 +83,10 @@ fn ridge_moves_along_x_without_opening_or_inverting_any_face() {
         for z in [-3., 3.] {
             for corner in [[-2., -1., z], [2., -1., z], [ridge, 1., z]] {
                 assert_eq!(
-                    mesh.positions.iter().filter(|&&p| p == corner).count(),
+                    mesh.positions
+                        .iter()
+                        .filter(|&&p| p.to_array() == corner)
+                        .count(),
                     3,
                     "three faces at {corner:?} for {source}"
                 );
@@ -131,10 +135,10 @@ fn normals_stay_finite_for_extreme_aspect_ratios() {
     let scene = analyze_scene(&doc).unwrap().into_scene().into_meshes();
     let mesh = scene.nodes()[0].geometry().unwrap();
     assert!(
-        mesh.positions.iter().flatten().all(|v| v.is_finite()),
+        mesh.positions.iter().all(|v| v.is_finite()),
         "finite positions"
     );
-    for &[x, y, z] in &mesh.normals {
+    for &glam::Vec3 { x, y, z } in &mesh.normals {
         assert!(
             (x.hypot(y).hypot(z) - 1.).abs() < 1e-6,
             "unit normal {x} {y} {z}"

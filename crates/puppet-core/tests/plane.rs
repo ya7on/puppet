@@ -1,3 +1,4 @@
+use glam::vec3;
 use puppet_core::{Primitive, analyze_scene};
 use puppet_parser::{
     DiagnosticCode::{InvalidStructure, InvalidValue, MissingDeclaration},
@@ -15,18 +16,22 @@ fn floor_and_wall_keep_their_sizes_and_share_one_material() {
     };
     assert_eq!(
         *floor.geometry().unwrap(),
-        Primitive::Plane { size: [6., 4.] },
+        Primitive::Plane {
+            size: glam::vec2(6., 4.)
+        },
         "floor"
     );
     assert_eq!(
         *wall.geometry().unwrap(),
-        Primitive::Plane { size: [6., 3.] },
+        Primitive::Plane {
+            size: glam::vec2(6., 3.)
+        },
         "wall"
     );
     let meshes = scene.into_meshes();
     let wall = &meshes.nodes()[2];
     assert_eq!(wall.name.as_deref(), Some("wall"), "second plane");
-    assert_eq!(wall.transform.rotation, [90., 0., 0.], "wall faces +Z");
+    assert_eq!(wall.transform.rotation, vec3(90., 0., 0.), "wall faces +Z");
     assert_eq!(
         wall.material().unwrap(),
         meshes.nodes()[1].material().unwrap(),

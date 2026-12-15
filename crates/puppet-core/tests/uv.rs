@@ -12,8 +12,12 @@ fn meshes(source: &str) -> Scene<Mesh> {
 fn plane_maps_its_back_edge_to_the_top() {
     let scene = meshes("Plane { width:8 depth:4 }");
     let plane = scene.nodes()[0].geometry().unwrap();
-    for (&[x, _, z], uv) in plane.positions.iter().zip(&plane.uvs) {
-        assert_eq!(*uv, [0.5 + x / 8., 0.5 + z / 4.], "plane at {x}, {z}");
+    for (&glam::Vec3 { x, z, .. }, uv) in plane.positions.iter().zip(&plane.uvs) {
+        assert_eq!(
+            *uv,
+            glam::vec2(0.5 + x / 8., 0.5 + z / 4.),
+            "plane at {x}, {z}"
+        );
     }
 }
 
@@ -50,7 +54,7 @@ fn has_uv(mesh: &Mesh, point: [f32; 3], uv: [f32; 2]) -> bool {
     mesh.positions
         .iter()
         .zip(&mesh.uvs)
-        .any(|(&p, &value)| p == point && value == uv)
+        .any(|(&p, &value)| p.to_array() == point && value.to_array() == uv)
 }
 
 #[test]
@@ -154,11 +158,11 @@ fn each_pole_and_cone_tip_samples_the_middle_of_its_sector() {
             let corners = triangle.map(|i| i as usize);
             let Some(tip) = corners
                 .iter()
-                .position(|&i| mesh.positions[i] == [0., y, 0.])
+                .position(|&i| mesh.positions[i] == glam::vec3(0., y, 0.))
             else {
                 continue;
             };
-            let [u, tip_v] = mesh.uvs[corners[tip]];
+            let [u, tip_v] = mesh.uvs[corners[tip]].to_array();
             let a = mesh.uvs[corners[(tip + 1) % 3]][0];
             let b = mesh.uvs[corners[(tip + 2) % 3]][0];
             assert_eq!(
@@ -200,7 +204,10 @@ fn every_triangle_has_finite_in_range_unmirrored_uvs() {
                 "node {index}, n={n}, ridge={ridge}"
             );
             assert!(
-                mesh.uvs.iter().flatten().all(|x| (0.0..=1.).contains(x)),
+                mesh.uvs
+                    .iter()
+                    .flat_map(glam::Vec2::to_array)
+                    .all(|x| (0.0..=1.).contains(&x)),
                 "node {index}, n={n}, ridge={ridge}"
             );
             for triangle in mesh.indices.as_chunks::<3>().0 {
@@ -220,7 +227,8 @@ fn every_triangle_has_finite_in_range_unmirrored_uvs() {
 fn thin_capsule_keeps_the_last_ring_above_the_bottom_uv_edge() {
     let scene = meshes("Capsule {height:3.9 radius:0.00000006 segments:4}");
     let mesh = scene.nodes()[0].geometry().unwrap();
-    for (&[_, y, _], &[_, v]) in mesh.positions.iter().zip(&mesh.uvs) {
+    for (position, uv) in mesh.positions.iter().zip(&mesh.uvs) {
+        let (y, v) = (position.y, uv.y);
         if y.abs() < 1.95 {
             assert!(v > 0. && v < 1., "ring at {y} reached a pole at V={v}");
         }

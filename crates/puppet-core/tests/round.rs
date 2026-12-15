@@ -1,6 +1,6 @@
 mod common;
 
-use glam::Vec3;
+use glam::{Vec3, vec3};
 
 use puppet_core::{Mesh, Primitive, Scene, analyze_scene};
 use puppet_parser::{
@@ -47,8 +47,8 @@ fn figure_keeps_dimensions_default_segments_and_shared_material() {
     };
     assert_eq!(body.name.as_deref(), Some("body"), "first node");
     assert_eq!(head.name.as_deref(), Some("head"), "second node");
-    assert_eq!(body.transform.position, [0., 0.7, 0.], "body center");
-    assert_eq!(head.transform.position, [0., 1.65, 0.], "head center");
+    assert_eq!(body.transform.position, vec3(0., 0.7, 0.), "body center");
+    assert_eq!(head.transform.position, vec3(0., 1.65, 0.), "head center");
     assert_eq!(
         body.material().unwrap(),
         head.material().unwrap(),
@@ -204,13 +204,10 @@ fn torus_preserves_a_small_hole_at_the_largest_outer_radius() {
     );
     let meshes = scene.into_meshes();
     let mesh = meshes.nodes()[0].geometry().unwrap();
-    assert!(
-        mesh.positions.iter().flatten().all(|v| v.is_finite()),
-        "finite tube"
-    );
+    assert!(mesh.positions.iter().all(|v| v.is_finite()), "finite tube");
     for radius in [1., f32::MAX] {
         assert!(
-            mesh.positions.contains(&[0., 0., -radius]),
+            mesh.positions.contains(&vec3(0., 0., -radius)),
             "radius {radius}"
         );
     }
@@ -223,12 +220,12 @@ fn torus_is_closed_with_smooth_normals_pointing_away_from_the_tube_center() {
         let meshes = scene(&source).into_meshes();
         let mesh = meshes.nodes()[0].geometry().unwrap();
         assert_eq!(mesh.positions.len(), mesh.normals.len(), "{source}");
-        for (&[x, y, z], normal) in mesh.positions.iter().zip(&mesh.normals) {
+        for (&Vec3 { x, y, z }, normal) in mesh.positions.iter().zip(&mesh.normals) {
             // The tube center is two meters from Y and its radius is one meter.
             let scale = 2. / x.hypot(z);
-            let radial = [x - scale * x, y, z - scale * z];
+            let radial = vec3(x - scale * x, y, z - scale * z);
             assert!(
-                (Vec3::from_array(radial).length_squared() - 1.).abs() < 1e-5,
+                (radial.length_squared() - 1.).abs() < 1e-5,
                 "{source}: {radial:?}"
             );
             for axis in 0..3 {
@@ -264,7 +261,7 @@ fn capsule_cannot_lose_its_straight_section_to_rounding() {
     );
     let meshes = scene(&taller).into_meshes();
     for sign in [-1., 1.] {
-        let rim = [radius, sign * f32::from_bits(1), 0.];
+        let rim = vec3(radius, sign * f32::from_bits(1), 0.);
         assert!(
             meshes.nodes()[0]
                 .geometry()
@@ -287,8 +284,8 @@ fn capsule_at_diameter_has_identical_mesh_to_sphere() {
         let meshes = scene(&source).into_meshes();
         let sphere = meshes.nodes()[0].geometry().unwrap();
         assert_eq!(*sphere, *meshes.nodes()[1].geometry().unwrap(), "{source}");
-        assert!(sphere.positions.contains(&[0., radius, 0.]), "{source}");
-        assert!(sphere.positions.contains(&[radius, 0., 0.]), "{source}");
+        assert!(sphere.positions.contains(&vec3(0., radius, 0.)), "{source}");
+        assert!(sphere.positions.contains(&vec3(radius, 0., 0.)), "{source}");
     }
 }
 
@@ -302,15 +299,16 @@ fn smooth_closed_mesh_follows_radius_total_height_and_segment_count() {
             );
             let meshes = scene(&source).into_meshes();
             let node = &meshes.nodes()[0];
-            assert_eq!(node.transform.position, [2., 0., -1.], "{source}");
+            assert_eq!(node.transform.position, vec3(2., 0., -1.), "{source}");
             let mesh = node.geometry().unwrap();
             for sign in [-1., 1.] {
                 assert!(
-                    mesh.positions.contains(&[0., sign * (offset + 0.5), 0.]),
+                    mesh.positions
+                        .contains(&vec3(0., sign * (offset + 0.5), 0.)),
                     "{source}"
                 );
                 assert!(
-                    mesh.positions.contains(&[0., sign * offset, -0.5]),
+                    mesh.positions.contains(&vec3(0., sign * offset, -0.5)),
                     "{source}: missing back corner at the equator"
                 );
                 let rim = mesh.positions.iter().filter(|p| p[1] == sign * offset);
@@ -334,10 +332,10 @@ fn smooth_closed_mesh_follows_radius_total_height_and_segment_count() {
 
 fn assert_smooth_surface(mesh: &Mesh, offset: f32, source: &str) {
     assert_eq!(mesh.positions.len(), mesh.normals.len(), "{source}");
-    for (&[x, y, z], normal) in mesh.positions.iter().zip(&mesh.normals) {
-        let radial = [x, y - y.clamp(-offset, offset), z];
+    for (&Vec3 { x, y, z }, normal) in mesh.positions.iter().zip(&mesh.normals) {
+        let radial = vec3(x, y - y.clamp(-offset, offset), z);
         assert!(
-            (Vec3::from_array(radial).length_squared() - 0.25).abs() < 1e-6,
+            (radial.length_squared() - 0.25).abs() < 1e-6,
             "{source}: {radial:?}"
         );
         for axis in 0..3 {
@@ -354,10 +352,10 @@ fn assert_closed_and_outward(mesh: &Mesh, expected_triangles: usize, source: &st
     let triangles = mesh.indices.as_chunks::<3>().0;
     assert_eq!(triangles.len(), expected_triangles, "{source}");
     for &[a, b, c] in triangles {
-        let [p, q, r] = [a, b, c].map(|i| Vec3::from_array(mesh.positions[i as usize]));
+        let [p, q, r] = [a, b, c].map(|i| mesh.positions[i as usize]);
         let cross = (q - p).cross(r - p);
         assert!(
-            cross.dot(Vec3::from_array(mesh.normals[a as usize])) > 0.,
+            cross.dot(mesh.normals[a as usize]) > 0.,
             "{source}: inward or degenerate face {a} {b} {c}"
         );
     }

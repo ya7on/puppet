@@ -26,7 +26,9 @@ It reduces each angle modulo 360 degrees before converting to radians and
 passes the angles in Y, X, Z order to `glam::DQuat::from_euler`. Only the
 result is narrowed to single precision.
 The node applies scale, rotation and translation in that order. Vertex data,
-normals and accessor bounds stay in local space. The exporter consumes only
+normals and accessor bounds stay in local space. The exporter writes each
+component of the scene's `Vec3` and `Vec2` attributes as a little-endian
+`f32`, independently of the in-memory vector layout. The exporter consumes only
 meshed geometry, materials, node metadata and animation channels. It has no knowledge of Puppet block types.
 
 ## Document and buffer layout

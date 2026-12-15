@@ -1,3 +1,4 @@
+use glam::vec3;
 use puppet_core::{Mesh, Scene, analyze_scene};
 use puppet_parser::{DiagnosticCode, parse};
 
@@ -95,7 +96,7 @@ fn shading_preserves_triangle_positions_winding_and_uvs() {
 
 fn assert_flat_normals(mesh: &Mesh, source: &str) {
     for triangle in mesh.indices.as_chunks::<3>().0 {
-        let [a, b, c] = triangle.map(|i| mesh.positions[i as usize].map(f64::from));
+        let [a, b, c] = triangle.map(|i| mesh.positions[i as usize].as_dvec3());
         let [normal, second, third] = triangle.map(|i| mesh.normals[i as usize]);
         assert_eq!(
             [second, third],
@@ -152,7 +153,7 @@ fn smooth_cylinder_normals_follow_the_slope_with_hard_caps_and_centered_tips() {
                 if a == b && b == c {
                     assert_eq!(
                         normal,
-                        [0., a.signum(), 0.],
+                        vec3(0., a.signum(), 0.),
                         "{source}: cap triangle {tri:?}, vertex {i}"
                     );
                 } else {

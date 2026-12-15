@@ -270,16 +270,20 @@ The `Primitive` Rust enum describes geometry only.
 Use `scene.roots()` to start a traversal. For each `NodeId`, read
 `scene.nodes()[id.index()]` and follow `node.children` in order.
 `node.geometry()` and `node.material()` each return `None` for an empty group.
+`puppet_core` re-exports `Vec2`, `Vec3` and `DVec3` from `glam`. Use
+`Vec3::new(x, y, z)` or `[x, y, z].into()` to construct a position and
+`position.to_array()` when an array is needed.
+
 Each node's transform is relative to its spatial parent. Roots use world coordinates.
-`Transform::position`, `rotation` and `scale` each store `[f32; 3]` in XYZ order.
+`Transform::position`, `rotation` and `scale` each store `Vec3` in XYZ order.
 Scale acts first, followed by rotation around the local origin and translation.
-`Primitive::Box` stores `size` in width, height, depth order.
+`Primitive::Box` stores a `Vec3` size in width, height, depth order.
 `Primitive::Prism` stores the same `size` and a `left_to_right` fraction.
-`Primitive::Plane` stores `size` as `[width, depth]`.
+`Primitive::Plane` stores its size as `Vec2::new(width, depth)`.
 `Primitive::Cylinder` stores both radii and height as `f32` and the bounded
 segment count as `u32`. `Primitive::Sphere` and `Primitive::Capsule` store
 one radius and the segment count. Only the capsule also stores a height.
-`Primitive::ExtrudedPolygon` preserves the ordered `Vec<[f32; 2]>` and height.
+`Primitive::ExtrudedPolygon` preserves the ordered `Vec<Vec2>` of XZ points and height.
 `Primitive::Torus` stores both radii and the segment count.
 All four variants with a segment count also store `smooth_faces: bool`.
 Classes can share a
@@ -368,7 +372,7 @@ turns when the exporter converts degrees to quaternions.
 `Scene::animations()` exposes each optional name and its channels in
 declaration order. A `Channel` identifies a target `NodeId` and a
 `TransformProperty`. Its `Keyframe` values contain seconds and a local
-XYZ triple. The sampled values use f64 so intermediate angles remain distinct
+`DVec3` in XYZ order. The sampled values use `f64` so intermediate angles remain distinct
 even with large starting rotations. Meshing preserves all channels. See [jump](../../examples/jump.puppet).
 
 ## Geometry
@@ -436,6 +440,7 @@ hemisphere center and meet continuously at the equators.
 
 ## Texture coordinates
 
+Positions and normals use `Vec3`, while texture coordinates use `Vec2`.
 Each index addresses the same entry in `Mesh::positions`, `normals` and
 `uvs`. The [UV layouts](../../book/src/uv.md) use a unit square with the
 origin at the top left. Generation is independent of materials and node

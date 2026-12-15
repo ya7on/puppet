@@ -1,3 +1,4 @@
+use glam::vec3;
 use puppet_core::{SubtreeError, analyze_scene};
 use puppet_parser::parse;
 
@@ -35,9 +36,21 @@ fn selected_subtrees_rebase_links_and_materials_without_applying_ancestor_transf
         panic!("expected head and its two shapes")
     };
     assert_eq!(head.roots()[0].index(), 0, "independent root");
-    assert_eq!(root.transform.position, [0., 2., 0.], "local translation");
-    assert_eq!(root.transform.rotation, [0.; 3], "parent rotation excluded");
-    assert_eq!(root.transform.scale, [1.; 3], "parent scale excluded");
+    assert_eq!(
+        root.transform.position,
+        vec3(0., 2., 0.),
+        "local translation"
+    );
+    assert_eq!(
+        root.transform.rotation,
+        vec3(0., 0., 0.),
+        "parent rotation excluded"
+    );
+    assert_eq!(
+        root.transform.scale,
+        vec3(1., 1., 1.),
+        "parent scale excluded"
+    );
     assert_eq!(
         root.children
             .iter()
@@ -84,7 +97,7 @@ fn clip_order_local_target_ids_and_unanimated_axes_follow_the_selection() {
     assert_eq!(rise.channels[0].target.index(), 0, "root target");
     assert_eq!(
         rise.channels[0].keys[1].value,
-        [2., 2., 0.],
+        puppet_core::DVec3::new(2., 2., 0.),
         "preserved local Y"
     );
 }

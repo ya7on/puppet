@@ -54,7 +54,7 @@ impl GltfBuilder {
             self.samples(
                 Type::Vec3,
                 keys.len(),
-                keys.iter().flat_map(|k| k.value.map(|v| v as f32)),
+                keys.iter().flat_map(|k| k.value.as_vec3().to_array()),
             )
         };
         (

@@ -1,6 +1,6 @@
 mod common;
 
-use glam::Vec3;
+use glam::{Vec3, vec3};
 
 use puppet_core::{Primitive, analyze_scene};
 use puppet_parser::{
@@ -20,7 +20,7 @@ fn mixed_model_keeps_class_order_positions_and_segment_defaults() {
         Primitive::Box { .. }
     ));
     assert_eq!(base.name.as_deref(), Some("base"));
-    assert_eq!(base.transform.position, [0., 0.4, 0.]);
+    assert_eq!(base.transform.position, vec3(0., 0.4, 0.));
     assert_eq!(
         *base.geometry().unwrap(),
         Primitive::Cylinder {
@@ -183,16 +183,16 @@ fn tiny_dimensions_must_preserve_the_height_and_each_ring_sector() {
             .into_meshes();
         let mesh = scene.nodes()[0].geometry().unwrap();
         assert!(
-            mesh.positions.contains(&[radius, height * 0.5, 0.]),
+            mesh.positions.contains(&vec3(radius, height * 0.5, 0.)),
             "{source}"
         );
         assert!(
-            mesh.positions.contains(&[0., height * 0.5, radius]),
+            mesh.positions.contains(&vec3(0., height * 0.5, radius)),
             "{source}"
         );
         for normal in &mesh.normals {
             assert!(
-                (Vec3::from_array(*normal).length_squared() - 1.).abs() < 1e-6,
+                (normal.length_squared() - 1.).abs() < 1e-6,
                 "{source}: {normal:?}"
             );
         }
@@ -217,16 +217,15 @@ fn flat_normals_are_perpendicular_to_the_exported_triangle_edges() {
             .into_meshes();
         let mesh = scene.nodes()[0].geometry().unwrap();
         for triangle in mesh.indices.as_chunks::<3>().0 {
-            let [a, b, c] =
-                triangle.map(|index| Vec3::from_array(mesh.positions[index as usize]).as_dvec3());
+            let [a, b, c] = triangle.map(|index| mesh.positions[index as usize].as_dvec3());
             let [normal, second, third] = triangle.map(|i| mesh.normals[i as usize]);
             assert_eq!(normal, second, "{source}: {triangle:?}");
             assert_eq!(normal, third, "{source}: {triangle:?}");
             assert!(
-                (Vec3::from_array(normal).length_squared() - 1.).abs() < 1e-6,
+                (normal.length_squared() - 1.).abs() < 1e-6,
                 "{source}: {normal:?} on {triangle:?}"
             );
-            let normal = Vec3::from_array(normal).as_dvec3();
+            let normal = normal.as_dvec3();
             for (from, to) in [(a, b), (b, c), (c, a)] {
                 let edge = to - from;
                 assert!(
@@ -256,14 +255,14 @@ fn closed_flat_faces_follow_both_radii_with_outward_winding() {
             .into_meshes();
         let node = &meshes.nodes()[0];
         assert_eq!(node.name.as_deref(), Some("part"), "{source}");
-        assert_eq!(node.transform.position, [3., 2., -1.], "{source}");
+        assert_eq!(node.transform.position, vec3(3., 2., -1.), "{source}");
         let mesh = node.geometry().unwrap();
         let caps = usize::from(top > 0.) + usize::from(bottom > 0.);
         assert_eq!(mesh.indices.len(), 6 * n * caps, "{source}");
         assert_eq!(mesh.positions.len(), mesh.normals.len(), "{source}");
-        assert!(mesh.positions.contains(&[0., 2., -top]), "{source}");
-        assert!(mesh.positions.contains(&[0., -2., -bottom]), "{source}");
-        for &[x, y, z] in &mesh.positions {
+        assert!(mesh.positions.contains(&vec3(0., 2., -top)), "{source}");
+        assert!(mesh.positions.contains(&vec3(0., -2., -bottom)), "{source}");
+        for &Vec3 { x, y, z } in &mesh.positions {
             assert_eq!(y.abs(), 2., "{source}");
             let radius = if y > 0. { top } else { bottom };
             assert!(
@@ -280,21 +279,24 @@ fn closed_flat_faces_follow_both_radii_with_outward_winding() {
             assert_eq!(normal, second, "{source}: {triangle:?}");
             assert_eq!(normal, third, "{source}: {triangle:?}");
             assert!(
-                (Vec3::from_array(normal).length_squared() - 1.).abs() < 1e-6,
+                (normal.length_squared() - 1.).abs() < 1e-6,
                 "{source}: {triangle:?} has non-unit normal {normal:?}"
             );
-            let [a, b, c] = [a, b, c].map(Vec3::from_array);
             let cross = (b - a).cross(c - a);
             assert!(
                 cross.dot(a) > 0.,
                 "{source}: inward or degenerate triangle {triangle:?}"
             );
             assert!(
-                cross.dot(Vec3::from_array(normal)) > 0.99999 * cross.length(),
+                cross.dot(normal) > 0.99999 * cross.length(),
                 "{source}: incorrect normal {normal:?} for triangle {triangle:?}"
             );
             if a[1] == b[1] && a[1] == c[1] {
-                assert_eq!(normal, [0., a[1].signum(), 0.], "{source}: {triangle:?}");
+                assert_eq!(
+                    normal,
+                    vec3(0., a[1].signum(), 0.),
+                    "{source}: {triangle:?}"
+                );
                 cap_triangles[usize::from(a[1] > 0.)] += 1;
             }
         }
