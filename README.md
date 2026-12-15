@@ -133,19 +133,19 @@ Use `//` for comments. See [files and blocks](https://ya7on.github.io/puppet/syn
 | [Capsule](https://ya7on.github.io/puppet/capsule.html) | `radius` and total `height` including both ends. Height must be at least twice the radius. | [Figure](examples/figure.puppet) |
 | [Torus](https://ya7on.github.io/puppet/torus.html) | `radius_inner` and `radius_outer` measured from the center. The outer radius must be larger. | [Ring](examples/torus.puppet) |
 | [Prism](https://ya7on.github.io/puppet/prism.html) | `width`, `height` and `depth`. Optional `left_to_right` places the ridge from left (`0`) to right (`1`), default `0.5`. | [Roof](examples/prism.puppet) |
-| [ExtrudedPolygon](https://ya7on.github.io/puppet/extruded-polygon.html) | `points` as local `[x z]` pairs and `height` along Y | [L-shaped step](examples/extruded_polygon.puppet) |
+| [ExtrudedPolygon](https://ya7on.github.io/puppet/extruded-polygon.html) | `points` as local `[x, z]` pairs and `height` along Y | [L-shaped step](examples/extruded_polygon.puppet) |
 
 ```puppet
-ExtrudedPolygon wedge { points: [[0 0] [2 0] [0 1]] height: 0.5 }
+ExtrudedPolygon wedge { points: [[0, 0], [2, 0], [0, 1]] height: 0.5 }
 
 Model { input: wedge output: "wedge.glb" }
 ```
 
 Trace one convex or concave outline with at least three distinct points.
-Use spaces between numbers. Puppet closes the outline automatically.
+Use commas between coordinates and between points. Puppet closes the outline automatically.
 Edges cannot cross or overlap. Holes are unsupported. The ends sit at
 ±half the height. The outline keeps its local coordinates, so the pivot
-in this example is halfway up the edge at `[0 0]`.
+in this example is halfway up the edge at `[0, 0]`.
 
 Use positive dimensions except for the tip of a cone. Write numbers
 like `2` or `0.5` without units or exponents. Round shapes accept an
@@ -203,14 +203,14 @@ Animation jump {
     Track lift {
         target: ball
         parameter: "position_y"
-        keys: [[0 0.5 "ease_out"] [0.5 2 "ease_in"] [1 0.5]]
+        keys: [[0, 0.5, "ease_out"], [0.5, 2, "ease_in"], [1, 0.5]]
     }
 }
 
 Model { input: ball animations: [jump] output: "jump.glb" }
 ```
 
-Each `[time value]` key sets a local position, rotation or positive scale
+Each `[time, value]` key sets a local position, rotation or positive scale
 component on a shape or `Spatial`. Times are strictly increasing, nonnegative
 seconds. Add a quoted [mode](https://ya7on.github.io/puppet/track.html#keys)
 to control the transition to the next key. Choose `"linear"` (default),

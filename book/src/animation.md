@@ -14,7 +14,7 @@ Animation bounce {
     Track lift {
         target: ball
         parameter: "position_y"
-        keys: [[0 0.5] [0.5 2] [1 0.5]]
+        keys: [[0, 0.5], [0.5, 2], [1, 0.5]]
     }
 }
 

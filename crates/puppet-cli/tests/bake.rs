@@ -185,7 +185,7 @@ fn invalid_sources_never_replace_the_previous_model() {
         ("Box {width:1 width:4 height:2 depth:3}", "P002", "1:14"),
         ("Box {width:1 height:2 depth:3\n Unknown {}}", "P003", "2:2"),
         ("Box {\n height: -2 width:1 depth:3}", "P005", "2:10"),
-        ("Box {position:[1,2,3]}", "P001", "1:17"),
+        ("Animation {tracks:[lift spin]}", "P001", "1:25"),
         ("Box {width:1height:2depth:3}", "P001", "1:12"),
         (
             "Box {width:1 height:2 depth:3 position_y:bad}",
@@ -203,7 +203,7 @@ fn invalid_sources_never_replace_the_previous_model() {
             "2:15",
         ),
         (
-            "ExtrudedPolygon { height:1 points:[[0 0]\n [1] [0 1]] }",
+            "ExtrudedPolygon { height:1 points:[[0, 0],\n [1], [0, 1]] }",
             "P005",
             "2:2",
         ),
@@ -432,7 +432,7 @@ fn deepest_polygon_bakes_with_its_ancestors_and_one_more_level_preserves_the_fil
     // Each point consumes two array levels inside the polygon block.
     let source = |groups| {
         format!(
-            "{}ExtrudedPolygon step {{ points:[[0 0][2 0][0 1]] height:1 }}{}",
+            "{}ExtrudedPolygon step {{ points:[[0, 0], [2, 0], [0, 1]] height:1 }}{}",
             "Spatial { position_y:1 ".repeat(groups),
             "}".repeat(groups)
         )
@@ -482,7 +482,7 @@ fn invalid_animation_preserves_existing_output_and_points_at_the_key() {
         dir.join("invalid.puppet"),
         r#"Sphere ball { radius:1 }
 Animation hop { tracks:[lift] }
-Track lift { target:ball parameter:"position_y" keys:[[0 1][0 2]] }"#,
+Track lift { target:ball parameter:"position_y" keys:[[0, 1], [0, 2]] }"#,
     )
     .unwrap();
     fs::write(dir.join("invalid.glb"), "previous").unwrap();

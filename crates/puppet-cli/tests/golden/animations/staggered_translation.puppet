@@ -1,7 +1,7 @@
 Plane tile { width: 2 depth: 1 }
-Track z { target: tile parameter: "position_z" keys: [[0 7] [2 3]] }
-Track x { target: tile parameter: "position_x" keys: [[1 -2] [3 6]] }
-Track y { target: tile parameter: "position_y" keys: [[0.5 1] [1.5 3]] }
-Animation move { tracks: [z x y] }
+Track z { target: tile parameter: "position_z" keys: [[0, 7], [2, 3]] }
+Track x { target: tile parameter: "position_x" keys: [[1, -2], [3, 6]] }
+Track y { target: tile parameter: "position_y" keys: [[0.5, 1], [1.5, 3]] }
+Animation move { tracks: [z, x, y] }
 
 Model { input: tile animations: [move] output: "model.glb" }

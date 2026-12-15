@@ -6,12 +6,12 @@ fn forward_tracks_merge_independent_times_and_keep_local_defaults() {
     let doc = parse(
         r#"
         Animation jump {
-            tracks:[horizontal vertical]
-            Track ignored {target:ball parameter:"scale_y" keys:[[0 5]]}
+            tracks:[horizontal, vertical]
+            Track ignored {target:ball parameter:"scale_y" keys:[[0, 5]]}
         }
-        Track horizontal { keys:[[1 2][3 6]] target:ball parameter:"position_x" }
+        Track horizontal { keys:[[1, 2], [3, 6]] target:ball parameter:"position_x" }
         Object group {
-            Track vertical {target:ball parameter:"position_y" keys:[[0 0][2 2][4 0]]}
+            Track vertical {target:ball parameter:"position_y" keys:[[0, 0], [2, 2], [4, 0]]}
             Spatial root { position_z:9 Sphere ball {radius:1 position_z:7} }
         }
         Animation rise { tracks:[vertical] }
@@ -56,12 +56,12 @@ fn nested_tracks_neither_join_an_animation_nor_interrupt_spatial_parentage() {
     let doc = parse(
         r#"Spatial parent {
         Animation { tracks:[resize]
-            Track {target:pivot parameter:"rotation_z" keys:[[0 60]]
+            Track {target:pivot parameter:"rotation_z" keys:[[0, 60]]
                 Spatial pivot { Sphere {radius:1} }
             }
         }
     }
-    Track resize { target:pivot parameter:"scale_z" keys:[[1 2]] }"#,
+    Track resize { target:pivot parameter:"scale_z" keys:[[1, 2]] }"#,
     )
     .unwrap();
     let scene = analyze_scene(&doc).unwrap().into_scene().into_meshes();
@@ -92,28 +92,28 @@ fn invalid_times_values_and_container_shapes_mark_the_offending_literal() {
         ("[]", "Empty", "[]"),
         ("[1]", "array", "1"),
         ("[[0]]", "pair", "[0]"),
-        ("[[0 1 2][1 2]]", "string", "2"),
-        ("[[0 1 2 3]]", "pair", "[0 1 2 3]"),
+        ("[[0, 1, 2], [1, 2]]", "string", "2"),
+        ("[[0, 1, 2, 3]]", "pair", "[0, 1, 2, 3]"),
         (
-            r#"[[0 1 "step"][1 2]]"#,
+            r#"[[0, 1, "step"], [1, 2]]"#,
             "Unknown interpolation",
             r#""step""#,
         ),
         (
-            r#"[[0 1 "Linear"][1 2]]"#,
+            r#"[[0, 1, "Linear"], [1, 2]]"#,
             "Unknown interpolation",
             r#""Linear""#,
         ),
-        (r#"[[0 1 "linear"]]"#, "last key", r#""linear""#),
-        (r#"[[0 1][1 2 "ease_in"]]"#, "last key", r#""ease_in""#),
-        ("[[-1 0]]", "Negative", "-1"),
-        ("[[1 2][0 3]]", "increase", "0"),
-        ("[[1 2][1.00000001 3]]", "increase", "1.00000001"),
-        ("[[#FF0000 0]]", "time", "#FF0000"),
-        ("[[1 #FFFFFF]]", "position_y", "#FFFFFF"),
-        ("[[1 [2 3]]]", "position_y", "[2 3]"),
-        ("[[0 ball]]", "position_y", "ball"),
-        (r#"[[0 "hi"]]"#, "position_y", r#""hi""#),
+        (r#"[[0, 1, "linear"]]"#, "last key", r#""linear""#),
+        (r#"[[0, 1], [1, 2, "ease_in"]]"#, "last key", r#""ease_in""#),
+        ("[[-1, 0]]", "Negative", "-1"),
+        ("[[1, 2], [0, 3]]", "increase", "0"),
+        ("[[1, 2], [1.00000001, 3]]", "increase", "1.00000001"),
+        ("[[#FF0000, 0]]", "time", "#FF0000"),
+        ("[[1, #FFFFFF]]", "position_y", "#FFFFFF"),
+        ("[[1, [2, 3]]]", "position_y", "[2, 3]"),
+        ("[[0, ball]]", "position_y", "ball"),
+        (r#"[[0, "hi"]]"#, "position_y", r#""hi""#),
     ] {
         reject(
             &format!(r#"Track {{target:ball parameter:"position_y" keys:{keys}}}"#),
@@ -126,41 +126,41 @@ fn invalid_times_values_and_container_shapes_mark_the_offending_literal() {
 #[test]
 fn target_schema_and_animation_membership_are_checked() {
     reject(
-        r#"Track {target:ball parameter:"scale_x" keys:[[0 0]]}"#,
+        r#"Track {target:ball parameter:"scale_x" keys:[[0, 0]]}"#,
         "positive",
         "0",
     );
     reject(
-        r#"Track {target:ball parameter:"size" keys:[[0 1]]}"#,
+        r#"Track {target:ball parameter:"size" keys:[[0, 1]]}"#,
         "Unknown property",
         r#""size""#,
     );
     reject(
-        r#"Track {target:ball parameter:"radius" keys:[[0 1]]}"#,
+        r#"Track {target:ball parameter:"radius" keys:[[0, 1]]}"#,
         "Cannot animate",
         r#""radius""#,
     );
     reject(
-        r#"Track {target:ball parameter:position_x keys:[[0 1]]}"#,
+        r#"Track {target:ball parameter:position_x keys:[[0, 1]]}"#,
         "string",
         "position_x",
     );
     reject(
-        r#"Track {target:absent parameter:"rotation_z" keys:[[0 1]]}"#,
+        r#"Track {target:absent parameter:"rotation_z" keys:[[0, 1]]}"#,
         "Unknown Object",
         "absent",
     );
     reject("Animation {tracks:[]}", "Empty", "[]");
     reject("Animation {tracks:[ball]}", "Expected Track", "ball");
-    let first = r#"Track x {target:ball parameter:"position_x" keys:[[0 0]]}"#;
+    let first = r#"Track x {target:ball parameter:"position_x" keys:[[0, 0]]}"#;
     reject(
-        &format!("{first} Animation {{tracks:[x x]}}"),
+        &format!("{first} Animation {{tracks:[x, x]}}"),
         "Conflicting",
         "x",
     );
     reject(
         &format!(
-            r#"{first} Animation {{tracks:[x y]}} Track y {{target:ball parameter:"position_x" keys:[[3 1]]}}"#
+            r#"{first} Animation {{tracks:[x, y]}} Track y {{target:ball parameter:"position_x" keys:[[3, 1]]}}"#
         ),
         "Conflicting",
         "y",
@@ -170,13 +170,13 @@ fn target_schema_and_animation_membership_are_checked() {
 #[test]
 fn rejects_unrepresentable_rotation_subdivisions_before_export() {
     for (keys, reason) in [
-        ("[[0 0][1 10000000]]", "4096"),
-        ("[[1 0][1.0000001 491521]]", "4096"),
+        ("[[0, 0], [1, 10000000]]", "4096"),
+        ("[[1, 0], [1.0000001, 491521]]", "4096"),
         // 4097 two-second ticks. Two ticks would exceed the 120-degree limit.
-        ("[[16777216 0][16785410 491520]]", "4096"),
-        (r#"[[0 0 "ease_out"][1 500000]]"#, "4096"),
-        ("[[1 0][1.0000001 360]]", "close"),
-        ("[[16777216 0][16777220 241]]", "close"),
+        ("[[16777216, 0], [16785410, 491520]]", "4096"),
+        (r#"[[0, 0, "ease_out"], [1, 500000]]"#, "4096"),
+        ("[[1, 0], [1.0000001, 360]]", "close"),
+        ("[[16777216, 0], [16777220, 241]]", "close"),
     ] {
         reject(
             &format!(
@@ -192,9 +192,9 @@ fn rejects_unrepresentable_rotation_subdivisions_before_export() {
 fn mixed_axes_keep_their_own_outgoing_curves_and_linear_defaults() {
     let doc = parse(
         r#"Sphere ball { radius:1 position_z:7 }
-        Animation { tracks:[x y] }
-        Track x { target:ball parameter:"position_x" keys:[[0 0 "ease_in"][4 16][8 0]] }
-        Track y { target:ball parameter:"position_y" keys:[[1 8 "ease_out"][3 0 "linear"][7 8]] }
+        Animation { tracks:[x, y] }
+        Track x { target:ball parameter:"position_x" keys:[[0, 0, "ease_in"], [4, 16], [8, 0]] }
+        Track y { target:ball parameter:"position_y" keys:[[1, 8, "ease_out"], [3, 0, "linear"], [7, 8]] }
     "#,
     )
     .unwrap();
@@ -220,7 +220,7 @@ fn eased_scale_slows_at_both_ends_and_preserves_constant_spans() {
         r#"Sphere ball {radius:1}
         Animation {tracks:[size]}
         Track size {target:ball parameter:"scale_y"
-            keys:[[0 1 "ease_in_out"][4 9 "ease_in"][5 9]]}
+            keys:[[0, 1, "ease_in_out"], [4, 9, "ease_in"], [5, 9]]}
     "#,
     )
     .unwrap();
@@ -242,7 +242,7 @@ fn eased_scale_slows_at_both_ends_and_preserves_constant_spans() {
 fn changing_curve_requires_distinct_float_sample_times() {
     let err = reject(
         r#"Animation {tracks:[lift]}
-        Track lift {target:ball parameter:"position_y" keys:[[1 0 "ease_in"][1.0000001 1]]}"#,
+        Track lift {target:ball parameter:"position_y" keys:[[1, 0, "ease_in"], [1.0000001, 1]]}"#,
         "too close",
         "[lift]",
     );
@@ -256,9 +256,9 @@ fn changing_curve_requires_distinct_float_sample_times() {
 #[test]
 fn extreme_float_interpolation_remains_finite_and_integer_syntax_can_exceed_i64() {
     let doc=parse(r#"Sphere ball {radius:1}
-        Animation {tracks:[x y]}
-        Track x {target:ball parameter:"position_x" keys:[[0 -300000000000000000000000000000000000000][2 300000000000000000000000000000000000000]]}
-        Track y {target:ball parameter:"position_y" keys:[[1 1]]}"#).unwrap();
+        Animation {tracks:[x, y]}
+        Track x {target:ball parameter:"position_x" keys:[[0, -300000000000000000000000000000000000000], [2, 300000000000000000000000000000000000000]]}
+        Track y {target:ball parameter:"position_y" keys:[[1, 1]]}"#).unwrap();
     let scene = analyze_scene(&doc).unwrap().into_scene();
     assert_eq!(
         scene.animations()[0].channels[0].keys[1].value,
@@ -271,7 +271,7 @@ fn rounded_rotation_times_preserve_speed_and_bound_each_arc() {
     let doc = parse(
         r#"Sphere ball {radius:1}
         Animation {tracks:[turn]}
-        Track turn {target:ball parameter:"rotation_y" keys:[[16777216 0][16777224 360]]}"#,
+        Track turn {target:ball parameter:"rotation_y" keys:[[16777216, 0], [16777224, 360]]}"#,
     )
     .unwrap();
     let scene = analyze_scene(&doc).unwrap().into_scene();
@@ -291,9 +291,9 @@ fn rounded_rotation_times_preserve_speed_and_bound_each_arc() {
 fn compound_turns_use_the_combined_limit_after_time_rounding() {
     let doc = parse(
         r#"Sphere ball {radius:1}
-        Animation {tracks:[x y]}
-        Track x {target:ball parameter:"rotation_x" keys:[[16777216 0][16777224 8]]}
-        Track y {target:ball parameter:"rotation_y" keys:[[16777216 0][16777224 -4]]}"#,
+        Animation {tracks:[x, y]}
+        Track x {target:ball parameter:"rotation_x" keys:[[16777216, 0], [16777224, 8]]}
+        Track y {target:ball parameter:"rotation_y" keys:[[16777216, 0], [16777224, -4]]}"#,
     )
     .unwrap();
     let scene = analyze_scene(&doc).unwrap().into_scene();
@@ -316,7 +316,7 @@ fn negative_zero_start_allows_the_full_rotation_step_budget() {
     let doc = parse(
         r#"Sphere ball {radius:1}
         Animation {tracks:[turn]}
-        Track turn {target:ball parameter:"rotation_y" keys:[[-0 0][1 491520]]}"#,
+        Track turn {target:ball parameter:"rotation_y" keys:[[-0, 0], [1, 491520]]}"#,
     )
     .unwrap();
     let scene = analyze_scene(&doc).unwrap().into_scene();
@@ -330,9 +330,9 @@ fn checking_shared_eased_tracks_reports_the_same_warnings_as_analysis() {
     let doc = parse(
         r#"Material spare {}
         Sphere ball {radius:1}
-        Track t {target:ball parameter:"rotation_y" keys:[[0 0 "ease_in"][1 720]]}
+        Track t {target:ball parameter:"rotation_y" keys:[[0, 0, "ease_in"], [1, 720]]}
         Animation first {tracks:[t]} Animation second {tracks:[t]}
-        Model {input:ball output:"pair.glb" animations:[first second]}"#,
+        Model {input:ball output:"pair.glb" animations:[first, second]}"#,
     )
     .unwrap();
     let warnings = puppet_core::check(&doc).unwrap();
@@ -352,7 +352,7 @@ fn each_rotation_interval_gets_a_fresh_budget_in_both_paths() {
         r#"Sphere ball {radius:1}
         Animation spin {tracks:[turn]}
         Model {input:ball output:"turn.glb" animations:[spin]}
-        Track turn {target:ball parameter:"rotation_x" keys:[[0 0][1 491520][2 0]]}"#,
+        Track turn {target:ball parameter:"rotation_x" keys:[[0, 0], [1, 491520], [2, 0]]}"#,
     )
     .unwrap();
     assert!(

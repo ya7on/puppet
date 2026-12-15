@@ -342,7 +342,7 @@ fn arrays_resolve_forward_references_and_keep_element_order() {
         }],
     };
     let registry = ClassRegistry::new(&[owner, ITEM, LEAF]).unwrap();
-    let doc = parse("Owner {targets:[b a]} Leaf a {} Leaf b {}").unwrap();
+    let doc = parse("Owner {targets:[b, a]} Leaf a {} Leaf b {}").unwrap();
     let tree = validate(&doc, &registry).unwrap();
     let array = tree.properties(tree.roots[0])[0].unwrap().value();
     assert_eq!(
@@ -375,7 +375,8 @@ fn any_preserves_nested_arrays_and_concrete_values_including_references() {
         },
     ])
     .unwrap();
-    let doc = parse(r##"Data d { values:[1 2.5 #010203 "ball" [item]] } Object item {}"##).unwrap();
+    let doc =
+        parse(r##"Data d { values:[1, 2.5, #010203, "ball", [item]] } Object item {}"##).unwrap();
     let tree = validate(&doc, &registry).unwrap();
     let items = tree.elements(tree.explicit(tree.roots[0], 0).inner);
     assert_eq!(items[0].inner, Value::Int(1), "integer");

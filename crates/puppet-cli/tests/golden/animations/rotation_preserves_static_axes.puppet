@@ -1,5 +1,5 @@
 Plane tile { width: 2 depth: 1 rotation_x: 17 rotation_y: -32 }
-Track roll { target: tile parameter: "rotation_z" keys: [[0 0] [1 60]] }
+Track roll { target: tile parameter: "rotation_z" keys: [[0, 0], [1, 60]] }
 Animation tilt { tracks: [roll] }
 
 Model { input: tile animations: [tilt] output: "model.glb" }

@@ -2,7 +2,7 @@ Plane tile { width: 2 depth: 1 }
 Track move {
     target: tile
     parameter: "position_z"
-    keys: [[0 0 "ease_in"] [1 2 "ease_out"] [2 0 "ease_in_out"] [3 2] [4 0]]
+    keys: [[0, 0, "ease_in"], [1, 2, "ease_out"], [2, 0, "ease_in_out"], [3, 2], [4, 0]]
 }
 Animation slide { tracks: [move] }
 

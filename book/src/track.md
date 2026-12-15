@@ -13,7 +13,7 @@ Spatial hinge {
 Track turn {
     target: hinge
     parameter: "rotation_y"
-    keys: [[0 0 "ease_in"] [1 90] [2 0]]
+    keys: [[0, 0, "ease_in"], [1, 90], [2, 0]]
 }
 Animation open { tracks: [turn] }
 
@@ -56,8 +56,8 @@ dimensions and material properties cannot be animated.
 
 Write at least one key. Times are nonnegative seconds and
 must strictly increase after [Float conversion](types.md#bounds-and-precision).
-Values must be numbers in the units above. Use `[time value]` for a linear
-transition or `[time value "mode"]` to choose how the value changes from
+Values must be numbers in the units above. Use `[time, value]` for a linear
+transition or `[time, value, "mode"]` to choose how the value changes from
 this key to the next. Each key starts with its own default of `"linear"`.
 
 - `"linear"` keeps a constant speed.
@@ -75,7 +75,7 @@ One key holds a constant value.
 Axes can use different times. Puppet combines them into a single channel for
 each animated transform property in the GLB.
 
-To turn a full circle, use `[[0 0] [1 360]]`. Puppet inserts intermediate
+To turn a full circle, use `[[0, 0], [1, 360]]`. Puppet inserts intermediate
 orientations so the viewer follows the turn. Simultaneous rotations on several
 axes approximate the angle curves with short quaternion arcs. Split
 very large turns across more keys if an interval needs over 4096 steps. Spread

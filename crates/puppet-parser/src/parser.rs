@@ -1,4 +1,4 @@
-use chumsky::{input::ValueInput, prelude::*};
+use chumsky::{error::RichPattern, input::ValueInput, prelude::*};
 
 use crate::{
     Diagnostic, DiagnosticCode,
@@ -31,7 +31,7 @@ where
     .labelled("value");
     let value = recursive(|value| {
         let array = value
-            .repeated()
+            .separated_by(just(Token::Punct(',')))
             .collect()
             .delimited_by(just(Token::Punct('[')), just(Token::Punct(']')))
             .map(Value::Array);
@@ -74,10 +74,12 @@ fn check_tokens(tokens: &[(Token<'_>, Span)]) -> Result<(), Vec<Diagnostic>> {
                     Diagnostic::new(
                         DiagnosticCode::InvalidSyntax,
                         *span,
-                        "Missing whitespace between values",
+                        "Missing separator between values",
                     )
                     .with_label("expected a separator before this value")
-                    .with_help("Separate consecutive values with whitespace or a comment."),
+                    .with_help(
+                        "Separate array elements with commas and properties with whitespace.",
+                    ),
                 ]);
             }
             scalar_end = Some(span.end);
@@ -109,23 +111,34 @@ pub(crate) fn parse_tokens(
             source: eof.context,
             blocks,
         })
-        .map_err(|errors| {
-            errors
-                .into_iter()
-                .map(|error| {
-                    let label = if error.found().is_some() {
-                        "unexpected token"
-                    } else {
-                        "unexpected end of file"
-                    };
-                    Diagnostic::new(
-                        DiagnosticCode::InvalidSyntax,
-                        *error.span(),
-                        error.to_string(),
-                    )
-                    .with_label(label)
-                    .with_help("Check the surrounding braces, brackets and colons.")
-                })
-                .collect()
-        })
+        .map_err(|errors| errors.into_iter().map(syntax_diagnostic).collect())
+}
+
+fn syntax_diagnostic(error: Rich<'_, Token<'_>, Span>) -> Diagnostic {
+    let label = if error.found().is_some() {
+        "unexpected token"
+    } else {
+        "unexpected end of file"
+    };
+    let expects_comma = error.expected().any(
+        |expected| matches!(expected, RichPattern::Token(token) if **token == Token::Punct(',')),
+    );
+    let help = match error.found() {
+        Some(Token::Punct(',')) => {
+            "Use commas only between array elements. Separate properties with whitespace."
+        }
+        Some(Token::Punct(']')) => "Check for a trailing comma or an extra closing bracket.",
+        None | Some(Token::Punct('}')) if expects_comma => {
+            "Close the array with ']' after the last element."
+        }
+        _ if expects_comma => "Separate array elements with commas, including nested arrays.",
+        _ => "Check the surrounding braces, brackets and colons.",
+    };
+    Diagnostic::new(
+        DiagnosticCode::InvalidSyntax,
+        *error.span(),
+        error.to_string(),
+    )
+    .with_label(label)
+    .with_help(help)
 }

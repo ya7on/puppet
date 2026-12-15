@@ -82,7 +82,8 @@ Model { input: part output: "syntax.glb" }
 
 A `//` comment starts anywhere between tokens and ends at the next line
 break or the end of the file. Unicode line and paragraph separators also
-end a comment. Commas and semicolons produce [P001](errors.md#p001).
+end a comment. Use commas only between [array elements](types.md#arrays).
+Commas between properties and semicolons produce [P001](errors.md#p001).
 
 ## Grammar
 
@@ -97,7 +98,7 @@ class    = "Object" | "Spatial" | "Box" | "Prism" | "Plane" | "Cylinder" | "Sphe
 property = name ":" value
 value    = number | color | name | string | array
 string   = double-quote character* double-quote
-array    = "[" value* "]"
+array    = "[" (value ("," value)*)? "]"
 name     = [A-Za-z_][A-Za-z0-9_]*
 number   = "-"? [0-9]+ ("." [0-9]+)?
 color    = "#" hex hex hex hex hex hex

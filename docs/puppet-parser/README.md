@@ -20,7 +20,7 @@ block    = identifier identifier? "{" item* "}"
 item     = block | identifier ":" value
 value    = number | identifier | color | string | array
 string   = double-quote character* double-quote
-array    = "[" value* "]"
+array    = "[" (value ("," value)*)? "]"
 color    = "#" hex hex hex hex hex hex
 hex      = digit | "a" … "f" | "A" … "F"
 identifier = [A-Za-z_][A-Za-z0-9_]*
@@ -54,7 +54,9 @@ Braces and colons can touch adjacent tokens, as in `Sphere{radius:1 position_x:-
 Square brackets delimit arrays. `Value::Array` preserves element order
 and each element's own span, including for nested arrays. Element types
 and lengths belong to semantic analysis. Brackets can touch other tokens.
-Consecutive scalar elements require whitespace or a comment. Commas are invalid.
+Separate elements with exactly one comma at every depth. Whitespace and
+comments can surround the comma. Empty arrays and single elements need
+no comma. Leading, trailing and repeated commas produce `P001`.
 
 ## Diagnostics
 

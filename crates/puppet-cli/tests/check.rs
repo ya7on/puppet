@@ -118,14 +118,14 @@ fn reports_the_same_input_errors_as_bake() {
         (
             Some(
                 r#"Sphere ball {radius:1} Animation {tracks:[t]}
-            Track t {target:ball parameter:"rotation_y" keys:[[1 0][1.0000001 360]]}"#,
+            Track t {target:ball parameter:"rotation_y" keys:[[1, 0], [1.0000001, 360]]}"#,
             ),
             "P005",
         ),
         (
             Some(
                 r#"Sphere ball {radius:1} Animation {tracks:[t]}
-            Track t {target:ball parameter:"rotation_y" keys:[[0 0][1 491521]]}"#,
+            Track t {target:ball parameter:"rotation_y" keys:[[0, 0], [1, 491521]]}"#,
             ),
             "P005",
         ),

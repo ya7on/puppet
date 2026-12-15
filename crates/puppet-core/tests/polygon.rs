@@ -10,7 +10,7 @@ fn meshes(points: &str) -> puppet_core::Scene<Mesh> {
 
 #[test]
 fn local_points_stay_relative_to_the_authored_origin() {
-    let doc = parse("ExtrudedPolygon step {points:[[0 0][2 0][0 1.5]] height:0.2 position_x:3 material:clay} Material clay {}").unwrap();
+    let doc = parse("ExtrudedPolygon step {points:[[0, 0], [2, 0], [0, 1.5]] height:0.2 position_x:3 material:clay} Material clay {}").unwrap();
     let analysis = analyze_scene(&doc).unwrap();
     assert!(analysis.warnings().is_empty(), "the material is used");
     let scene = analysis.into_scene();
@@ -38,19 +38,23 @@ fn invalid_contours_point_to_the_offending_input() {
         ("1", "1", "array"),
         ("[0]", "0", "array"),
         ("[]", "[]", "three"),
-        ("[[0 0][0 1]]", "[[0 0][0 1]]", "three"),
-        ("[[0 0][0 1 0][1 0]]", "[0 1 0]", "two"),
-        ("[[0 0][0 name][1 0]]", "name", "number"),
-        ("[[0 0][0 1][1 0][0 0]]", "[0 0]", "coincide"),
+        ("[[0, 0], [0, 1]]", "[[0, 0], [0, 1]]", "three"),
+        ("[[0, 0], [0, 1, 0], [1, 0]]", "[0, 1, 0]", "two"),
+        ("[[0, 0], [0, name], [1, 0]]", "name", "number"),
+        ("[[0, 0], [0, 1], [1, 0], [0, 0]]", "[0, 0]", "coincide"),
         (
-            "[[0 0][1 0][1.00000001 0][0 1]]",
-            "[1.00000001 0]",
+            "[[0, 0], [1, 0], [1.00000001, 0], [0, 1]]",
+            "[1.00000001, 0]",
             "coincide",
         ),
-        ("[[0 0][1 0][2 0]]", "[0 0]", "overlap"),
-        ("[[0 0][2 0][1 0][0 1]]", "[2 0]", "overlap"),
-        ("[[0 0][2 2][2 0][0 2]]", "[2 0]", "intersects"),
-        ("[[0 0][2 0][2 2][1 0][0 2]]", "[2 2]", "intersects"),
+        ("[[0, 0], [1, 0], [2, 0]]", "[0, 0]", "overlap"),
+        ("[[0, 0], [2, 0], [1, 0], [0, 1]]", "[2, 0]", "overlap"),
+        ("[[0, 0], [2, 2], [2, 0], [0, 2]]", "[2, 0]", "intersects"),
+        (
+            "[[0, 0], [2, 0], [2, 2], [1, 0], [0, 2]]",
+            "[2, 2]",
+            "intersects",
+        ),
     ] {
         let source = format!("ExtrudedPolygon {{height:1 points:{literal}}}");
         let doc = parse(&source).unwrap();
@@ -82,10 +86,10 @@ fn height_and_points_are_both_required_and_checked_independently() {
 
 #[test]
 fn concave_caps_cover_only_the_l_shape_and_share_a_closed_rim_in_either_order() {
-    let scene = meshes("[0 0][2 0][2 1][1 1][1 2][0 2]");
+    let scene = meshes("[0, 0], [2, 0], [2, 1], [1, 1], [1, 2], [0, 2]");
     assert_eq!(
         scene,
-        meshes("[0 0][0 2][1 2][1 1][2 1][2 0]"),
+        meshes("[0, 0], [0, 2], [1, 2], [1, 1], [2, 1], [2, 0]"),
         "reversing winding"
     );
     let shape = scene.nodes()[0].geometry().unwrap();
@@ -113,9 +117,14 @@ fn concave_caps_cover_only_the_l_shape_and_share_a_closed_rim_in_either_order() 
 
 #[test]
 fn triangular_and_collinear_rims_have_no_degenerate_faces() {
-    assert_surface(meshes("[0 0][2 0][0 2]").nodes()[0].geometry().unwrap(), 2.);
     assert_surface(
-        meshes("[0 0][1 0][2 0][2 1][0 1]").nodes()[0]
+        meshes("[0, 0], [2, 0], [0, 2]").nodes()[0]
+            .geometry()
+            .unwrap(),
+        2.,
+    );
+    assert_surface(
+        meshes("[0, 0], [1, 0], [2, 0], [2, 1], [0, 1]").nodes()[0]
             .geometry()
             .unwrap(),
         2.,
@@ -151,7 +160,7 @@ fn assert_surface(mesh: &Mesh, expected_area: f32) {
 #[test]
 fn wide_contours_keep_finite_normals_and_uvs() {
     let max = f32::MAX;
-    let scene = meshes(&format!("[-{max} 0][{max} 0][0 1]"));
+    let scene = meshes(&format!("[-{max}, 0], [{max}, 0], [0, 1]"));
     let mesh = scene.nodes()[0].geometry().unwrap();
     assert!(
         mesh.normals.iter().flatten().all(|x| x.is_finite()),

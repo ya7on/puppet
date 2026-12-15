@@ -16,13 +16,13 @@ const RIG: &str = r#"
         }
         Spatial tail {}
     }
-    Track lift { target:head parameter:"position_x" keys:[[0 1] [1 2]] }
-    Track blink { target:eye parameter:"scale_y" keys:[[0 1] [1 0.5]] }
-    Track turn { target:tail parameter:"rotation_y" keys:[[0 0] [1 15]] }
-    Track move { target:parent parameter:"position_y" keys:[[0 0] [1 3]] }
+    Track lift { target:head parameter:"position_x" keys:[[0, 1], [1, 2]] }
+    Track blink { target:eye parameter:"scale_y" keys:[[0, 1], [1, 0.5]] }
+    Track turn { target:tail parameter:"rotation_y" keys:[[0, 0], [1, 15]] }
+    Track move { target:parent parameter:"position_y" keys:[[0, 0], [1, 3]] }
     Animation rise { tracks:[lift] }
     Animation close { tracks:[blink] }
-    Animation mixed { tracks:[blink turn] }
+    Animation mixed { tracks:[blink, turn] }
     Animation jump { tracks:[move] }
 "#;
 

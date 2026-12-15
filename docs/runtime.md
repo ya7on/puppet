@@ -8,8 +8,8 @@
    decodes quoted strings, rejects malformed numbers such as `1height` and malformed colors such as
    `#FFF` with `P001`, then builds an ordered AST of
    blocks and properties. Numeric literals retain their exact spelling.
-   Square brackets delimit arrays. Commas and combined array and block
-   nesting beyond 32 levels produce `P001`.
+   Square brackets delimit arrays. Missing or misplaced commas between
+   elements and combined array and block nesting beyond 32 levels produce `P001`.
 3. [puppet-core](puppet-core/README.md) resolves built-in inheritance on first
    use, validates constraints and typed defaults, and checks that each registered
    class has a conversion that handles all its properties. Later compilations

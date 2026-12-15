@@ -11,29 +11,29 @@ Spatial assembly {
     }
 
     Animation jump {
-        tracks: [lift squash spin]
+        tracks: [lift, squash, spin]
 
         Track lift {
             target: character
             parameter: "position_y"
             keys: [
-                [0 0.5] [0.1 0.35]
-                [0.2 0.6 "ease_out"]
-                [0.5 2 "ease_in"]
-                [0.8 0.6] [0.9 0.35] [1 0.5]
+                [0, 0.5], [0.1, 0.35],
+                [0.2, 0.6, "ease_out"],
+                [0.5, 2, "ease_in"],
+                [0.8, 0.6], [0.9, 0.35], [1, 0.5]
             ]
         }
 
         Track squash {
             target: character
             parameter: "scale_y"
-            keys: [[0 1] [0.1 0.7] [0.2 1.2] [0.4 1] [0.6 1] [0.8 1.2] [0.9 0.7] [1 1]]
+            keys: [[0, 1], [0.1, 0.7], [0.2, 1.2], [0.4, 1], [0.6, 1], [0.8, 1.2], [0.9, 0.7], [1, 1]]
         }
 
         Track spin {
             target: character
             parameter: "rotation_y"
-            keys: [[0.2 0] [0.8 360]]
+            keys: [[0.2, 0], [0.8, 360]]
         }
     }
 }

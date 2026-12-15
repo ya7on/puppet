@@ -43,7 +43,7 @@ the selected branch gives [P005](errors.md#p005).
 
 ```puppet
 Sphere bead { radius: 0.2 }
-Track lift { target: bead parameter: "position_y" keys: [[0 0.2] [1 1]] }
+Track lift { target: bead parameter: "position_y" keys: [[0, 0.2], [1, 1]] }
 Animation rise { tracks: [lift] }
 Model { input: bead animations: [rise] output: "bead.glb" }
 ```

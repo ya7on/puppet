@@ -52,10 +52,7 @@ pub(super) fn diagnostic(error: LexError<'_>) -> Diagnostic {
     {
         return Diagnostic::new(code, span, format!("Unrecognized character {found:?}"))
             .with_label("unexpected character")
-            .with_help(match found {
-                ',' => "Separate properties and array elements with whitespace.",
-                _ => "Remove this character or start a comment with //.",
-            });
+            .with_help("Remove this character or start a comment with //.");
     }
     Diagnostic::new(code, span, error.to_string())
         .with_label("incomplete token")

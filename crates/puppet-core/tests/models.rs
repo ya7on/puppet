@@ -53,7 +53,7 @@ fn output_paths_and_model_references_are_validated_without_a_filesystem() {
             "Expected Animation",
         ),
         (
-            r#"Model {input:ball output:"a" animations:[rise rise]}"#,
+            r#"Model {input:ball output:"a" animations:[rise, rise]}"#,
             "Duplicate animation",
         ),
         (
@@ -69,7 +69,7 @@ fn output_paths_and_model_references_are_validated_without_a_filesystem() {
             Sphere ball {{radius:1}}
             Sphere other {{radius:1}}
             Animation rise {{tracks:[lift]}}
-            Track lift {{target:ball parameter:"position_y" keys:[[0 1]]}}"#
+            Track lift {{target:ball parameter:"position_y" keys:[[0, 1]]}}"#
         ))
         .unwrap();
         let errors = analyze(&doc).unwrap_err();

@@ -1,5 +1,5 @@
 Plane tile { width: 2 depth: 1 }
-Track turn { target: tile parameter: "rotation_z" keys: [[0 0] [2 720] [3 360]] }
+Track turn { target: tile parameter: "rotation_z" keys: [[0, 0], [2, 720], [3, 360]] }
 Animation spin { tracks: [turn] }
 
 Model { input: tile animations: [spin] output: "model.glb" }

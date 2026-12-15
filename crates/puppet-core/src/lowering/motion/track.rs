@@ -95,7 +95,7 @@ fn read_keys(
     if items.is_empty() {
         return Err(Box::new(
             invalid(input.span, "Empty key list")
-                .with_help("Supply at least one [time value] key."),
+                .with_help("Supply at least one [time, value] key."),
         ));
     }
     let mut keys = Vec::with_capacity(items.len());
@@ -116,7 +116,7 @@ fn read_keys(
                         item.span,
                         "Expected a time and value pair with an optional mode",
                     )
-                    .with_help(r#"Write [time value] or [time value "mode"]."#),
+                    .with_help(r#"Write [time, value] or [time, value, "mode"]."#),
                 ));
             }
         };
