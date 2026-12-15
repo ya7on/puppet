@@ -98,6 +98,22 @@ CI uploads the LCOV report to [Codecov](https://app.codecov.io/gh/ya7on/puppet)
 even when coverage falls below 95%. Codecov requires authentication for
 repository branches, so CI uses GitHub OIDC. The README badge tracks `master`.
 
+## Property tests
+
+The `properties` integration tests use `proptest` for polygon winding,
+animation key times and RGB8 buffers with trailing bytes. Run more cases
+with a reproducible seed from the workspace root.
+
+```sh
+PROPTEST_CASES=2048 PROPTEST_RNG_SEED=15829 cargo test --locked -p puppet-core -p puppet-texture --test properties
+```
+
+On failure, inspect the minimized input. The runner saves the seed in
+`tests/properties.regressions` in the affected crate and replays saved
+cases before new ones. Keep regression files with the fix. If the input
+strategy changes, capture the example in a focused test as well, since
+the same seed can then generate a different input.
+
 ## GLB golden tests
 
 The [CLI integration tests](../crates/puppet-cli/tests/golden/main.rs) run as
