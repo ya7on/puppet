@@ -33,9 +33,9 @@ golden_tests! {
         bin: "e8430f675903dcc60232f7fed6cdc78985f6aa183234dae17ee0781668a61a57",
     },
     nested_local => Hashes {
-        glb: "dfdf7657590ed25748f20ce7cd04a854b3fdd1fc9fa868616629a111c1128cf0",
-        json: "3d4d8bd2ddb055ba7b5b48a71d52362baf60b382940195385b5668b7679cfba2",
-        bin: "c336b7bd7a5f05806bc45fdbcadfd327962c8781fc8279fe3257149758ddf38d",
+        glb: "23719a872fcd86337429f369b11386a85e35786b08b3c7062a33f5ebf7360783",
+        json: "11d23c7a83b273da84fa747f30172d7fb56584ad42467897a9ccc7014a59fb11",
+        bin: "f821acb868028712236d23b4db4b32ac6b420b8df687498c0f8815e86b235bfb",
     },
     object_only => BOX,
     passthrough => Hashes {

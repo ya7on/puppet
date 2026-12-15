@@ -5,7 +5,8 @@ use crate::{
         HEIGHT, KEYS, LEFT_TO_RIGHT, MATERIAL, MATERIAL_REF, MAX_SEGMENTS, METALLIC,
         METALLIC_TEXTURE, MIN_SEGMENTS, OBJECT, PARAMETER, PLANE, POINTS, POSITION, PRISM, RADIUS,
         RADIUS_BOTTOM, RADIUS_INNER, RADIUS_OUTER, RADIUS_TOP, ROTATION, ROUGHNESS,
-        ROUGHNESS_TEXTURE, SCALE, SEGMENTS, SPATIAL, SPHERE, TARGET, TORUS, TRACK, TRACKS, WIDTH,
+        ROUGHNESS_TEXTURE, SCALE, SEGMENTS, SMOOTH_FACES, SPATIAL, SPHERE, TARGET, TORUS, TRACK,
+        TRACKS, WIDTH,
     },
     classes::{
         ANIMATIONS, BLEND, BLEND_A, BLEND_B, CELL_SCALE, FACTOR, MIX, MODEL, MODEL_INPUT, NOISE,
@@ -281,17 +282,21 @@ impl Plan {
     }
 
     fn bind_round(class: &ResolvedClass) -> Result<Self, BindingError> {
-        let (slots, radius, height, segments) = if class.name == CAPSULE.name {
-            let (slots, [radius, height, segments]) =
-                bind_slots(class, [RADIUS.name, HEIGHT.name, SEGMENTS.name])?;
-            (slots, radius, Some(height), segments)
+        let (slots, radius, height, segments, smooth_faces) = if class.name == CAPSULE.name {
+            let (slots, [radius, height, segments, smooth_faces]) = bind_slots(
+                class,
+                [RADIUS.name, HEIGHT.name, SEGMENTS.name, SMOOTH_FACES.name],
+            )?;
+            (slots, radius, Some(height), segments, smooth_faces)
         } else {
-            let (slots, [radius, segments]) = bind_slots(class, [RADIUS.name, SEGMENTS.name])?;
-            (slots, radius, None, segments)
+            let (slots, [radius, segments, smooth_faces]) =
+                bind_slots(class, [RADIUS.name, SEGMENTS.name, SMOOTH_FACES.name])?;
+            (slots, radius, None, segments, smooth_faces)
         };
         if !is_radius(&class.parameters[radius], 0.0_f32.next_up())
             || height.is_some_and(|index| !is_length(&class.parameters[index]))
             || !is_segment_count(&class.parameters[segments])
+            || class.parameters[smooth_faces] != SMOOTH_FACES
         {
             return Err(BindingError::IncompatiblePrimitive(class.name));
         }
@@ -301,17 +306,26 @@ impl Plan {
                 radius,
                 height,
                 segments,
+                smooth_faces,
             },
         })
     }
 
     fn bind_torus(class: &ResolvedClass) -> Result<Self, BindingError> {
-        let (slots, [radius_inner, radius_outer, segments]) =
-            bind_slots(class, [RADIUS_INNER.name, RADIUS_OUTER.name, SEGMENTS.name])?;
+        let (slots, [radius_inner, radius_outer, segments, smooth_faces]) = bind_slots(
+            class,
+            [
+                RADIUS_INNER.name,
+                RADIUS_OUTER.name,
+                SEGMENTS.name,
+                SMOOTH_FACES.name,
+            ],
+        )?;
         if ![radius_inner, radius_outer]
             .into_iter()
             .all(|i| is_radius(&class.parameters[i], 0.0_f32.next_up()))
             || !is_segment_count(&class.parameters[segments])
+            || class.parameters[smooth_faces] != SMOOTH_FACES
         {
             return Err(BindingError::IncompatiblePrimitive(class.name));
         }
@@ -321,24 +335,27 @@ impl Plan {
                 radius_inner,
                 radius_outer,
                 segments,
+                smooth_faces,
             },
         })
     }
 
     fn bind_cylinder(class: &ResolvedClass) -> Result<Self, BindingError> {
-        let (slots, [radius_top, radius_bottom, height, segments]) = bind_slots(
+        let (slots, [radius_top, radius_bottom, height, segments, smooth_faces]) = bind_slots(
             class,
             [
                 RADIUS_TOP.name,
                 RADIUS_BOTTOM.name,
                 HEIGHT.name,
                 SEGMENTS.name,
+                SMOOTH_FACES.name,
             ],
         )?;
         if !is_length(&class.parameters[height])
             || !is_radius(&class.parameters[radius_top], 0.)
             || !is_radius(&class.parameters[radius_bottom], 0.)
             || !is_segment_count(&class.parameters[segments])
+            || class.parameters[smooth_faces] != SMOOTH_FACES
         {
             return Err(BindingError::IncompatiblePrimitive(class.name));
         }
@@ -349,6 +366,7 @@ impl Plan {
                 radius_bottom,
                 height,
                 segments,
+                smooth_faces,
             },
         })
     }

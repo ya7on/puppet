@@ -64,6 +64,7 @@ Optional instance names are unique across the document.
 | `radius` | Float | Required | Positive sphere or capsule radius in meters |
 | `radius_inner`, `radius_outer` | Float | Required | Positive torus radii in meters, inner smaller than outer |
 | `segments` | Int | Default `32` | Segments around a cylinder, sphere, capsule or torus, 3 through 256 |
+| `smooth_faces` | Bool | Default `true` | Smooth sphere, capsule, torus and cylinder surfaces except cylinder caps |
 | `position_x`, `position_y`, `position_z` | Float | Default `0` per axis | Local origin in meters |
 | `rotation_x`, `rotation_y`, `rotation_z` | Float | Default `0` per axis | Intrinsic YXZ rotation in degrees |
 | `scale_x`, `scale_y`, `scale_z` | Float | Default `1` per axis | Positive local scale factors |
@@ -78,7 +79,7 @@ Optional instance names are unique across the document.
 Each [parameter](../../crates/puppet-core/src/parameter.rs) declares a name,
 a semantic `Type`, a `Requirement` and a list of constraints.
 The validator selects a [literal conversion](../../crates/puppet-core/src/types.rs)
-for numbers and colors. Only `Ref<T>` requires a symbol lookup. Both paths
+for numbers, booleans and colors. Only `Ref<T>` requires a symbol lookup. Both paths
 produce a typed `Value`. The [ID types](../../crates/puppet-core/src/ids.rs)
 let values identify an instance independently of the tree's storage layout.
 
@@ -88,6 +89,7 @@ let values identify an instance independently of the tree's storage layout.
 | String | Double-quoted UTF-8 | Index into borrowed strings in the tree |
 | Any | Any literal or reference | Concrete value, recursively for arrays |
 | Float | Integer or decimal literal | Finite IEEE 754 binary32 (`f32`) |
+| Bool | Lowercase identifiers `true` and `false` in Bool slots | Rust `bool` |
 | Color | `#RRGGBB` | `Color([u8; 3])` in sRGB |
 | `Ref<T>` | File-wide identifier | Tree-local `InstanceId` |
 | Int | Integer literal only, so `1.0` is invalid | Exact signed `i64`, −9223372036854775808 through 9223372036854775807 |
@@ -112,7 +114,7 @@ value. A defaulted parameter uses its declared value on omission. Defaults
 already have a runtime type and must match it exactly, contain only finite
 numbers and pass every constraint. For example, `Cylinder.segments` takes an Int with a
 default of 32. Writing `32.0` produces `P005`.
-Array, color and reference parameters cannot have numeric bounds. Arrays, strings and references
+Array, Bool, color and reference parameters cannot have numeric bounds. Arrays, strings and references
 cannot have registry defaults because their indices belong to one document.
 
 ## Diagnostics
@@ -260,6 +262,7 @@ segment count as `u32`. `Primitive::Sphere` and `Primitive::Capsule` store
 one radius and the segment count. Only the capsule also stores a height.
 `Primitive::ExtrudedPolygon` preserves the ordered `Vec<[f32; 2]>` and height.
 `Primitive::Torus` stores both radii and the segment count.
+All four variants with a segment count also store `smooth_faces: bool`.
 Classes can share a
 conversion plan while retaining distinct identities in the HIR.
 For a shape, use the `MaterialId` from `node.material()` to read
@@ -384,23 +387,29 @@ both caps and assigns a separate flat quad to each edge. The UV seam starts
 at the first point. The sides use the upper half in proportion to edge length,
 the bottom the lower left quarter and the top the lower right.
 
+Spheres, capsules, tori and cylinder sides use smooth normals by default.
+With `smooth_faces: false` each triangle uses its outward normal computed
+in `f64` from the rounded mesh positions. The sphere, capsule and torus
+meshes split triangle corners, retaining the same positions and UVs.
+
 [Cylinder meshes](../../crates/puppet-core/src/mesh/cylinder.rs) have a
 vertical Y axis and ends at ±half the height. Each nonzero end has a closed
-triangle fan. Separate side vertices carry
-flat outward normals computed in `f64` from the rounded mesh positions.
-Each side triangle uses its rim edge as the first vector of the cross
-product. Two triangles share vertices only when their stored normals agree.
+triangle fan with a constant ±Y normal. Smooth side normals follow the
+radial direction and the slope between the rims. Each cone tip uses the
+angular midpoint of its sector. In flat mode each side triangle uses its
+rim edge as the first vector of the cross product. Two triangles share
+vertices only when their stored normals agree.
 Two rings produce four triangles per segment, including both caps. A zero
 radius replaces one ring with a tip, leaving two triangles per segment.
 The [tower example](../../examples/cylinder.puppet) combines a box, a
 tapered base, a straight cylinder and a cone.
 
 [Spheres and capsules](../../crates/puppet-core/src/mesh/round.rs) share
-a smooth surface with one copy of each pole per sector. Each hemisphere spans
+a ring layout with one copy of each pole per sector. Each hemisphere spans
 `ceil(segments / 4)` latitude bands. The hemisphere centers lie on Y at
 ±(half the height − radius). When the centers coincide, both halves share
 one equator and the result is a sphere. Otherwise the mesh connects two
-equators with a straight section. Normals point away from the corresponding
+equators with a straight section. Smooth normals point away from the corresponding
 hemisphere center and meet continuously at the equators.
 
 ## Texture coordinates
@@ -422,7 +431,7 @@ At equal height and diameter both shapes still generate identical meshes.
 
 A [torus](../../examples/torus.puppet) sweeps a circle of diameter
 `radius_outer - radius_inner` around Y. Its profile has
-`4 × ceil(segments / 8)` sides. The smooth surface shares ring construction
+`4 × ceil(segments / 8)` sides. The surface shares ring construction
 and indexing with spheres. U wraps at the back and V wraps at the inner wall.
 
 Run `cargo test -p puppet-core` for registry, validation, lowering and mesh tests.

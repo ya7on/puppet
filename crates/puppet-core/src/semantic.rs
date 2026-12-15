@@ -228,6 +228,7 @@ where
                 };
                 self.convert(name, concrete, input)
             }
+            Type::Bool => types::boolean(name, input, &mut self.errors).map(Value::Bool),
             Type::Float => types::float(name, input, &mut self.errors).map(Value::Float),
             Type::Int => types::integer(name, input, &mut self.errors).map(Value::Int),
             Type::Color => types::color(name, input, &mut self.errors).map(Value::Color),

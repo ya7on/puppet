@@ -152,6 +152,11 @@ like `2` or `0.5` without units or exponents. Round shapes accept an
 integer `segments` from 3 to 256 (default `32`). See
 [numeric limits](https://ya7on.github.io/puppet/types.html#bounds-and-precision).
 
+`Sphere`, `Capsule`, `Cylinder` and `Torus` use smooth shading by default
+(`smooth_faces: true`). Set [`smooth_faces: false`](https://ya7on.github.io/puppet/properties.html#smooth_faces)
+to show individual faces without changing the outline. Cylinder caps always
+stay flat. For a hexagonal column, use `segments: 6` and `smooth_faces: false`.
+
 ## Group parts
 
 Use `Object` to organize declarations and `Spatial` to move several parts together.

@@ -9,6 +9,7 @@ Puppet has no type annotations or arithmetic expressions.
 | --- | --- | --- |
 | [`Float`](#numeric-types) | `radius: 1.25` | Lengths, positions, angles, scale factors, [`metallic`](material.md#metallic) and [`roughness`](material.md#roughness) |
 | [`Int`](#numeric-types) | `segments: 8` | [Segment counts](properties.md#segments), pixel counts and [seeds](noise.md#seed) |
+| [`Bool`](#booleans) | `smooth_faces: false` | [Shading](properties.md#smooth_faces) on round shapes |
 | [`Color`](#colors) | `albedo_color: #16876D` | The color of a [material](material.md) |
 | [`Ref<Material>`](#references) | `material: jade` | A shape's [material reference](names.md#references) |
 | [`String`](#strings) | `parameter: "position_y"` | [Property name](track.md#parameter), [output](resource.md#output) or [texture path](material.md#texture-files) |
@@ -17,6 +18,13 @@ Puppet has no type annotations or arithmetic expressions.
 | [`Any`](#any) | `[0 1.5]` contains an integer and a decimal | Elements of a [key](track.md#keys) |
 | [`Ref<Object>`](#references) | `target: ball` | [Track target](track.md#target) |
 | [`Array<T>`](#arrays) | `points: [[0 0] [1 0] [0 1]]` | [Polygon outlines](extruded-polygon.md#points), track lists and keys |
+
+## Booleans
+
+A **Bool** accepts `true` or `false` in lowercase without quotes.
+For example, write `smooth_faces: false` for flat shading. Using `0`,
+`False` or `"false"` gives [P005](errors.md#p005). In a reference
+property, `true` and `false` still refer to objects with those names.
 
 ## Strings
 

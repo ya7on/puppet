@@ -104,6 +104,7 @@ color    = "#" hex hex hex hex hex hex
 hex      = [0-9a-fA-F]
 ```
 
+The spellings `true` and `false` match `name` and act as [booleans](types.md#booleans) in Bool properties.
 See [strings](types.md#strings) for characters and escapes. Quoted text in the grammar is literal. Unquoted brackets match one character in a range.
 `|` separates alternatives, `?` means optional, `*` means zero or more,
 and `+` means one or more. Whitespace and comments are omitted.

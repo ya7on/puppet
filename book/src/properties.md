@@ -12,7 +12,7 @@ work directly on each shape.
 | Dimensions | [`width`](#width) · [`height`](#height) · [`depth`](#depth) |
 | Prism ridge | [`left_to_right`](#left_to_right) |
 | Polygon outline | [`points`](#points) |
-| Round shapes | [`radius`](#radius) · [`radius_top`](#radius_top) · [`radius_bottom`](#radius_bottom) · [`segments`](#segments) |
+| Round shapes | [`radius`](#radius) · [`radius_top`](#radius_top) · [`radius_bottom`](#radius_bottom) · [`segments`](#segments) · [`smooth_faces`](#smooth_faces) |
 | Torus radii | [`radius_inner`](#radius_inner) · [`radius_outer`](#radius_outer) |
 | Position | [`position_x`](#position_x) · [`position_y`](#position_y) · [`position_z`](#position_z) |
 | Rotation | [`rotation_x`](#rotation_x) · [`rotation_y`](#rotation_y) · [`rotation_z`](#rotation_z) |
@@ -150,10 +150,35 @@ Use a whole number such as `8`. See [why `8.0` fails](values.md#segments).
 
 | Class | What changes |
 | --- | --- |
-| [Cylinder](cylinder.md#segments) | Number of flat sides around the shape. |
+| [Cylinder](cylinder.md#segments) | Number of sides around the shape. |
 | [Sphere](sphere.md#segments) | Divisions around the equator. More segments also increase detail toward the poles. |
 | [Capsule](capsule.md#segments) | Divisions around the middle and both ends. The ends follow the sphere's rule. |
 | [Torus](torus.md#segments) | Divisions around the hole. The tube uses half as many, rounded up to a multiple of four. |
+
+## smooth_faces
+
+[Bool](types.md#booleans) · Default `true`. Applies to
+[Sphere](sphere.md#smooth_faces), [Capsule](capsule.md#smooth_faces),
+[Cylinder](cylinder.md#smooth_faces) and [Torus](torus.md#smooth_faces).
+
+Set `smooth_faces: false` to give each triangle a single surface normal.
+Cylinder caps always stay flat. Both modes keep the same outline, triangle
+count and [UV layout](uv.md#round-shapes). Compare these two columns
+under the same light.
+
+```puppet
+Spatial columns {
+    Cylinder round {
+        radius_top: 1 radius_bottom: 1 height: 3
+        segments: 6 position_x: -1.5
+    }
+    Cylinder faceted {
+        radius_top: 1 radius_bottom: 1 height: 3
+        segments: 6 position_x: 1.5 smooth_faces: false
+    }
+}
+Model { input: columns output: "columns.glb" }
+```
 
 <a id="position_y"></a><a id="position_z"></a>
 

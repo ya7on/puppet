@@ -25,7 +25,8 @@ fn mixed_model_keeps_class_order_positions_and_segment_defaults() {
             radius_top: 0.6,
             radius_bottom: 0.9,
             height: 0.4,
-            segments: 32
+            segments: 32,
+            smooth_faces: true,
         }
     );
     assert_eq!(
@@ -34,7 +35,8 @@ fn mixed_model_keeps_class_order_positions_and_segment_defaults() {
             radius_top: 0.6,
             radius_bottom: 0.6,
             height: 2.,
-            segments: 32
+            segments: 32,
+            smooth_faces: true,
         }
     );
     assert_eq!(
@@ -43,7 +45,8 @@ fn mixed_model_keeps_class_order_positions_and_segment_defaults() {
             radius_top: 0.,
             radius_bottom: 0.8,
             height: 1.,
-            segments: 8
+            segments: 8,
+            smooth_faces: false,
         }
     );
 }
@@ -208,7 +211,7 @@ fn flat_normals_are_perpendicular_to_the_exported_triangle_edges() {
         (f32::MAX, tiny, f32::MAX, 4),
     ] {
         let source = format!(
-            "Cylinder {{radius_top:{top} radius_bottom:{bottom} height:{height} segments:{n}}}"
+            "Cylinder {{radius_top:{top} radius_bottom:{bottom} height:{height} segments:{n} smooth_faces:false}}"
         );
         let scene = analyze_scene(&parse(&source).unwrap())
             .unwrap()
@@ -247,7 +250,7 @@ fn closed_flat_faces_follow_both_radii_with_outward_winding() {
         (1., 0., 9),
     ] {
         let source = format!(
-            "Cylinder part {{position_x:3 segments:{n} radius_bottom:{bottom} position_z:-1 height:4 radius_top:{top} position_y:2}}"
+            "Cylinder part {{position_x:3 smooth_faces:false segments:{n} radius_bottom:{bottom} position_z:-1 height:4 radius_top:{top} position_y:2}}"
         );
         let meshes = analyze_scene(&parse(&source).unwrap())
             .unwrap()

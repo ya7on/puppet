@@ -3,7 +3,7 @@ use crate::{
     Transform,
     classes::{
         BOX, CYLINDER, DEPTH, HEIGHT, POSITION, RADIUS_BOTTOM, RADIUS_TOP, ROTATION, SCALE,
-        SEGMENTS, SPATIAL, WIDTH,
+        SEGMENTS, SMOOTH_FACES, SPATIAL, WIDTH,
     },
     constraints::Constraint,
     parameter::{Parameter, Requirement},
@@ -509,8 +509,8 @@ fn cylinder_binding_requires_nonnegative_radii_and_bounded_segments() {
         ..SEGMENTS
     };
     for parameters in [
-        &[HEIGHT, BAD_RADIUS, RADIUS_BOTTOM, SEGMENTS],
-        &[HEIGHT, RADIUS_TOP, RADIUS_BOTTOM, BAD_COUNT],
+        &[HEIGHT, BAD_RADIUS, RADIUS_BOTTOM, SEGMENTS, SMOOTH_FACES],
+        &[HEIGHT, RADIUS_TOP, RADIUS_BOTTOM, BAD_COUNT, SMOOTH_FACES],
     ] {
         let registry = ClassRegistry::new(&[
             SPATIAL_ROOT,
@@ -545,7 +545,7 @@ fn cylinder_binding_accepts_equivalent_bounds_and_reordered_slots() {
         SPATIAL_ROOT,
         Class {
             parent: Some(SPATIAL.name),
-            parameters: &[COUNT, RADIUS_BOTTOM, HEIGHT, TOP],
+            parameters: &[COUNT, SMOOTH_FACES, RADIUS_BOTTOM, HEIGHT, TOP],
             ..CYLINDER
         },
     ])
@@ -561,7 +561,8 @@ fn cylinder_binding_accepts_equivalent_bounds_and_reordered_slots() {
             radius_top: 0.,
             radius_bottom: 2.,
             height: 3.,
-            segments: 32
+            segments: 32,
+            smooth_faces: true,
         }
     );
 }
@@ -720,10 +721,13 @@ fn round_shapes_require_positive_radii_and_compatible_height_and_segments() {
         ..HEIGHT
     };
     for (shape, parameters) in [
-        (SPHERE, &[ZERO_ALLOWED, SEGMENTS][..]),
-        (SPHERE, &[RADIUS, UNBOUNDED]),
-        (CAPSULE, &[RADIUS, OPTIONAL, SEGMENTS]),
-        (TORUS, &[RADIUS_INNER, RADIUS_OUTER, UNBOUNDED]),
+        (SPHERE, &[ZERO_ALLOWED, SEGMENTS, SMOOTH_FACES][..]),
+        (SPHERE, &[RADIUS, UNBOUNDED, SMOOTH_FACES]),
+        (CAPSULE, &[RADIUS, OPTIONAL, SEGMENTS, SMOOTH_FACES]),
+        (
+            TORUS,
+            &[RADIUS_INNER, RADIUS_OUTER, UNBOUNDED, SMOOTH_FACES],
+        ),
         (
             TORUS,
             &[
@@ -733,6 +737,7 @@ fn round_shapes_require_positive_radii_and_compatible_height_and_segments() {
                 },
                 RADIUS_OUTER,
                 SEGMENTS,
+                SMOOTH_FACES,
             ],
         ),
     ] {

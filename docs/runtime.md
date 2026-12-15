@@ -19,7 +19,8 @@
    checks each block's class and properties, recording child IDs separately.
    Lookup is case-sensitive. Any registered class can start a block.
    An unknown class such as `box` produces `P003`. Puppet still checks its
-   child declarations independently. The validator converts numeric and color literals directly and
+   child declarations independently. The validator reads `true` and `false` as booleans in Bool slots.
+   It converts numeric and color literals directly and
    consults the symbol table for references. A reference resolves to an
    instance ID when the target has the declared type or a subclass. Missing
    targets and type mismatches produce `P005`. The validator applies general
@@ -107,6 +108,9 @@
    local-space triangles while preserving names, hierarchy, local transforms and material IDs.
    Polygon meshes triangulate the local XZ outline and connect the caps
    at ±half the height with flat sides.
+   Spheres, capsules, cylinders and tori default to smooth shading.
+   Setting `smooth_faces: false` gives each triangle a flat normal.
+   Cylinder caps always have separate flat normals.
    Circular rings start at local −Z and advance toward −X. The mesh assigns
    a UV pair to each vertex and splits vertices at seams and poles.
 5. [puppet-gltf](puppet-gltf/README.md) builds a typed glTF document and packs

@@ -34,17 +34,20 @@ pub(crate) enum Plan {
         radius: usize,
         height: Option<usize>,
         segments: usize,
+        smooth_faces: usize,
     },
     Torus {
         radius_inner: usize,
         radius_outer: usize,
         segments: usize,
+        smooth_faces: usize,
     },
     Cylinder {
         radius_top: usize,
         radius_bottom: usize,
         height: usize,
         segments: usize,
+        smooth_faces: usize,
     },
 }
 
@@ -95,6 +98,7 @@ impl Plan {
                 radius_inner,
                 radius_outer,
                 segments,
+                ..
             } => {
                 if let (Some(inner), Some(outer)) =
                     (dimension(radius_inner), dimension(radius_outer))
@@ -117,6 +121,7 @@ impl Plan {
                 radius,
                 height,
                 segments,
+                ..
             } => {
                 if let Some(radius) = dimension(radius) {
                     round::validate(radius, height.and_then(dimension), count(segments), errors);
