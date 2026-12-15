@@ -85,7 +85,7 @@ let values identify an instance independently of the tree's storage layout.
 
 | Type | Accepted syntax | Representation |
 | --- | --- | --- |
-| `Array<T>` | Whitespace-separated elements in square brackets | Tree-local index into spanned, converted elements |
+| `Array<T>` | Comma-separated elements in square brackets | Tree-local index into spanned, converted elements |
 | String | Double-quoted UTF-8 | Index into borrowed strings in the tree |
 | Any | Any literal or reference | Concrete value, recursively for arrays |
 | Float | Integer or decimal literal | Finite IEEE 754 binary32 (`f32`) |

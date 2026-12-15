@@ -188,7 +188,7 @@ fn every_triangle_has_finite_in_range_unmirrored_uvs() {
              Cylinder {{radius_top:1 radius_bottom:0 height:4 segments:{n}}}
              Sphere {{radius:1 segments:{n}}}
              Prism {{width:2 height:1 depth:3 left_to_right:{ridge}}}
-             ExtrudedPolygon {{points:[[1 1][1 2][0 2][0 0][2 0][2 1]] height:1}}
+             ExtrudedPolygon {{points:[[1, 1], [1, 2], [0, 2], [0, 0], [2, 0], [2, 1]] height:1}}
              Torus {{radius_inner:1 radius_outer:2 segments:{n}}}
              Capsule {{radius:0.5 height:4 segments:{n}}}"
         ));

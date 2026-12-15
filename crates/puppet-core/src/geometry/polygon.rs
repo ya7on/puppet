@@ -29,11 +29,11 @@ pub(super) fn validate(tree: &ObjectTree, input: Spanned<Value>) -> Option<Diagn
             "Invalid polygon contour",
         )
         .with_label(label)
-        .with_help("Trace one simple outline with distinct [x z] pairs. Omit the closing point.")
+        .with_help("Trace one simple outline with distinct [x, z] pairs. Omit the closing point.")
     };
     let points = match points(tree, input.inner) {
         Ok(points) => points,
-        Err(span) => return Some(invalid(span, "expected exactly two coordinates [x z]")),
+        Err(span) => return Some(invalid(span, "expected exactly two coordinates [x, z]")),
     };
     if points.len() < 3 {
         return Some(invalid(input.span, "expected at least three points"));

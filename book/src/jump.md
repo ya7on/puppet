@@ -31,10 +31,10 @@ direction. The last keys restore the opening pose.
 
 ## Try a second animation
 
-Append this block. Change `Model.animations` to `[jump straight_jump]` and bake again.
+Append this block. Change `Model.animations` to `[jump, straight_jump]` and bake again.
 
 ```text
-Animation straight_jump { tracks: [lift squash] }
+Animation straight_jump { tracks: [lift, squash] }
 ```
 
 Choose `straight_jump` in the viewer. It reuses the height and scale

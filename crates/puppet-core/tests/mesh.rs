@@ -125,7 +125,7 @@ fn every_shape_preserves_its_transform_without_changing_the_local_mesh() {
         "Box {width:1 height:2 depth:3",
         "Prism {width:1 height:2 depth:3 left_to_right:0.7",
         "Plane {width:1 depth:3",
-        "ExtrudedPolygon {points:[[0 0][1 0][0 1]] height:2",
+        "ExtrudedPolygon {points:[[0, 0], [1, 0], [0, 1]] height:2",
         "Sphere {radius:1",
         "Cylinder {radius_top:0 radius_bottom:1 height:2",
         "Capsule {radius:1 height:3",

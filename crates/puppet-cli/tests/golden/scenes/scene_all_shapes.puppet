@@ -10,7 +10,7 @@ Spatial assembly {
         Sphere ball { radius: 0.5 position_x: 0.5 material: copper }
         Capsule pill { radius: 0.25 height: 1 position_x: 2 }
         Torus ring { radius_inner: 0.25 radius_outer: 0.5 position_x: 3.5 rotation_x: 90 }
-        ExtrudedPolygon wedge { points: [[0 0] [0.5 0] [0 1]] height: 1 position_x: 4.5 }
+        ExtrudedPolygon wedge { points: [[0, 0], [0.5, 0], [0, 1]] height: 1 position_x: 4.5 }
     }
 }
 

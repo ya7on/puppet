@@ -18,10 +18,10 @@ fn export(source: &str) -> Gltf {
 fn parent_and_child_keep_distinct_local_translations_and_key_times() {
     let glb = export(
         r#"Spatial rig { position_y:2 Sphere ball { radius:1 position_z:7 } }
-        Track move { target:rig parameter:"position_x" keys:[[0 1][2 4]] }
-        Track slide { target:rig parameter:"position_z" keys:[[0 3][2 6]] }
-        Track lift { target:ball parameter:"position_y" keys:[[0 -1][1 5]] }
-        Animation { tracks:[lift move slide] }"#,
+        Track move { target:rig parameter:"position_x" keys:[[0, 1], [2, 4]] }
+        Track slide { target:rig parameter:"position_z" keys:[[0, 3], [2, 6]] }
+        Track lift { target:ball parameter:"position_y" keys:[[0, -1], [1, 5]] }
+        Animation { tracks:[lift, move, slide] }"#,
     );
     let clip = glb.animations().next().unwrap();
     assert_eq!(clip.channels().count(), 2, "one translation per node");
@@ -47,10 +47,10 @@ fn parent_and_child_keep_distinct_local_translations_and_key_times() {
 fn scale_tracks_export_xyz_even_when_listed_in_zxy_order() {
     let glb = export(
         r#"Sphere ball { radius:1 }
-        Track x { target:ball parameter:"scale_x" keys:[[0 1][1 4]] }
-        Track y { target:ball parameter:"scale_y" keys:[[0 2][1 5]] }
-        Track z { target:ball parameter:"scale_z" keys:[[0 3][1 6]] }
-        Animation { tracks:[z x y] }"#,
+        Track x { target:ball parameter:"scale_x" keys:[[0, 1], [1, 4]] }
+        Track y { target:ball parameter:"scale_y" keys:[[0, 2], [1, 5]] }
+        Track z { target:ball parameter:"scale_z" keys:[[0, 3], [1, 6]] }
+        Animation { tracks:[z, x, y] }"#,
     );
     let clip = glb.animations().next().unwrap();
     assert_eq!(clip.channels().count(), 1, "axes share a scale channel");
@@ -159,12 +159,12 @@ fn each_outgoing_curve_applies_only_until_the_next_key() {
     let glb = export(
         r#"Sphere ball { radius:1 }
         Track slide { target:ball parameter:"position_z" keys:[
-            [0 0 "ease_in"] [4 8 "ease_out"] [8 0 "ease_in_out"]
-            [12 8 "linear"] [16 0] [20 8]
+            [0, 0, "ease_in"], [4, 8, "ease_out"], [8, 0, "ease_in_out"],
+            [12, 8, "linear"], [16, 0], [20, 8]
         ] }
         // These keys force the exporter to sample inside both linear Z spans.
-        Track lift { target:ball parameter:"position_y" keys:[[13 1][17 3]] }
-        Animation { tracks:[slide lift] }"#,
+        Track lift { target:ball parameter:"position_y" keys:[[13, 1], [17, 3]] }
+        Animation { tracks:[slide, lift] }"#,
     );
     let clip = glb.animations().next().unwrap();
     assert_eq!(clip.channels().count(), 1, "Y and Z share the time grid");
@@ -203,7 +203,7 @@ fn eased_negative_turn_keeps_its_direction_and_quadratic_timing() {
     let glb = export(
         r#"Sphere ball {radius:1}
         Animation {tracks:[turn]}
-        Track turn {target:ball parameter:"rotation_y" keys:[[0 0 "ease_in"][1 -360]]}"#,
+        Track turn {target:ball parameter:"rotation_y" keys:[[0, 0, "ease_in"], [1, -360]]}"#,
     );
     let animation = glb.animations().next().unwrap();
     let channel = animation.channels().next().unwrap();
@@ -233,9 +233,9 @@ fn assert_rotation_at(time: f32, actual: [f32; 4], expected: [f32; 4]) {
 fn compound_rotation_preserves_yxz_order_and_static_channels_stay_absent() {
     let glb = export(
         r#"Sphere ball { radius:1 }
-        Track x { target:ball parameter:"rotation_x" keys:[[0 0][1 90]] }
-        Track y { target:ball parameter:"rotation_y" keys:[[0 0][1 90]] }
-        Animation xy { tracks:[x y] }
+        Track x { target:ball parameter:"rotation_x" keys:[[0, 0], [1, 90]] }
+        Track y { target:ball parameter:"rotation_y" keys:[[0, 0], [1, 90]] }
+        Animation xy { tracks:[x, y] }
         Animation y_only { tracks:[y] }"#,
     );
     let mut animations = glb.animations();
@@ -322,7 +322,7 @@ fn midpoint_error_degrees(a: &[f32; 4], b: &[f32; 4], expected: [f32; 4]) -> f32
 fn only_named_references_in_tracks_create_glb_channels() {
     let glb = export(
         r#"Sphere ball {radius:1}
-        Track idle {target:ball parameter:"scale_x" keys:[[0 1]]}"#,
+        Track idle {target:ball parameter:"scale_x" keys:[[0, 1]]}"#,
     );
     assert_eq!(glb.animations().len(), 0, "unreferenced track");
 }
@@ -332,7 +332,7 @@ fn large_initial_angle_preserves_the_direction_of_each_arc() {
     let glb = export(
         r#"Sphere ball {radius:1}
         Animation turn {tracks:[x]}
-        Track x {target:ball parameter:"rotation_x" keys:[[0 2147483648][1 2147483904]]}"#,
+        Track x {target:ball parameter:"rotation_x" keys:[[0, 2147483648], [1, 2147483904]]}"#,
     );
     let animation = glb.animations().next().unwrap();
     let channel = animation.channels().next().unwrap();
@@ -363,7 +363,7 @@ fn full_turn_at_coarse_timestamps_keeps_constant_speed_in_glb() {
     let glb = export(
         r#"Sphere ball {radius:1}
         Animation {tracks:[turn]}
-        Track turn {target:ball parameter:"rotation_y" keys:[[16777216 0][16777224 360]]}"#,
+        Track turn {target:ball parameter:"rotation_y" keys:[[16777216, 0], [16777224, 360]]}"#,
     );
     let animation = glb.animations().next().unwrap();
     let channel = animation.channels().next().unwrap();

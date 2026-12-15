@@ -93,7 +93,6 @@ fn syntax_diagnostics_distinguish_stray_characters_and_incomplete_tokens() {
 #[test]
 fn syntax_errors_point_to_the_offending_token_or_eof() {
     for (source, expected) in [
-        ("Box { position: [1,2,3] }", ","),
         ("Box { x: 1, y: 2 }", ","),
         ("Box { x: 1] }", "]"),
         ("Box { width: }", "}"),
@@ -288,7 +287,7 @@ fn rejects_invalid_colors_as_one_literal() {
 
 #[test]
 fn arrays_preserve_element_spans_and_literal_kinds() {
-    let source = "Shape { data: [ [] // row\n [-2 3.0] #abcdef name ] }";
+    let source = "Shape { data: [ [], // row\n [-2,3.0], #abcdef,name ] }";
     let doc = parse(source).unwrap();
     let Item::Property(prop) = &doc.blocks[0].body[0].inner else {
         panic!()
@@ -301,7 +300,7 @@ fn arrays_preserve_element_spans_and_literal_kinds() {
             .iter()
             .map(|item| &source[item.span.into_range()])
             .collect::<Vec<_>>(),
-        ["[]", "[-2 3.0]", "#abcdef", "name"],
+        ["[]", "[-2,3.0]", "#abcdef", "name"],
         "array element spans"
     );
     let Value::Array(row) = &items[1].inner else {
@@ -335,12 +334,45 @@ fn array_nesting_counts_toward_the_block_limit() {
 }
 
 #[test]
-fn signed_array_elements_require_a_separator() {
-    let source = "Shape { data:[[1-2]] }";
-    let error = &parse(source).unwrap_err()[0];
-    assert_eq!(error.code, DiagnosticCode::InvalidSyntax, "{error:?}");
-    assert_eq!(&source[error.span.into_range()], "-2", "second number");
-    parse("Shape { data:[[1 -2][1// separator\n-2]] }").unwrap();
+fn commas_separate_elements_at_every_array_depth() {
+    parse("Shape { data:[[],[1,-2], [1 // row\n, -2],\"a,b\"] }").unwrap();
+    for (array, token) in [
+        ("[1-2]", "-2"),
+        ("[1 -2]", "-2"),
+        ("[one two]", "two"),
+        ("[1// comment\n2]", "2"),
+        ("[[1,2][3,4]]", "["),
+        ("[[1,2] [3,4]]", "["),
+    ] {
+        let source = format!("Shape {{ data:{array} }}");
+        let error = &parse(&source).unwrap_err()[0];
+        assert_eq!(error.code, DiagnosticCode::InvalidSyntax, "{array}");
+        assert_eq!(&source[error.span.into_range()], token, "{array}");
+        assert!(
+            error.help.as_deref().unwrap().contains("comma"),
+            "{error:?}"
+        );
+    }
+}
+
+#[test]
+fn commas_cannot_create_empty_elements() {
+    for (array, token) in [
+        ("[,]", ","),
+        ("[,1]", ","),
+        ("[1,,2]", ","),
+        ("[1,]", "]"),
+        ("[[1],]", "]"),
+    ] {
+        let source = format!("Shape {{ data:{array} }}");
+        let error = &parse(&source).unwrap_err()[0];
+        assert_eq!(error.code, DiagnosticCode::InvalidSyntax, "{array}");
+        assert_eq!(&source[error.span.into_range()], token, "{array}");
+        assert!(
+            error.help.as_deref().unwrap().contains("comma"),
+            "{error:?}"
+        );
+    }
 }
 
 #[test]

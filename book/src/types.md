@@ -15,9 +15,9 @@ Puppet has no type annotations or arithmetic expressions.
 | [`String`](#strings) | `parameter: "position_y"` | [Property name](track.md#parameter), [output](resource.md#output) or [texture path](material.md#texture-files) |
 | [`Ref<TextureNode>`](#references) | `input: grain` | [Texture source](texture.md#input) |
 | [`Ref<Spatial>`](#references) | `input: ball` | [Model root](model.md#input) |
-| [`Any`](#any) | `[0 1.5]` contains an integer and a decimal | Elements of a [key](track.md#keys) |
+| [`Any`](#any) | `[0, 1.5]` contains an integer and a decimal | Elements of a [key](track.md#keys) |
 | [`Ref<Object>`](#references) | `target: ball` | [Track target](track.md#target) |
-| [`Array<T>`](#arrays) | `points: [[0 0] [1 0] [0 1]]` | [Polygon outlines](extruded-polygon.md#points), track lists and keys |
+| [`Array<T>`](#arrays) | `points: [[0, 0], [1, 0], [0, 1]]` | [Polygon outlines](extruded-polygon.md#points), track lists and keys |
 
 ## Booleans
 
@@ -42,14 +42,17 @@ gives [P005](errors.md#p005).
 
 ## Arrays
 
-Enclose the elements in square brackets and separate them with whitespace.
-Brackets can touch, as in `[[0 0][1 0][0 1]]`. Keep a space or comment
-between numbers, including before a minus sign. A comma gives [P001](errors.md#p001). The property determines the type
-of every element. For example, `points` takes `Array<Array<Float>>`.
+Enclose elements in square brackets and separate them with commas at every
+level. Spaces around commas are optional. For example, `[1,-2]` and
+`[1, -2]` give the same pair. A missing, leading, repeated or trailing comma
+gives [P001](errors.md#p001). A comment or line break cannot replace a comma.
+
+The property determines the type of every element. For example, `points`
+takes `Array<Array<Float>>`.
 The outer array lists points in order. Each inner array holds X and Z.
 
 ```puppet
-ExtrudedPolygon ramp { points: [[0 0] [1.5 0] [0 1]] height: 1 }
+ExtrudedPolygon ramp { points: [[0, 0], [1.5, 0], [0, 1]] height: 1 }
 
 Model { input: ramp output: "types.glb" }
 ```

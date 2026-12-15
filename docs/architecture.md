@@ -12,7 +12,8 @@ The root [Cargo.toml](../Cargo.toml) defines the Rust workspace and dependency v
 
 The CLI calls each stage through its typed API. The parser owns source spans,
 keeps duplicate properties, decodes quoted strings, preserves numeric spellings and decodes six-digit
-color literals into three sRGB bytes. Arrays retain nested element spans. Identifier values stay unresolved.
+color literals into three sRGB bytes. The parser enforces comma separators
+in arrays and retains nested element spans. Identifier values stay unresolved.
 
 The core crate matches block types exactly against the PascalCase names of
 built-in classes. Its immutable class registry resolves single inheritance for

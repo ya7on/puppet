@@ -1,8 +1,8 @@
 Plane tile { width: 2 depth: 1 }
 Animation rise {
     tracks: [lift]
-    Track lift { target: tile parameter: "position_y" keys: [[0 0] [1 2]] }
-    Track unused { target: tile parameter: "scale_z" keys: [[0 2] [1 3]] }
+    Track lift { target: tile parameter: "position_y" keys: [[0, 0], [1, 2]] }
+    Track unused { target: tile parameter: "scale_z" keys: [[0, 2], [1, 3]] }
 }
 
 Model { input: tile animations: [rise] output: "model.glb" }

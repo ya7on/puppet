@@ -244,7 +244,7 @@ where
                         format!("Expected an array for '{name}'"),
                     )
                     .with_label("expected an array")
-                    .with_help("Use square brackets and separate elements with whitespace.");
+                    .with_help("Use square brackets and separate elements with commas.");
                     self.errors.push(error);
                     return None;
                 };

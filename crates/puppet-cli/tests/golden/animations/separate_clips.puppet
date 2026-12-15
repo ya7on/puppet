@@ -1,7 +1,7 @@
 Plane tile { width: 2 depth: 1 }
-Track lift { target: tile parameter: "position_y" keys: [[0 0] [1 2]] }
-Track drop { target: tile parameter: "position_y" keys: [[0 2] [0.5 0]] }
+Track lift { target: tile parameter: "position_y" keys: [[0, 0], [1, 2]] }
+Track drop { target: tile parameter: "position_y" keys: [[0, 2], [0.5, 0]] }
 Animation up { tracks: [lift] }
 Animation down { tracks: [drop] }
 
-Model { input: tile animations: [up down] output: "model.glb" }
+Model { input: tile animations: [up, down] output: "model.glb" }

@@ -32,17 +32,18 @@ unfinished statement, or counted more than 32 levels of nesting.
 **Example**
 
 ```text
-Box { width: 1 height: 2 depth: 3 position: [1, 2, 0] }
+ExtrudedPolygon part { points: [[0 0] [2 0] [0 1]] height: 1 }
 ```
 
-Commas are invalid inside arrays. Box coordinates each take a single number.
+The coordinate pairs and the points in the outline are missing commas.
 
 **How to fix**
 
-Replace `position` with separate coordinates. Here `position_z` defaults to zero.
+Separate [array elements](types.md#arrays) with a comma at each level.
+Omit the comma after the last element. Keep properties separated by whitespace.
 
 ```puppet
-Box part { width: 1 height: 2 depth: 3 position_x: 1 position_y: 2 }
+ExtrudedPolygon part { points: [[0, 0], [2, 0], [0, 1]] height: 1 }
 
 Model { input: part output: "errors.glb" }
 ```
@@ -234,10 +235,10 @@ If a coordinate contains a name such as `position_y: low`, replace the name with
 a number or omit the property to use zero.
 
 For [tracks](track.md), quote the property name and use one or more
-`[time value]` keys. For example, replace `[[0 1] [0 2]]` with
-`[[0 1] [0.5 2]]` to separate the key times. Put a quoted [mode](track.md#keys)
+`[time, value]` keys. For example, replace `[[0, 1], [0, 2]]` with
+`[[0, 1], [0.5, 2]]` to separate the key times. Put a quoted [mode](track.md#keys)
 on the key that starts the transition. For example, change
-`[[0 1] [1 2 "ease_in"]]` to `[[0 1 "ease_in"] [1 2]]`. Check that each animation
+`[[0, 1], [1, 2, "ease_in"]]` to `[[0, 1, "ease_in"], [1, 2]]`. Check that each animation
 references a component at most once per object.
 
 For `material: red`, check that a [material](material.md) named `red`
@@ -271,7 +272,7 @@ between the radii, enlarge the ring or reduce `segments`.
 
 <a id="check-files-and-paths"></a>
 For an [extruded polygon](extruded-polygon.md#contour-rules), check each
-`[x z]` pair. If two edges cross, trace the boundary in order, including
+`[x, z]` pair. If two edges cross, trace the boundary in order, including
 the closing edge from the last point back to the first.
 
 <a id="P006"></a>

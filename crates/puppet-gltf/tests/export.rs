@@ -17,7 +17,7 @@ fn multiple_meshes_round_trip_through_the_binary_container() {
          Sphere ball { radius:0.25 position_y:7.25 }
          Capsule post { radius:0.5 height:3 segments:12 position_x:1 }
          Plane ground { width:10 depth:6 material:sand }
-         ExtrudedPolygon step { points:[[-2 -1][2 -1][2 0][0 0][0 1][-2 1]] height:1 material:sand }
+         ExtrudedPolygon step { points:[[-2, -1], [2, -1], [2, 0], [0, 0], [0, 1], [-2, 1]] height:1 material:sand }
          Torus ring { radius_inner:0.5 radius_outer:1 material:sand segments:16 }
          Sphere gem { radius:1 segments:4 smooth_faces:false }
          Prism roof { width:2 height:1 depth:3 material:sand left_to_right:0.25 position_y:1 }

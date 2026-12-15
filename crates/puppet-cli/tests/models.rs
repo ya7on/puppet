@@ -23,7 +23,7 @@ fn models_share_source_data_but_have_independent_roots_materials_and_ordered_cli
     fs::write(
         assets.join("rig.puppet"),
         r#"
-        Model { input:rig output:"out/full.glb" animations:[turn rise] }
+        Model { input:rig output:"out/full.glb" animations:[turn, rise] }
         Model { input:ball output:"ball.glb" }
         Spatial rig { position_x:5
             Sphere ball {radius:1 material:paint position_x:2}
@@ -32,8 +32,8 @@ fn models_share_source_data_but_have_independent_roots_materials_and_ordered_cli
         Material paint {albedo_color:#ff0000}
         Animation rise {tracks:[lift]}
         Animation turn {tracks:[spin]}
-        Track lift {target:ball parameter:"position_y" keys:[[0 1][1 2]]}
-        Track spin {target:rig parameter:"rotation_y" keys:[[0 1][1 90]]}
+        Track lift {target:ball parameter:"position_y" keys:[[0, 1], [1, 2]]}
+        Track spin {target:rig parameter:"rotation_y" keys:[[0, 1], [1, 90]]}
     "#,
     )
     .unwrap();

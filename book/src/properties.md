@@ -77,7 +77,7 @@ List clips in export order. Omitting this property gives a static model.
 
 ## keys
 
-[Track](track.md#keys) · Required `Array<Array<Any>>`. Supply `[time value]` keys in increasing seconds.
+[Track](track.md#keys) · Required `Array<Array<Any>>`. Supply `[time, value]` keys in increasing seconds.
 Before the last key, an optional third string selects the outgoing interpolation.
 
 ## width
@@ -116,7 +116,7 @@ Position of the ridge as a fraction of the base width, measured from the left ed
 ## points
 
 [ExtrudedPolygon](extruded-polygon.md#points) · Required [`Array<Array<Float>>`](types.md#arrays).
-List at least three local `[x z]` pairs in meters in perimeter order. The outline closes automatically.
+List at least three local `[x, z]` pairs in meters in perimeter order. The outline closes automatically.
 
 ## radius
 

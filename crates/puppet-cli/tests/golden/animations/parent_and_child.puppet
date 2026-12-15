@@ -2,9 +2,9 @@ Spatial rig {
     position_y: 2
     Plane tile { width: 2 depth: 1 position_z: 7 }
 }
-Track lift { target: tile parameter: "position_y" keys: [[0 -1] [1 5]] }
-Track move { target: rig parameter: "position_x" keys: [[0 1] [2 4]] }
-Track slide { target: rig parameter: "position_z" keys: [[0 3] [2 6]] }
-Animation carry { tracks: [lift move slide] }
+Track lift { target: tile parameter: "position_y" keys: [[0, -1], [1, 5]] }
+Track move { target: rig parameter: "position_x" keys: [[0, 1], [2, 4]] }
+Track slide { target: rig parameter: "position_z" keys: [[0, 3], [2, 6]] }
+Animation carry { tracks: [lift, move, slide] }
 
 Model { input: rig animations: [carry] output: "model.glb" }

@@ -37,7 +37,7 @@ Each axis has its own [default](values.md#omitted-properties). Puppet always app
 along the [parent axes](transforms.md#local-and-world-axes). The nearest
 enclosing shape or `Spatial` supplies these axes. Roots use the world axes.
 Negative coordinates are valid.
-For [ExtrudedPolygon](extruded-polygon.md), the origin is at `[0 0]`
+For [ExtrudedPolygon](extruded-polygon.md), the origin is at `[0, 0]`
 halfway between the ends. All other shapes are centered on their origin.
 
 <a id="rotation_x"></a>
