@@ -401,6 +401,9 @@ A single double-precision `glam` direction supplies the position and normal at
 each sector. Validation measures the turn after rounding positions to `f32`.
 The cross product of consecutive radius vectors points along +Y. Validation
 uses that sign to detect collapsed sectors after rounding.
+Ring validation, cylinder caps and flat cylinder sides use
+`itertools::Itertools::circular_tuple_windows` to pair the final sector with the first.
+The side UVs still end at U = 1 on that closing edge.
 
 Each box is centered on its local origin. Its six faces have four independent
 vertices each, flat outward normals, and two counterclockwise triangles as

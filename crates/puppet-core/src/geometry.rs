@@ -4,6 +4,7 @@ pub(crate) mod round;
 pub(crate) mod torus;
 
 use glam::{DVec2, Vec2};
+use itertools::Itertools;
 use puppet_parser::{
     Diagnostic, DiagnosticCode,
     span::{Span, Spanned},
@@ -209,16 +210,11 @@ fn ring_survives(radius: f32, segments: u32) -> bool {
         return true;
     }
     let point = |i| ring_point(ring_direction(i, segments), radius).as_dvec2();
-    let mut previous = point(0);
-    for i in 1..=segments {
-        let next = point(i % segments);
-        // The Y component of the 3D cross product is the reversed XZ determinant.
-        if next.perp_dot(previous) <= 0. {
-            return false;
-        }
-        previous = next;
-    }
-    true
+    // The Y component of the 3D cross product is the reversed XZ determinant.
+    (0..segments)
+        .map(point)
+        .circular_tuple_windows()
+        .all(|(current, next)| next.perp_dot(current) > 0.)
 }
 
 /// Distance from the local origin to either end of a dimension.

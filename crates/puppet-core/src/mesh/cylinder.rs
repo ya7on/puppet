@@ -1,4 +1,5 @@
 use glam::{DVec2, Vec3, vec2, vec3};
+use itertools::Itertools;
 
 use super::{Mesh, face_normal};
 use crate::geometry::{Ring, half_extent, ring_direction, ring_point};
@@ -51,9 +52,8 @@ impl Mesh {
             mesh.smooth_sides(side_profile(radius_bottom, radius_top, half), segments);
             return mesh;
         }
-        for i in 0..segments {
-            let edge =
-                |start: u32| [i, (i + 1) % segments].map(|j| mesh.positions[(start + j) as usize]);
+        for (i, next) in (0..segments).circular_tuple_windows() {
+            let edge = |start: u32| [i, next].map(|j| mesh.positions[(start + j) as usize]);
             mesh.flat_side(bottom.map(edge), top.map(edge), half, sector_u(i, segments));
         }
         mesh
@@ -143,7 +143,7 @@ impl Mesh {
         let normal = vec3(0., y.signum(), 0.);
         let u = if y > 0. { 0.25 } else { 0.75 };
         self.vertex(vec3(0., y, 0.), normal, vec2(u, 0.75));
-        for i in 0..segments {
+        for (i, successor) in (0..segments).circular_tuple_windows() {
             let direction = ring_direction(i, segments);
             let [x, z] = ring_point(direction, radius).to_array();
             // Derive the disk from the angle. A subnormal rim can round
@@ -151,7 +151,7 @@ impl Mesh {
             let uv = vec2(u, 0.75) + vec2(0.25, y.signum() * 0.25) * direction.as_vec2();
             self.vertex(vec3(x, y, z), normal, uv);
             let current = start + i;
-            let next = start + (i + 1) % segments;
+            let next = start + successor;
             self.indices.extend(if y > 0. {
                 [center, current, next]
             } else {

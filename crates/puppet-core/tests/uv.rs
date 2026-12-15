@@ -137,6 +137,23 @@ fn round_surfaces_run_from_back_to_left_and_close_at_the_back() {
 }
 
 #[test]
+fn closing_a_flat_cylinder_keeps_both_ends_of_the_u_seam() {
+    for n in [3, 7, 255, 256] {
+        let scene = meshes(&format!(
+            "Cylinder {{radius_top:1 radius_bottom:2 height:2 segments:{n} smooth_faces:false}}"
+        ));
+        let mesh = scene.nodes()[0].geometry().unwrap();
+        for u in [0., 1.] {
+            assert!(has_uv(mesh, [0., 1., -1.], [u, 0.]), "top rim n={n}, u={u}");
+            assert!(
+                has_uv(mesh, [0., -1., -2.], [u, 0.5]),
+                "bottom rim n={n}, u={u}"
+            );
+        }
+    }
+}
+
+#[test]
 fn each_pole_and_cone_tip_samples_the_middle_of_its_sector() {
     let scene = meshes(
         "Cylinder {radius_top:0 radius_bottom:1 height:2 segments:4}
