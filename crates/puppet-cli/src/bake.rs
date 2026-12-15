@@ -191,57 +191,104 @@ mod tests {
     }
 
     #[test]
-    fn failed_exports_keep_the_previous_file_and_report_the_cause() {
+    fn partial_export_preserves_the_previous_file_and_removes_staged_data() {
         let tmp = tempdir().unwrap();
         let input = tmp.path().join("in.puppet");
         let output = tmp.path().join("model.glb");
         fs::write(&input, "Box {width:1 height:1 depth:1}").unwrap();
         fs::write(&output, b"previous").unwrap();
-        let json_error = gltf::json::Root::from_slice(b"{").unwrap_err();
-        for (error, code) in [
-            (ExportError::from(gltf::Error::from(json_error)), "P007"),
-            (ExportError::SizeLimit, "P007"),
-            (ExportError::Texture("missing map".into()), "P007"),
-            (
-                ExportError::Write(io::Error::from(io::ErrorKind::WriteZero)),
-                "P006",
-            ),
-        ] {
-            let failure = output::save(
-                &input,
-                &Default::default(),
-                [(output.as_path(), error)],
-                |path, error, file| {
-                    file.write_all(b"partial").unwrap();
-                    Err(CliError::Export(path, error))
-                },
-            )
-            .unwrap_err();
-            assert_eq!(fs::read(&output).unwrap(), b"previous");
-            assert_eq!(fs::read_dir(tmp.path()).unwrap().count(), 2);
-            let report = failure.to_string();
-            assert!(report.starts_with(&format!("error[{code}]: ")), "{report}");
-            assert!(report.contains(&format!("path: {}", output.display())));
-            let source = failure
-                .source()
-                .unwrap()
-                .downcast_ref::<ExportError>()
-                .unwrap();
-            assert!(report.contains("help: "));
-            assert!(report.ends_with(&format!(
-                "https://ya7on.github.io/puppet/errors.html#{}",
-                code.to_ascii_lowercase()
-            )));
-            if matches!(source, ExportError::SizeLimit) {
-                assert!(report.contains("split the model"));
-                assert!(source.source().is_none());
-                assert!(!report.contains("cause:"));
-            } else if matches!(source, ExportError::Texture(_)) {
-                assert!(report.contains("Cannot export texture: missing map"));
-            } else {
-                let cause = source.source().unwrap();
-                assert!(report.contains(&format!("cause: {cause}")));
-            }
-        }
+
+        let failure = output::save(
+            &input,
+            &Default::default(),
+            [(output.as_path(), ())],
+            |path, (), file| {
+                file.write_all(b"partial").unwrap();
+                Err(CliError::Export(path, ExportError::SizeLimit))
+            },
+        )
+        .unwrap_err();
+
+        assert!(
+            matches!(failure, CliError::Export(_, ExportError::SizeLimit)),
+            "{failure}"
+        );
+        assert_eq!(fs::read(&output).unwrap(), b"previous", "original model");
+        assert_eq!(
+            fs::read_dir(tmp.path()).unwrap().count(),
+            2,
+            "no staged files"
+        );
+    }
+
+    fn assert_export_report(
+        error: ExportError,
+        code: &str,
+        message: &str,
+        cause: Option<String>,
+    ) -> String {
+        let failure = CliError::Export(Path::new("model.glb"), error);
+        let source = failure
+            .source()
+            .and_then(|source| source.downcast_ref::<ExportError>())
+            .expect("CLI error must preserve the export error");
+        assert_eq!(
+            source.source().map(ToString::to_string),
+            cause,
+            "underlying cause"
+        );
+
+        let report = failure.to_string();
+        let detail = cause.map_or_else(String::new, |text| format!("\n  cause: {text}"));
+        let prefix = format!("error[{code}]: {message}\n  path: model.glb{detail}\n  help: ");
+        assert!(report.starts_with(&prefix), "{report}");
+        let anchor = code.to_ascii_lowercase();
+        assert!(
+            report.ends_with(&format!(
+                "https://ya7on.github.io/puppet/errors.html#{anchor}"
+            )),
+            "{report}"
+        );
+        report
+    }
+
+    #[test]
+    fn glb_encoding_failure_reports_the_gltf_cause() {
+        let error = gltf::Error::from(gltf::json::Root::from_slice(b"{").unwrap_err());
+        let cause = error.to_string();
+        assert_export_report(error.into(), "P007", "GLB export failed", Some(cause));
+    }
+
+    #[test]
+    fn glb_write_failure_reports_the_io_cause_as_a_file_error() {
+        let error = io::Error::from(io::ErrorKind::WriteZero);
+        let cause = error.to_string();
+        assert_export_report(
+            gltf::Error::Io(error).into(),
+            "P006",
+            "Cannot write GLB data",
+            Some(cause),
+        );
+    }
+
+    #[test]
+    fn glb_size_limit_suggests_splitting_the_model_without_a_cause() {
+        let report = assert_export_report(
+            ExportError::SizeLimit,
+            "P007",
+            "Scene exceeds the GLB size limit",
+            None,
+        );
+        assert!(report.contains("split the model"), "{report}");
+    }
+
+    #[test]
+    fn glb_texture_failure_includes_the_reason_only_in_the_header() {
+        assert_export_report(
+            ExportError::Texture("missing map".into()),
+            "P007",
+            "Cannot export texture: missing map",
+            None,
+        );
     }
 }

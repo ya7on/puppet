@@ -7,3 +7,4 @@ edition.workspace = true
 puppet-texture.workspace = true
 robust.workspace = true
 puppet-parser.workspace = true
+thiserror.workspace = true
