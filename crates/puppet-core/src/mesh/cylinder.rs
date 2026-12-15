@@ -1,5 +1,24 @@
 use super::{Mesh, Point, face_normal};
-use crate::geometry::{half_extent, ring_point};
+use crate::geometry::{Ring, half_extent, ring_point};
+
+fn side_profile(bottom: f32, top: f32, half: f32) -> [Ring; 2] {
+    // Normalize in f64 before narrowing so even extreme cones have finite normals.
+    let height = 2. * f64::from(half);
+    let taper = f64::from(bottom) - f64::from(top);
+    let length = height.hypot(taper);
+    [(bottom, -half), (top, half)].map(|(radius, y)| Ring {
+        radius,
+        y,
+        normal_radius: (height / length) as f32,
+        normal_y: (taper / length) as f32,
+    })
+}
+
+// The final sector ends at U = 1. Cone tips sample halfway between the stored edges.
+fn sector_u(i: u32, segments: u32) -> [f32; 3] {
+    let [left, right] = [i, i + 1].map(|j| j as f32 / segments as f32);
+    [left, (left + right) * 0.5, right]
+}
 
 impl Mesh {
     pub(crate) fn cylinder(
@@ -27,66 +46,49 @@ impl Mesh {
         let bottom = mesh.cap(radius_bottom, -half, segments);
 
         if smooth_faces {
-            let taper = f64::from(radius_bottom) - f64::from(radius_top);
-            mesh.smooth_sides(bottom, top, half, taper, segments);
+            mesh.smooth_sides(side_profile(radius_bottom, radius_top, half), segments);
             return mesh;
         }
         for i in 0..segments {
             let edge =
                 |start: u32| [i, (i + 1) % segments].map(|j| mesh.positions[(start + j) as usize]);
-            // Only the positions wrap. The last sector reaches U = 1.
-            let interval = [i, i + 1].map(|j| j as f32 / segments as f32);
-            mesh.flat_side(bottom.map(edge), top.map(edge), half, interval);
+            mesh.flat_side(bottom.map(edge), top.map(edge), half, sector_u(i, segments));
         }
         mesh
     }
 
-    fn smooth_sides(
-        &mut self,
-        bottom: Option<u32>,
-        top: Option<u32>,
-        half: f32,
-        taper: f64,
-        segments: u32,
-    ) {
-        // Normalize in f64 before narrowing so even extreme cones have finite normals.
-        let height = 2. * f64::from(half);
-        let length = height.hypot(taper);
-        let radial = (height / length) as f32;
-        let vertical = (taper / length) as f32;
-        // Even steps land on rim vertices, odd steps bisect cone sectors.
-        let normal = |i| {
-            let [x, z] = ring_point(radial, i, 2 * segments);
-            [x, vertical, z]
-        };
-        let mut rim = |start: u32, v| {
-            let base = self.positions.len() as u32;
-            for i in 0..=segments {
-                let j = i % segments;
-                let p = self.positions[(start + j) as usize];
-                self.vertex(p, normal(2 * j), [i as f32 / segments as f32, v]);
+    fn smooth_sides(&mut self, [bottom, top]: [Ring; 2], segments: u32) {
+        let start = self.positions.len() as u32;
+        if top.radius == 0. {
+            self.push_ring(bottom, segments, 0.5);
+            self.connect_cone(start, top, segments);
+        } else if bottom.radius == 0. {
+            self.push_ring(top, segments, 0.);
+            self.connect_cone(start, bottom, segments);
+        } else {
+            self.push_ring(bottom, segments, 0.5);
+            self.push_ring(top, segments, 0.);
+            for i in 0..segments {
+                self.connect_sector(start + i, 1, segments);
             }
-            base
-        };
-        let lower = bottom.map(|start| rim(start, 0.5));
-        let upper = top.map(|start| rim(start, 0.));
+        }
+    }
+
+    fn connect_cone(&mut self, rim: u32, tip: Ring, segments: u32) {
+        let pointed_up = tip.y > 0.;
+        let v = if pointed_up { 0. } else { 0.5 };
         for i in 0..segments {
-            // Each cone tip uses the direction and UV at the sector midpoint.
-            let mut tip = |y, v| {
-                let index = self.positions.len() as u32;
-                let [left, right] = [i, i + 1].map(|j| j as f32 / segments as f32);
-                let u = (left + right) * 0.5;
-                self.vertex([0., y, 0.], normal(2 * i + 1), [u, v]);
-                index
-            };
-            let a = lower.map_or_else(|| tip(-half, 0.5), |start| start + i);
-            let c = upper.map_or_else(|| tip(half, 0.), |start| start + i + 1);
-            if lower.is_some() {
-                self.indices.extend([a, a + 1, c]);
-            }
-            if upper.is_some() {
-                self.indices.extend([c, c - 1, a]);
-            }
+            // Odd steps at twice the resolution bisect the rim sectors.
+            let [x, z] = ring_point(tip.normal_radius, 2 * i + 1, 2 * segments);
+            let [_, u, _] = sector_u(i, segments);
+            let apex = self.positions.len() as u32;
+            self.vertex([0., tip.y, 0.], [x, tip.normal_y, z], [u, v]);
+            let edge = rim + i;
+            self.indices.extend(if pointed_up {
+                [edge, edge + 1, apex]
+            } else {
+                [edge + 1, edge, apex]
+            });
         }
     }
 
@@ -95,11 +97,10 @@ impl Mesh {
         bottom: Option<[Point; 2]>,
         top: Option<[Point; 2]>,
         half: f32,
-        [left, right]: [f32; 2],
+        [left, middle, right]: [f32; 3],
     ) {
         let [a, b] = bottom.unwrap_or([[0., -half, 0.]; 2]);
         let [d, c] = top.unwrap_or([[0., half, 0.]; 2]);
-        let middle = (left + right) * 0.5;
         let uv_a = [if bottom.is_some() { left } else { middle }, 0.5];
         let uv_c = [if top.is_some() { right } else { middle }, 0.];
 

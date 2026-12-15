@@ -48,7 +48,7 @@ impl Mesh {
         flat
     }
 
-    fn push_ring(&mut self, ring: Ring, segments: u32, v: f32) {
+    pub(super) fn push_ring(&mut self, ring: Ring, segments: u32, v: f32) {
         for i in 0..=segments {
             // Close the ring at the exact starting point, with U = 1.
             let [x, z] = ring_point(ring.radius, i % segments, segments);
@@ -61,7 +61,7 @@ impl Mesh {
         }
     }
 
-    fn connect_sector(&mut self, mut a: u32, bands: u32, segments: u32) {
+    pub(super) fn connect_sector(&mut self, mut a: u32, bands: u32, segments: u32) {
         for _ in 0..bands {
             let next = a + segments + 1;
             self.indices.extend([a, a + 1, next + 1, next + 1, next, a]);
