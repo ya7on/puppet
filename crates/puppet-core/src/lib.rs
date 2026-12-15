@@ -2,6 +2,7 @@
 
 mod animation;
 mod classes;
+mod constants;
 mod constraints;
 mod diagnostics;
 mod geometry;

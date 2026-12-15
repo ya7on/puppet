@@ -79,7 +79,7 @@ Optional instance names are unique across the document.
 Each [parameter](../../crates/puppet-core/src/parameter.rs) declares a name,
 a semantic `Type`, a `Requirement` and a list of constraints.
 The validator selects a [literal conversion](../../crates/puppet-core/src/types.rs)
-for numbers, booleans and colors. Only `Ref<T>` requires a symbol lookup. Both paths
+for numbers, booleans and colors. References and named constants require symbol lookup. All paths
 produce a typed `Value`. The [ID types](../../crates/puppet-core/src/ids.rs)
 let values identify an instance independently of the tree's storage layout.
 
@@ -87,12 +87,12 @@ let values identify an instance independently of the tree's storage layout.
 | --- | --- | --- |
 | `Array<T>` | Comma-separated elements in square brackets | Tree-local index into spanned, converted elements |
 | String | Double-quoted UTF-8 | Index into borrowed strings in the tree |
-| Any | Any literal or reference | Concrete value, recursively for arrays |
-| Float | Integer or decimal literal | Finite IEEE 754 binary32 (`f32`) |
+| Any | Any literal, expression or reference | Concrete value, recursively for arrays |
+| Float | Numeric literal, constant or expression | Finite IEEE 754 binary32 (`f32`) |
 | Bool | Lowercase identifiers `true` and `false` in Bool slots | Rust `bool` |
 | Color | `#RRGGBB` | `Color([u8; 3])` in sRGB |
 | `Ref<T>` | File-wide identifier | Tree-local `InstanceId` |
-| Int | Integer literal only, so `1.0` is invalid | Exact signed `i64`, −9223372036854775808 through 9223372036854775807 |
+| Int | Int literal, constant or expression | Exact signed `i64`, −9223372036854775808 through 9223372036854775807 |
 
 Float conversion rounds once to the nearest representable value, breaking
 ties toward an even significand. It accepts signed zero and subnormal results.
@@ -100,6 +100,25 @@ The smallest positive result is 2⁻¹⁴⁹ and the largest magnitude is
 (2 − 2⁻²³) × 2¹²⁷. A non-finite result or a nonzero literal rounded to zero
 is an error. Integer spellings for Float go directly to `f32` without an
 intermediate `i64` or `f64`.
+
+## Numeric expressions
+
+[Constant resolution](../../crates/puppet-core/src/constants.rs) uses an
+explicit stack to visit dependencies before their users. Each definition
+moves from pending to visiting to a cached result or failure. A reference
+to a visiting definition closes a cycle. Dependencies can appear in
+either source order. Constants have no instance IDs or HIR entries.
+
+The evaluator reads postfix operands and operators using a value stack.
+Integer spellings within expressions use Int. [Arithmetic](../../crates/puppet-core/src/constants/number.rs)
+checks Int addition, subtraction, multiplication and negation for overflow.
+Division and mixed arithmetic use Float operands and results. Division by
+zero, nonfinite results and nonzero products or quotients rounded to zero
+give P005. Int results can fill Float slots. Array elements and animation
+keys follow the same rules. Operators carry the span for arithmetic errors
+and constraints keep the full span of the use.
+
+## Constraints
 
 [Constraints](../../crates/puppet-core/src/constraints.rs) run on converted
 values. Each bound must be finite and match the parameter type exactly.
@@ -227,7 +246,7 @@ validator reuses slot storage across sibling blocks. It tracks unknown names
 separately so repeated misspellings still point to the first occurrence.
 
 The [symbol table](../../crates/puppet-core/src/symbols.rs) records each named
-object before any body is checked. Duplicate names across classes produce
+object and top-level constant before any body is checked. Duplicate names produce
 `P002` before body errors. Unresolved or ambiguous declarations suppress
 secondary reference errors. The target class must satisfy `is_a` for the
 declared reference type. Anonymous objects have identities but no symbol.

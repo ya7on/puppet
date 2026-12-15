@@ -59,6 +59,26 @@ rests on top. Each position marks the **center** of a shape. The top of
 the base is at 0.1 + 0.1 = 0.2 m. The bottom of the ball is at
 0.5 − 0.3 = 0.2 m. Try `position_y: 0.6` on the ball to leave a 10 cm gap.
 
+## Share dimensions
+
+Declare numeric [constants](https://ya7on.github.io/puppet/constants.html)
+outside blocks. Use them in any order. Names are unique across constants
+and objects in the file.
+
+```puppet
+const width = 0.06
+const gap = 0.004
+const span = width * 3 + gap * 2
+
+Box panel { width: span height: width depth: 0.01 position_y: width / 2 }
+Model { input: panel output: "panel.glb" }
+```
+
+Numeric properties and array elements accept `+`, `-`, `*`, `/`, unary minus
+and parentheses. Division always returns a Float. Use integer expressions
+such as `segments: 2 * 3` for whole-number properties.
+Try changing `card_width` in the [three reels example](examples/reels.puppet).
+
 ## Choose what to export
 
 Every built-in class can start a block. A file needs at least one `Model`
@@ -176,7 +196,7 @@ The ball's center is 1.4 m above the ground. Each shape or `Spatial` uses
 the local axes of its nearest enclosing shape or `Spatial`. Without one it
 uses world coordinates. The GLB preserves this hierarchy. `Object`, `Model`, `Material`,
 `Animation` and `Track` add no scene nodes. Assign materials explicitly with `material`.
-Blocks and arrays together can nest up to 32 levels.
+Blocks, arrays and parentheses together can nest up to 32 levels.
 
 Try the [character example](examples/hierarchy.puppet) or
 [turn the head and eyes together](https://ya7on.github.io/puppet/hierarchy.html).

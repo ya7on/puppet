@@ -8,12 +8,13 @@ use puppet_parser::{
 };
 
 use crate::{
+    constants::Constants,
     diagnostics::{self, Declaration},
     hir::{Argument, ObjectTree},
     ids::InstanceId,
     parameter::Requirement,
     registry::{ClassRegistry, ResolvedClass},
-    symbols::Symbols,
+    symbols::{Symbols, Target},
     types::{self, Type, Value},
 };
 
@@ -28,13 +29,37 @@ pub(crate) fn validate<'doc>(
         check_instance,
         tree: ObjectTree::new(registry, document.blocks.len()),
         symbols: Symbols::default(),
+        constants: Constants::default(),
         declarations: VecDeque::new(),
         slots: Vec::new(),
         errors: Vec::new(),
     };
+    // Interleave the two kinds of declaration for source-ordered duplicate reports.
+    let mut constants = document.constants.iter().enumerate().peekable();
     for block in &document.blocks {
+        while let Some((index, constant)) =
+            constants.next_if(|(_, c)| c.span.start < block.span.start)
+        {
+            validator.symbols.declare(
+                &constant.name,
+                Some(Target::Constant(index)),
+                &mut validator.errors,
+            );
+        }
         validator.declare(block);
     }
+    for (index, constant) in constants {
+        validator.symbols.declare(
+            &constant.name,
+            Some(Target::Constant(index)),
+            &mut validator.errors,
+        );
+    }
+    validator.constants = Constants::resolve(
+        &document.constants,
+        &validator.symbols,
+        &mut validator.errors,
+    );
     for block in &document.blocks {
         if let Some(id) = validator.block(block) {
             validator.tree.roots.push(id);
@@ -76,6 +101,7 @@ struct Validator<'doc, F, G> {
     check_instance: G,
     tree: ObjectTree<'doc>,
     symbols: Symbols<'doc>,
+    constants: Constants,
     // Both passes visit blocks in source order, including anonymous and unknown blocks.
     declarations: VecDeque<Option<(InstanceId, &'doc ResolvedClass)>>,
     // Reuse storage across siblings. Each active block has its own range.
@@ -95,7 +121,11 @@ where
             .get(&block.kind.inner)
             .map(|class| (self.tree.declare(class.id, block), class));
         if let Some(name) = &block.name {
-            self.symbols.declare(name, target, &mut self.errors);
+            self.symbols.declare(
+                name,
+                target.map(|(id, class)| Target::Object(id, class)),
+                &mut self.errors,
+            );
         }
         self.declarations.push_back(target);
         for item in &block.body {
@@ -198,6 +228,23 @@ where
     }
 
     fn convert(&mut self, name: &str, kind: Type, input: &'doc Spanned<Literal>) -> Option<Value> {
+        if matches!(kind, Type::Int | Type::Float | Type::Any) {
+            match &input.inner {
+                Literal::Expression(expr) => {
+                    let number =
+                        self.constants
+                            .evaluate(name, expr, &self.symbols, &mut self.errors)?;
+                    return number.convert(kind, name, input, &mut self.errors);
+                }
+                Literal::Identifier(id) if let Some(index) = self.symbols.constant(id) => {
+                    return self
+                        .constants
+                        .get(index)?
+                        .convert(kind, name, input, &mut self.errors);
+                }
+                _ => {}
+            }
+        }
         match kind {
             Type::String => {
                 if let Literal::String(text) = &input.inner {
@@ -221,6 +268,7 @@ where
                         Err(_) => Type::Float,
                     },
                     Literal::Float(_) => Type::Float,
+                    Literal::Expression(_) => unreachable!("evaluated before Any conversion"),
                     Literal::String(_) => Type::String,
                     Literal::Color(_) => Type::Color,
                     Literal::Identifier(_) => Type::Ref(crate::classes::OBJECT.name),

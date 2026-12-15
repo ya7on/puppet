@@ -39,6 +39,8 @@ type and range interact. Add one of these entries to the ball above.
 | `segments: 8m` | [P001](errors.md#p001) | Numbers cannot have a suffix. |
 | `segments: 8.0` | [P005](errors.md#p005) | The decimal point makes this invalid for `Int`. |
 | `segments: 2` | [P005](errors.md#p005) | The integer lies outside the range 3 to 256. |
+| `segments: 2 * 4` | 8 segments | The [expression](constants.md) returns an Int. |
+| `segments: 16 / 2` | [P005](errors.md#p005) | Division returns a Float. |
 | `segments: 8` | 8 segments | An integer in range. |
 | Omitted | 32 segments | The class supplies the default. |
 

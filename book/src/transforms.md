@@ -94,5 +94,5 @@ For the rotated beam above it is `width × scale_x`.
 center Y = surface Y + vertical span / 2
 ```
 
-Calculate the number before setting `position_y`. See
+Use [constants](constants.md) to write `position_y: surface_y + span / 2`. See
 [Stack boxes into a tower](tower.md) for a worked example.

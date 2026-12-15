@@ -2,13 +2,19 @@ use chumsky::{error::RichPattern, input::ValueInput, prelude::*};
 
 use crate::{
     Diagnostic, DiagnosticCode,
-    ast::{Block, Document, Item, Property, Value},
+    ast::{Block, Constant, Document, Item, Property, Value},
+    expression::expression,
     lexer::Token,
     span::{Span, Spanned},
 };
 
+enum Declaration {
+    Block(Spanned<Block>),
+    Constant(Spanned<Constant>),
+}
+
 fn grammar<'tokens, 'src: 'tokens, I>()
--> impl Parser<'tokens, I, Vec<Spanned<Block>>, extra::Err<Rich<'tokens, Token<'src>, Span>>>
+-> impl Parser<'tokens, I, Vec<Declaration>, extra::Err<Rich<'tokens, Token<'src>, Span>>>
 where
     I: ValueInput<'tokens, Token = Token<'src>, Span = Span>,
 {
@@ -16,18 +22,24 @@ where
         .labelled("identifier")
         .spanned();
 
+    let expr = expression();
+    let constant = just(Token::Ident("const"))
+        .ignore_then(ident.filter(|name: &Spanned<String>| {
+            !matches!(name.inner.as_str(), "true" | "false" | "const")
+        }))
+        .then_ignore(just(Token::Punct('=')))
+        .then(expr.clone().spanned())
+        .map(|(name, value)| Constant { name, value })
+        .spanned();
+
     let scalar = select! {
-        Token::Number(literal) => if literal.contains('.') {
-            Value::Float(literal.to_owned())
-        } else {
-            Value::Integer(literal.to_owned())
-        },
         Token::Color(text) => Value::Color([1, 3, 5].map(|i| {
             u8::from_str_radix(&text[i..i + 2], 16).expect("lexer validated the color")
         })),
         Token::String(text) => Value::String(text[1..text.len()-1].replace("\\\"", "\"").replace("\\\\", "\\")),
-        Token::Ident(name) => Value::Identifier(name.to_owned()),
+
     }
+    .or(expr.map_with(|expr, extra| expr.into_value(extra.span())))
     .labelled("value");
     let value = recursive(|value| {
         let array = value
@@ -45,6 +57,7 @@ where
     let block = recursive(|block| {
         let item = property.or(block.map(Item::Block)).spanned();
         ident
+            .filter(|kind: &Spanned<String>| kind.inner != "const")
             .then(ident.or_not())
             .then(
                 item.repeated()
@@ -53,7 +66,11 @@ where
             )
             .map(|((kind, name), body)| Block { kind, name, body })
     });
-    block.spanned().repeated().collect()
+    constant
+        .map(Declaration::Constant)
+        .or(block.spanned().map(Declaration::Block))
+        .repeated()
+        .collect()
 }
 
 // Check separators before parsing and bound recursion on untrusted input.
@@ -64,8 +81,8 @@ fn check_tokens(tokens: &[(Token<'_>, Span)]) -> Result<(), Vec<Diagnostic>> {
         if let Token::Punct(delimiter) = token {
             scalar_end = None;
             match delimiter {
-                '{' | '[' => depth += 1,
-                '}' | ']' => depth = depth.saturating_sub(1),
+                '{' | '[' | '(' => depth += 1,
+                '}' | ']' | ')' => depth = depth.saturating_sub(1),
                 _ => continue,
             }
         } else {
@@ -92,7 +109,7 @@ fn check_tokens(tokens: &[(Token<'_>, Span)]) -> Result<(), Vec<Diagnostic>> {
                     "Nesting exceeds 32 levels",
                 )
                 .with_label("nesting limit reached")
-                .with_help("Limit combined block and array nesting to 32 levels."),
+                .with_help("Limit combined block, array and parenthesis nesting to 32 levels."),
             ]);
         }
     }
@@ -107,9 +124,19 @@ pub(crate) fn parse_tokens(
     grammar()
         .parse(tokens.map(eof, |(token, span)| (token, span)))
         .into_result()
-        .map(|blocks| Document {
-            source: eof.context,
-            blocks,
+        .map(|declarations| {
+            let mut doc = Document {
+                source: eof.context,
+                constants: Vec::new(),
+                blocks: Vec::new(),
+            };
+            for declaration in declarations {
+                match declaration {
+                    Declaration::Block(block) => doc.blocks.push(block),
+                    Declaration::Constant(constant) => doc.constants.push(constant),
+                }
+            }
+            doc
         })
         .map_err(|errors| errors.into_iter().map(syntax_diagnostic).collect())
 }

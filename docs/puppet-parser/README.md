@@ -6,7 +6,7 @@ The caller supplies UTF-8 text and owns all file I/O.
 
 ## Syntax
 
-A Chumsky lexer reads ASCII identifiers, signed decimal numbers, colors, quoted strings, punctuation,
+A Chumsky lexer reads ASCII identifiers, unsigned decimal numbers, colors, quoted strings, punctuation,
 whitespace and `//` line comments. Comments stop at any line break recognized
 by Chumsky's `Char::is_newline`, matching Ariadne's line numbering.
 The lexer carries malformed numbers, colors and strings as a private
@@ -15,16 +15,20 @@ selects labels and help by kind and keeps the original byte span.
 The parser uses the following grammar.
 
 ```text
-document = block*
+document = (block | constant)*
+constant = "const" identifier "=" expression
 block    = identifier identifier? "{" item* "}"
 item     = block | identifier ":" value
-value    = number | identifier | color | string | array
+value    = expression | color | string | array
+expression = product (("+" | "-") product)*
+product  = unary (("*" | "/") unary)*
+unary    = "-"* (number | identifier | "(" expression ")")
 string   = double-quote character* double-quote
 array    = "[" (value ("," value)*)? "]"
 color    = "#" hex hex hex hex hex hex
 hex      = digit | "a" … "f" | "A" … "F"
 identifier = [A-Za-z_][A-Za-z0-9_]*
-number   = "-"? digit+ ("." digit+)?
+number   = digit+ ("." digit+)?
 digit    = "0" … "9"
 ```
 
@@ -35,6 +39,16 @@ nested blocks and empty documents. The semantic stage decides which are valid.
 `Value::Integer(String)` and `Value::Float(String)` keep the original spelling,
 including the sign and all digits. A decimal point distinguishes `1.0` from
 `1`. Only the semantic stage converts these strings to machine numbers.
+
+The [expression parser](../../crates/puppet-parser/src/expression.rs)
+folds products before sums. Operators at the same level associate to the
+left. The lexer treats minus as punctuation, so `1-2` is subtraction.
+An adjacent unary minus stays with the numeric spelling, including
+the minimum signed integer. Bare names still produce `Value::Identifier`.
+A compound expression stores spanned operands and operators in postfix
+order, so long chains require no recursive evaluation or drop. Each
+`Constant` has a name and a numeric expression. The parser rejects the
+constant names `const`, `true` and `false`.
 
 `Value::String(String)` holds decoded, single-line UTF-8 text between double quotes.
 Only `\"` and `\\` are valid escapes. The span includes both delimiters.
@@ -73,7 +87,7 @@ the lowercase code as a fragment to `DiagnosticCode::CATALOG_URL`. Both renderer
 include this link in the help section even without a suggested fix.
 
 The parser uses `DiagnosticCode::InvalidSyntax` (`P001`) for lexical errors,
-unexpected tokens and combined block and array nesting beyond 32 levels.
+unexpected tokens and combined block, array and parenthesis nesting beyond 32 levels.
 Pass the original text to `write_diagnostics` so Ariadne can index its lines
 once for the whole batch. The alias `write_errors` remains available.
 Diagnostics appear in the order supplied. Use `write_error` for a single diagnostic.

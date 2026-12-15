@@ -4,6 +4,7 @@ use crate::span::{SourceId, Spanned};
 #[derive(Debug, Clone, PartialEq)]
 pub struct Document {
     pub source: SourceId,
+    pub constants: Vec<Spanned<Constant>>,
     pub blocks: Vec<Spanned<Block>>,
 }
 
@@ -33,8 +34,41 @@ pub enum Value {
     Integer(String),
     Float(String),
     Identifier(String),
+    Expression(Expression),
     String(String),
     Array(Vec<Spanned<Value>>),
     /// Three sRGB bytes decoded from a six-digit color literal.
     Color([u8; 3]),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Constant {
+    pub name: Spanned<String>,
+    pub value: Spanned<Expression>,
+}
+
+/// Postfix order keeps long operator chains flat, including during drop.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Expression(pub(crate) Vec<Spanned<Term>>);
+
+impl Expression {
+    pub fn terms(&self) -> &[Spanned<Term>] {
+        &self.0
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Term {
+    Number(String),
+    Name(String),
+    Negate,
+    Binary(Operator),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Operator {
+    Add,
+    Subtract,
+    Multiply,
+    Divide,
 }

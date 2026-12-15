@@ -70,7 +70,7 @@ An unterminated [string](types.md#strings) or invalid escape also gives P001.
 
 **Duplicate declaration**
 
-Two blocks share a name or a block declares the same property twice.
+Two objects or [constants](constants.md) share a name, or a block declares the same property twice.
 The diagnostic points to the repeated declaration and marks the original
 with `first declared here`.
 
@@ -231,8 +231,11 @@ Box post {
 Model { input: post output: "errors.glb" }
 ```
 
-If a coordinate contains a name such as `position_y: low`, replace the name with
-a number or omit the property to use zero.
+For `position_y: low`, define a numeric [constant](constants.md) such as
+`const low = -1` outside the block or enter a number directly. Break cycles
+between definitions and check intermediate results for overflow or underflow.
+If Puppet marks a division by zero, check the value of the divisor.
+A division always produces a Float, even when the result is a whole number.
 
 For [tracks](track.md), quote the property name and use one or more
 `[time, value]` keys. For example, replace `[[0, 1], [0, 2]]` with
