@@ -18,7 +18,7 @@ puppet-texture = { path = "crates/puppet-texture" }
 puppet-core = { path = "crates/puppet-core" }
 puppet-gltf = { path = "crates/puppet-gltf" }
 indexmap = "2.14.2"
-robust = "1.2"
+geo = { version = "0.34", default-features = false }
 rstar = "0.14"
 spade = "2.15.1"
 ariadne = "0.6"

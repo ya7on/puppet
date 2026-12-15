@@ -414,7 +414,9 @@ An [extruded polygon](../../examples/extruded_polygon.puppet) keeps its XZ
 coordinates and spans ±half the height. The polygon plan checks pair length,
 a minimum of three points and a simple closed perimeter after Float conversion.
 An `rstar` spatial index selects edges with intersecting bounding boxes.
-Exact segment checks use adaptive orientation tests from `robust`. The first
+The index stores `geo` line segments. Their intersection and point membership
+tests include collinear containment. The same robust orientation kernel
+checks adjacent edges and determines winding. The first
 intersecting pair in declaration order determines both diagnostic spans,
 regardless of the order in which the index returns candidates.
 The mesh normalizes winding while retaining the first point. Spade computes

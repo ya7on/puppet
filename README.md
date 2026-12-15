@@ -163,7 +163,8 @@ Model { input: wedge output: "wedge.glb" }
 
 Trace one convex or concave outline with at least three distinct points.
 Use commas between coordinates and between points. Puppet closes the outline automatically.
-Edges cannot cross or overlap. Holes are unsupported. The ends sit at
+Edges cannot cross or overlap, even if one lies entirely inside another.
+Holes are unsupported. The ends sit at
 ±half the height. The outline keeps its local coordinates, so the pivot
 in this example is halfway up the edge at `[0, 0]`.
 
