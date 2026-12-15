@@ -354,8 +354,10 @@ Only inherited or direct Spatial components are eligible.
 
 Each `Animation.tracks` list selects its own set of axes. The
 [sampler](../../crates/puppet-core/src/animation.rs) groups by object ID
-and property in first-reference order, merges timestamps and interpolates
-each axis with endpoint holds. An optional third string on a non-final
+and property in first-reference order. It streams the sorted axis times
+through two `itertools` merges and deduplicates equal times before sampling.
+This needs constant auxiliary space for the time grid. The sampler
+interpolates each axis with endpoint holds. An optional third string on a non-final
 key selects `linear` (the default), `ease_in`, `ease_out` or `ease_in_out`
 for the outgoing interval. Each changing quadratic segment is sampled at
 32 steps per span, rounding the count up on each subinterval formed by
