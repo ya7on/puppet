@@ -271,6 +271,23 @@ fn extreme_float_interpolation_remains_finite_and_integer_syntax_can_exceed_i64(
 }
 
 #[test]
+fn merged_times_do_not_introduce_turns_on_a_constant_rotation_axis() {
+    let doc = parse(
+        r#"Sphere ball {radius:1}
+        const angle = 100000000000000000000.0
+        Animation {tracks:[x, y]}
+        Track x {target:ball parameter:"rotation_x" keys:[[0, angle], [5, angle]]}
+        Track y {target:ball parameter:"rotation_y" keys:[[1, 1]]}"#,
+    )
+    .unwrap();
+    let scene = analyze_scene(&doc).unwrap().into_scene();
+    let keys = &scene.animations()[0].channels[0].keys;
+    assert_eq!(keys.len(), 3, "only the original timestamps");
+    assert_eq!(keys[1].time, 1.);
+    assert_eq!(keys[1].value.x, f64::from(1e20_f32));
+}
+
+#[test]
 fn rounded_rotation_times_preserve_speed_and_bound_each_arc() {
     let doc = parse(
         r#"Sphere ball {radius:1}

@@ -356,7 +356,9 @@ each axis with endpoint holds. An optional third string on a non-final
 key selects `linear` (the default), `ease_in`, `ease_out` or `ease_in_out`
 for the outgoing interval. Each changing quadratic segment is sampled at
 32 steps per span, rounding the count up on each subinterval formed by
-another axis. The sampler measures progress from the original key times.
+another axis. The sampler uses `glam::FloatExt` for elapsed fractions and linear
+interpolation in double precision. It copies equal endpoints directly so
+rounding cannot turn a large constant angle into a moving axis.
 The exporter receives ordinary linear samples.
 
 Rotation intervals use at most 120°

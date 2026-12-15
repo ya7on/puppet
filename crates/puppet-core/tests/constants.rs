@@ -85,7 +85,7 @@ fn forward_constants_can_share_dependencies_in_arrays_and_track_keys() {
         scene.nodes()[0].geometry(),
         Some(&Primitive::ExtrudedPolygon {
             height: 1.,
-            points: vec![[0., 0.], [4., 0.], [0., 3.]]
+            points: vec![glam::Vec2::ZERO, glam::vec2(4., 0.), glam::vec2(0., 3.)]
         }),
         "outline and extrusion"
     );
