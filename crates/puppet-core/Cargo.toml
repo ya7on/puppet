@@ -14,3 +14,6 @@ spade.workspace = true
 puppet-parser.workspace = true
 thiserror.workspace = true
 typed-index-collections.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
