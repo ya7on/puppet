@@ -36,7 +36,9 @@ meshed geometry, materials, node metadata and animation channels. It has no know
 The internal `GltfBuilder` owns a `gltf::json::Root` and one embedded binary
 buffer. It links objects with typed indices returned by `Root::push`. The
 `names` feature preserves node names. Position and animation time accessor
-`min` and `max` bounds require JSON values.
+`min` and `max` bounds require JSON values. The builder computes position
+bounds with `rstar::AABB` over the local vertices. Ordered animation keys
+supply their first and last times directly.
 
 The [material encoder](../../crates/puppet-gltf/src/builder/material.rs)
 uses `palette` to normalize sRGB channels and decode them in `f64` before

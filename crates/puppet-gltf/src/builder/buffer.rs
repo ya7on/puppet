@@ -10,15 +10,10 @@ use super::GltfBuilder;
 
 impl GltfBuilder {
     pub(super) fn positions(&mut self, positions: &[Vec3]) -> Index<Accessor> {
-        let mut min = positions[0];
-        let mut max = min;
-        for &point in &positions[1..] {
-            min = min.min(point);
-            max = max.max(point);
-        }
+        let bounds = rstar::AABB::<[f32; 3]>::from_points(positions.iter().map(AsRef::as_ref));
         let mut accessor = self.vectors(positions);
-        accessor.min = Some(min.to_array().into());
-        accessor.max = Some(max.to_array().into());
+        accessor.min = Some(bounds.lower().into());
+        accessor.max = Some(bounds.upper().into());
         self.root.push(accessor)
     }
 

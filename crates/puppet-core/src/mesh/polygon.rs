@@ -18,14 +18,9 @@ impl Mesh {
         let y = half_extent(height);
         // Only the walls need the repeated endpoint of the closed ring.
         let vertices = &ring.0[..n];
-        let mut min = xz(vertices[0]);
-        let mut max = min;
-        for p in vertices[1..].iter().copied().map(xz) {
-            min = min.min(p);
-            max = max.max(p);
-        }
-        let min = min.as_dvec2();
-        let size = max.as_dvec2() - min;
+        let bounds = rstar::AABB::from_points(vertices);
+        let min = xz(bounds.lower()).as_dvec2();
+        let size = xz(bounds.upper()).as_dvec2() - min;
         for p in vertices.iter().copied().map(xz) {
             let uv = ((p.as_dvec2() - min) / size).as_vec2() * 0.5;
             mesh.vertex(vec3(p.x, -y, p.y), Vec3::NEG_Y, vec2(uv.x, 1. - uv.y));

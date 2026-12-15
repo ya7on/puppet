@@ -783,6 +783,7 @@ dependencies = [
  "palette",
  "puppet-core",
  "puppet-parser",
+ "rstar",
  "thiserror",
 ]
 
