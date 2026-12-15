@@ -56,6 +56,7 @@ Declare one or more models or textures. Each model selects a shape or a group wi
 | [Files and blocks](syntax.md) | [Names](syntax.md#names) · [Comments](syntax.md#whitespace-and-comments) · [Grammar](syntax.md#grammar) |
 | [Objects and references](names.md) | [Inheritance](names.md#classes-and-objects) · [Scope](names.md#scope) · [Shared materials](names.md#references) |
 | [Properties and defaults](values.md) | [Omitted values](values.md#omitted-properties) · [Limits](values.md#segments) · [Related properties](values.md#related-properties) |
+| [Constants and arithmetic](constants.md) | [Scope](constants.md#names-and-scope) · [Operators](constants.md#operators) · [Numeric results](constants.md#numeric-results) |
 | [Types and literals](types.md) | [Numbers](types.md#numeric-types) · [Booleans](types.md#booleans) · [Strings](types.md#strings) · [Colors](types.md#colors) · [Precision](types.md#bounds-and-precision) |
 | [Coordinates](coordinates.md) | [Local and world axes](transforms.md#local-and-world-axes) · [Ring orientation](coordinates.md#round-shapes) |
 | [Transforms](transforms.md) | [Scale](spatial.md#scale) · [Rotation order](transforms.md#rotation-order) · [Placement](transforms.md#placing-a-shape-on-a-surface) |

@@ -9,6 +9,7 @@
 - [Objects, names and references](names.md)
 - [Properties and defaults](values.md)
 - [Types and literals](types.md)
+- [Constants and arithmetic](constants.md)
 
 # Geometry
 

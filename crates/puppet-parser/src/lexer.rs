@@ -10,7 +10,7 @@ use crate::{
     span::{SourceId, Span},
 };
 
-const PUNCTUATION: &str = "{}[]:,";
+const PUNCTUATION: &str = "{}[]:,=+-*/()";
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum Token<'src> {
@@ -43,9 +43,7 @@ pub(crate) fn lex(id: SourceId, source: &str) -> Result<Vec<(Token<'_>, Span)>, 
                 .repeated(),
         )
         .to_slice();
-    let number = just::<_, _, extra::Err<LexError<'_>>>('-')
-        .or_not()
-        .then(text::digits(10))
+    let number = text::digits::<_, extra::Err<LexError<'_>>>(10)
         .then(just('.').then(text::digits(10)).or_not())
         .to_slice()
         .then(suffix)
@@ -63,7 +61,7 @@ pub(crate) fn lex(id: SourceId, source: &str) -> Result<Vec<(Token<'_>, Span)>, 
     let color = just('#')
         .then(
             any()
-                .filter(|c: &char| !c.is_whitespace() && *c != '/' && !PUNCTUATION.contains(*c))
+                .filter(|c: &char| !c.is_whitespace() && !PUNCTUATION.contains(*c))
                 .repeated(),
         )
         .to_slice()

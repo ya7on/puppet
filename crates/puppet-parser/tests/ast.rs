@@ -9,7 +9,7 @@ use puppet_parser::{
 #[test]
 fn accepts_empty_documents() {
     for source in ["", " \n\t", " // nothing here\n // eof"] {
-        assert!(parse(source).unwrap().blocks.is_empty());
+        assert!(parse(source).unwrap().declarations.is_empty());
     }
 }
 
@@ -20,8 +20,8 @@ fn comments_end_at_every_line_break_recognized_by_diagnostics() {
     ] {
         let source = format!("Box a {{}} // ignored\u{2003}text{end}Box b {{}}");
         let doc = parse(&source).unwrap();
-        assert_eq!(doc.blocks.len(), 2, "line break {end:?}");
-        let name = doc.blocks[1].name.as_ref().unwrap();
+        assert_eq!(doc.blocks().count(), 2, "line break {end:?}");
+        let name = doc.blocks().nth(1).unwrap().name.as_ref().unwrap();
         assert_eq!(name.inner, "b");
         assert_eq!(&source[name.span.into_range()], "b");
 
@@ -38,9 +38,9 @@ fn comments_end_at_every_line_break_recognized_by_diagnostics() {
 fn preserves_order_nesting_and_byte_spans_without_knowing_the_schema() {
     let source = "// \u{1f4e6}\nmodel body { x: -3.25 part { a: ref_name } x: 4 }\nBox {}";
     let doc = parse_source(SourceId(7), source).unwrap();
-    assert_eq!(doc.blocks.len(), 2);
-    assert!(doc.blocks[1].name.is_none());
-    let model = &doc.blocks[0];
+    assert_eq!(doc.blocks().count(), 2);
+    assert!(doc.blocks().nth(1).unwrap().name.is_none());
+    let model = doc.blocks().next().unwrap();
     assert_eq!(model.kind.inner, "model");
     assert_eq!(model.name.as_ref().unwrap().inner, "body");
     assert_eq!(model.body.len(), 3);
@@ -127,7 +127,7 @@ fn rejects_excessive_nesting_before_recursive_parsing() {
 fn duplicate_diagnostic_marks_both_declarations() {
     let source = "Box a {}\n  Box a {}";
     let doc = parse(source).unwrap();
-    let name_span = |i: usize| doc.blocks[i].name.as_ref().unwrap().span;
+    let name_span = |i: usize| doc.blocks().nth(i).unwrap().name.as_ref().unwrap().span;
     let error = puppet_parser::Diagnostic::new(
         DiagnosticCode::DuplicateDeclaration,
         name_span(1),
@@ -152,8 +152,8 @@ fn duplicate_diagnostic_marks_both_declarations() {
 fn batch_preserves_report_order_and_labels_across_utf8_lines() {
     let source = "// \u{1f4e6}\nBox a {}\nBox a {}";
     let doc = parse(source).unwrap();
-    let first = doc.blocks[0].name.as_ref().unwrap().span;
-    let second = doc.blocks[1].name.as_ref().unwrap().span;
+    let first = doc.blocks().next().unwrap().name.as_ref().unwrap().span;
+    let second = doc.blocks().nth(1).unwrap().name.as_ref().unwrap().span;
     let errors = [
         puppet_parser::Diagnostic::new(
             DiagnosticCode::DuplicateDeclaration,
@@ -163,7 +163,7 @@ fn batch_preserves_report_order_and_labels_across_utf8_lines() {
         .with_previous(first),
         puppet_parser::Diagnostic::new(
             DiagnosticCode::MissingDeclaration,
-            doc.blocks[0].kind.span,
+            doc.blocks().next().unwrap().kind.span,
             "Missing width",
         ),
     ];
@@ -196,7 +196,10 @@ fn preserves_literal_kinds_and_exact_spellings_beyond_machine_ranges() {
     let small = format!("-0.{}1", "0".repeat(400));
     let source = format!("Box{{a:-0001 b:1 c:1.0 d:-0.00 e:{huge} f:{small}}}");
     let doc = parse(&source).unwrap();
-    let values: Vec<_> = doc.blocks[0]
+    let values: Vec<_> = doc
+        .blocks()
+        .next()
+        .unwrap()
         .body
         .iter()
         .map(|item| {
@@ -228,7 +231,7 @@ fn malformed_numbers_have_independent_literal_spans() {
             &["10cm", "1e3", "12abc", "1.2.3"],
         ),
         ("x:1e-3 y:1e+3 z:1.5E-10", &["1e-3", "1e+3", "1.5E-10"]),
-        ("width:-2.0_name height:3..4", &["-2.0_name", "3..4"]),
+        ("width:-2.0_name height:3..4", &["2.0_name", "3..4"]),
     ] {
         let source = format!("// 📦\nBox{{{body}}}");
         let errors = parse_source(SourceId(12), &source).unwrap_err();
@@ -248,15 +251,15 @@ fn malformed_numbers_have_independent_literal_spans() {
 fn numbers_can_touch_comments_and_delimiters() {
     let source = "Box{y:-2.5 width:1// hi\nheight:2\u{2003}depth:3}Box{}";
     let doc = parse(source).unwrap();
-    assert_eq!(doc.blocks.len(), 2);
-    assert_eq!(doc.blocks[0].body.len(), 4);
+    assert_eq!(doc.blocks().count(), 2);
+    assert_eq!(doc.blocks().next().unwrap().body.len(), 4);
 }
 
 #[test]
 fn colors_are_generic_values_with_their_own_spans() {
     let source = "// 📦\nThing{tint:#01aBF0// comment\n}";
     let doc = parse_source(SourceId(9), source).unwrap();
-    let Item::Property(prop) = &doc.blocks[0].body[0].inner else {
+    let Item::Property(prop) = &doc.blocks().next().unwrap().body[0].inner else {
         panic!()
     };
     assert_eq!(prop.value.inner, Value::Color([1, 171, 240]));
@@ -289,7 +292,7 @@ fn rejects_invalid_colors_as_one_literal() {
 fn arrays_preserve_element_spans_and_literal_kinds() {
     let source = "Shape { data: [ [], // row\n [-2,3.0], #abcdef,name ] }";
     let doc = parse(source).unwrap();
-    let Item::Property(prop) = &doc.blocks[0].body[0].inner else {
+    let Item::Property(prop) = &doc.blocks().next().unwrap().body[0].inner else {
         panic!()
     };
     let Value::Array(items) = &prop.value.inner else {
@@ -353,8 +356,7 @@ fn unfinished_arrays_suggest_the_closing_bracket() {
 fn commas_separate_elements_at_every_array_depth() {
     parse("Shape { data:[[],[1,-2], [1 // row\n, -2],\"a,b\"] }").unwrap();
     for (array, token) in [
-        ("[1-2]", "-2"),
-        ("[1 -2]", "-2"),
+        ("[1 2]", "2"),
         ("[one two]", "two"),
         ("[1// comment\n2]", "2"),
         ("[[1,2][3,4]]", "["),
@@ -380,7 +382,7 @@ fn commas_separate_elements_at_every_array_depth() {
 fn strings_preserve_unicode_comments_escapes_and_byte_ranges() {
     let text = r#""é // [\"eye\"] \\""#;
     let doc = parse(&format!("Test {{ value: {text} }}")).unwrap();
-    let Item::Property(prop) = &doc.blocks[0].body[0].inner else {
+    let Item::Property(prop) = &doc.blocks().next().unwrap().body[0].inner else {
         panic!()
     };
     assert_eq!(

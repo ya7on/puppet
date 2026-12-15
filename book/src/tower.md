@@ -7,8 +7,8 @@ surface, add half its height to the height of that surface.
 center Y = surface Y + height / 2
 ```
 
-Do the arithmetic before writing the file. Enter the result as
-a [number](types.md#numeric-types) in the `position_y` property.
+Write the center as a [number](types.md#numeric-types) or an
+[expression](constants.md), such as `position_y: 0.5 + 2 / 2`.
 
 ## Place the base and tower
 

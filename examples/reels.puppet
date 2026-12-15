@@ -1,0 +1,49 @@
+const card_width = 0.06
+const card_height = 0.04
+const gap = 0.004
+
+const reel_radius = card_height
+const reel_step = card_width + gap
+const panel_width = card_width * 3 + gap * 2
+const panel_height = card_height * 6 + gap * 5
+
+Material cream { albedo_color: #F5E6CC }
+Material black { albedo_color: #1B1B1B }
+
+Spatial assembly {
+    Cylinder LeftReel {
+        radius_top: reel_radius
+        radius_bottom: reel_radius
+        height: card_width
+        segments: 6
+        rotation_z: 90
+        position_x: -reel_step
+        material: cream
+    }
+    Cylinder CenterReel {
+        radius_top: reel_radius
+        radius_bottom: reel_radius
+        height: card_width
+        segments: 6
+        rotation_z: 90
+        material: cream
+    }
+    Cylinder RightReel {
+        radius_top: reel_radius
+        radius_bottom: reel_radius
+        height: card_width
+        segments: 6
+        rotation_z: 90
+        position_x: reel_step
+        material: cream
+    }
+    Box DeckPanel {
+        width: panel_width
+        height: panel_height
+        depth: 0.01
+        position_y: reel_radius + gap + panel_height / 2
+        material: black
+    }
+}
+
+Model { input: assembly output: "reels.glb" }

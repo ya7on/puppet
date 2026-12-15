@@ -20,7 +20,7 @@ pub(crate) fn missing_geometry(document: &Document, names: &[&str]) -> Diagnosti
     } else {
         "Add a shape of a supported type."
     };
-    let (span, message, label) = match document.blocks.first() {
+    let (span, message, label) = match document.blocks().next() {
         None => (
             Span {
                 context: document.source,

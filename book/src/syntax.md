@@ -4,6 +4,7 @@
 
 A `.puppet` file describes one or more models or textures in UTF-8 text. Each block declares one
 [object](names.md). Blocks can appear at the top level or inside other blocks.
+[Constants](constants.md) are top-level declarations.
 
 ```puppet
 Spatial assembly {
@@ -41,7 +42,7 @@ roughness values and [texture paths](material.md#texture-files). A file with nei
 
 Any block can contain blocks of any built-in class. Properties and child blocks
 can appear in any order. Each block keeps its own properties. Together,
-blocks and arrays can nest up to 32 levels, counting the outermost block
+blocks, arrays and parentheses can nest up to 32 levels, counting the outermost block
 as level 1. Exceeding the limit gives [P001](errors.md#p001).
 
 ```puppet
@@ -60,12 +61,12 @@ See [local and world axes](transforms.md#local-and-world-axes).
 
 ## Names
 
-Class, object and property names are case-sensitive. Start a name with
+Class, object, constant and property names are case-sensitive. Start a name with
 an ASCII letter or `_`. Continue with ASCII letters, digits or underscores.
 For example, `leg_2` and `_support` are valid. Names cannot start with a
 digit or contain spaces or hyphens.
 
-Object names must be unique [across the file](names.md#scope).
+Object and constant names must be unique [across the file](names.md#scope).
 Property names belong to individual blocks.
 
 ## Whitespace and comments
@@ -91,16 +92,20 @@ The grammar shows the form of a model. The class determines which
 [properties](properties.md) it accepts and which values they can take.
 
 ```text
-model    = block+
+model    = (block | constant)+
+constant = "const" name "=" expression
 block    = class name? "{" item* "}"
 item     = property | block
 class    = "Object" | "Spatial" | "Box" | "Prism" | "Plane" | "Cylinder" | "Sphere" | "Capsule" | "Torus" | "ExtrudedPolygon" | "Material" | "Animation" | "Track" | "Model"
 property = name ":" value
-value    = number | color | name | string | array
+value    = expression | color | string | array
+expression = product (("+" | "-") product)*
+product  = unary (("*" | "/") unary)*
+unary    = "-"* (number | name | "(" expression ")")
 string   = double-quote character* double-quote
 array    = "[" (value ("," value)*)? "]"
 name     = [A-Za-z_][A-Za-z0-9_]*
-number   = "-"? [0-9]+ ("." [0-9]+)?
+number   = [0-9]+ ("." [0-9]+)?
 color    = "#" hex hex hex hex hex hex
 hex      = [0-9a-fA-F]
 ```

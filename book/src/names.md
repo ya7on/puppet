@@ -20,7 +20,7 @@ for its descendants.
 
 ## Scope
 
-An object name is optional. All named objects share one namespace for the
+An object name is optional. Named objects and [constants](constants.md) share one namespace for the
 entire file, including objects in separate branches. A shape and a material
 cannot both be called `jade`.
 Names are [case-sensitive](syntax.md#names), so `Jade` and `jade` are distinct.

@@ -3,7 +3,7 @@
 <a id="types-and-values"></a>
 
 Write one value after the colon. The property selects the type automatically.
-Puppet has no type annotations or arithmetic expressions.
+Numeric properties also accept [constants and arithmetic](constants.md).
 
 | Type | Example | Where to use it |
 | --- | --- | --- |
@@ -58,23 +58,22 @@ Model { input: ramp output: "types.glb" }
 ```
 
 Supplying an array for a numeric property gives [P005](errors.md#p005).
-Blocks and arrays together can nest up to 32 levels.
+Blocks, arrays and parentheses together can nest up to 32 levels.
 
 ## Numeric types
 
 A **Float** accepts integers and decimals. `radius: 2` and `radius: 2.0`
-give the same radius. An **Int** accepts only integer literals. For
+give the same radius. An **Int** accepts integer literals and expressions with an Int result. For
 example, `segments: 8.0` gives [P005](errors.md#p005).
 
-Use digits on both sides of a decimal point. A minus sign must touch the
-first digit. Convert [lengths and angles](transforms.md) to meters and
+Use digits on both sides of a decimal point. Use unary minus to negate a number or expression. Convert [lengths and angles](transforms.md) to meters and
 degrees before writing the number. Omit unit suffixes.
 
 | Intended value | Write | Invalid spellings ([P001](errors.md#p001)) |
 | --- | --- | --- |
 | Two meters | `2` | `+2`, `2.`, `2m` |
-| Half a meter | `0.5` | `.5`, `50cm`, `1/2` |
-| Negative coordinate | `-1.25` | `- 1.25` |
+| Half a meter | `0.5` | `.5`, `50cm` |
+| Negative coordinate | `-1.25` | `-.25` |
 | One millimeter | `0.001` | `1e-3` |
 
 ## Colors
@@ -114,7 +113,7 @@ for a coordinate and invalid for a scale factor.
 
 **Int** stores a signed 64-bit integer exactly. The range is
 −9,223,372,036,854,775,808 through 9,223,372,036,854,775,807.
-The only property using this type, `segments`, accepts 3 through 256.
+Integer properties include `segments`, texture dimensions, noise seeds and cell counts.
 
 **Float** stores a finite 32-bit floating-point number. Puppet rounds
 once to the nearest representable value, with ties to even. For example,

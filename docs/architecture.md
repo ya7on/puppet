@@ -14,6 +14,11 @@ The CLI calls each stage through its typed API. The parser owns source spans,
 keeps duplicate properties, decodes quoted strings, preserves numeric spellings and decodes six-digit
 color literals into three sRGB bytes. The parser enforces comma separators
 in arrays and retains nested element spans. Identifier values stay unresolved.
+The parser represents numeric expressions as flat postfix terms with
+source spans. Top-level constants share the file namespace with objects.
+[Constant resolution](../crates/puppet-core/src/constants.rs) evaluates
+them in dependency order. Property expressions become typed numbers
+before constraint checking. The HIR and exporters see only the results.
 
 The core crate matches block types exactly against the PascalCase names of
 built-in classes. Its immutable class registry resolves single inheritance for

@@ -2,6 +2,7 @@
 
 pub mod ast;
 mod diagnostics;
+mod expression;
 mod lexer;
 mod parser;
 pub mod span;

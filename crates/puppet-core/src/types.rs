@@ -1,6 +1,10 @@
 //! Semantic types, runtime values and literal conversions.
 use crate::{Color, ids::InstanceId};
-use puppet_parser::{Diagnostic, DiagnosticCode, ast::Value as Literal, span::Spanned};
+use puppet_parser::{
+    Diagnostic, DiagnosticCode,
+    ast::Value as Literal,
+    span::{Span, Spanned},
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Type {
@@ -106,27 +110,41 @@ pub(crate) fn integer(
     input: &Spanned<Literal>,
     errors: &mut Vec<Diagnostic>,
 ) -> Option<i64> {
-    let error = if let Literal::Integer(text) = &input.inner {
-        if let Ok(number) = text.parse() {
-            return Some(number);
-        }
+    if let Literal::Integer(text) = &input.inner {
+        return parse_integer(name, text, input.span, errors);
+    }
+    errors.push(expected_integer(name, input.span));
+    None
+}
+
+pub(super) fn expected_integer(name: &str, span: Span) -> Diagnostic {
+    Diagnostic::new(
+        DiagnosticCode::InvalidValue,
+        span,
+        format!("'{name}' requires an integer literal or Int expression"),
+    )
+    .with_label("expected an integer")
+    .with_help("Use a whole number or an Int constant. Division produces a Float.")
+}
+
+pub(super) fn parse_integer(
+    name: &str,
+    text: &str,
+    span: Span,
+    errors: &mut Vec<Diagnostic>,
+) -> Option<i64> {
+    if let Ok(number) = text.parse() {
+        return Some(number);
+    }
+    errors.push(
         Diagnostic::new(
             DiagnosticCode::InvalidValue,
-            input.span,
+            span,
             format!("Integer overflow for '{name}'"),
         )
         .with_label("outside the Int range")
-        .with_help("Use an integer from -9223372036854775808 to 9223372036854775807.")
-    } else {
-        Diagnostic::new(
-            DiagnosticCode::InvalidValue,
-            input.span,
-            format!("'{name}' requires an integer literal (Int)"),
-        )
-        .with_label("expected an integer")
-        .with_help("Write a whole number without a decimal point.")
-    };
-    errors.push(error);
+        .with_help("Use an integer from -9223372036854775808 to 9223372036854775807."),
+    );
     None
 }
 
@@ -143,10 +161,19 @@ pub(crate) fn float(
                 format!("Expected a number for '{name}'"),
             )
             .with_label("expected a number (Float)")
-            .with_help("Use an integer or decimal number."),
+            .with_help("Use a number or check the spelling of the numeric constant."),
         );
         return None;
     };
+    parse_float(name, text, input.span, errors)
+}
+
+pub(super) fn parse_float(
+    name: &str,
+    text: &str,
+    span: Span,
+    errors: &mut Vec<Diagnostic>,
+) -> Option<f32> {
     // Parsing via f64 would round some values twice, including near underflow.
     let (problem, label) = match text.parse::<f32>() {
         Ok(0.0) if text.bytes().any(|b| matches!(b, b'1'..=b'9')) => {
@@ -158,7 +185,7 @@ pub(crate) fn float(
     errors.push(
         Diagnostic::new(
             DiagnosticCode::InvalidValue,
-            input.span,
+            span,
             format!("Float {problem} for '{name}'"),
         )
         .with_label(label)

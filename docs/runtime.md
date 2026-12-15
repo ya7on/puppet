@@ -7,20 +7,24 @@
 2. [puppet-parser](puppet-parser/README.md) tokenizes the text, attaches byte ranges,
    decodes quoted strings, rejects malformed numbers such as `1height` and malformed colors such as
    `#FFF` with `P001`, then builds an ordered AST of
-   blocks and properties. Numeric literals retain their exact spelling.
+   blocks, properties and top-level constants. Numeric literals retain their exact spelling.
+   Arithmetic operators carry byte spans and use standard precedence.
    Square brackets delimit arrays. Missing or misplaced commas between
-   elements and combined array and block nesting beyond 32 levels produce `P001`.
+   elements and combined array, block and parenthesis nesting beyond 32 levels produce `P001`.
 3. [puppet-core](puppet-core/README.md) resolves built-in inheritance on first
    use, validates constraints and typed defaults, and checks that each registered
    class has a conversion that handles all its properties. Later compilations
    reuse the registry and conversions.
    The first pass visits all blocks in depth-first source order, assigns
-   instance IDs and collects names in one file-wide table. The second
+   instance IDs and collects object and constant names in one file-wide table.
+   An iterative traversal evaluates all constants, including unused ones,
+   and caches each result or failure. Cycles give P005 at the closing use.
+   The second pass
    checks each block's class and properties, recording child IDs separately.
    Lookup is case-sensitive. Any registered class can start a block.
    An unknown class such as `box` produces `P003`. Puppet still checks its
    child declarations independently. The validator reads `true` and `false` as booleans in Bool slots.
-   It converts numeric and color literals directly and
+   It evaluates numeric expressions, converts literals and
    consults the symbol table for references. A reference resolves to an
    instance ID when the target has the declared type or a subclass. Missing
    targets and type mismatches produce `P005`. The validator applies general

@@ -70,7 +70,7 @@ impl Analysis<'_> {
 
     pub(super) fn require_outputs(&self, document: &Document) -> Result<(), Vec<Diagnostic>> {
         if self.exports.models.is_empty() && self.exports.textures.is_empty() {
-            let span = document.blocks.first().map_or(
+            let span = document.blocks().next().map_or(
                 Span {
                     context: document.source,
                     start: 0,

@@ -3,17 +3,18 @@ use std::collections::{HashMap, VecDeque, hash_map::Entry};
 
 use puppet_parser::{
     Diagnostic, DiagnosticCode,
-    ast::{Block, Document, Item, Property, Value as Literal},
+    ast::{Block, Declaration as TopLevel, Document, Item, Property, Value as Literal},
     span::{Span, Spanned},
 };
 
 use crate::{
+    constants::{Constants, Number},
     diagnostics::{self, Declaration},
     hir::{Argument, ObjectTree},
     ids::InstanceId,
     parameter::Requirement,
     registry::{ClassRegistry, ResolvedClass},
-    symbols::Symbols,
+    symbols::{Symbols, Target},
     types::{self, Type, Value},
 };
 
@@ -26,16 +27,29 @@ pub(crate) fn validate<'doc>(
     let mut validator = Validator {
         check_argument,
         check_instance,
-        tree: ObjectTree::new(registry, document.blocks.len()),
+        tree: ObjectTree::new(registry, document.blocks().count()),
         symbols: Symbols::default(),
+        constants: Constants::default(),
         declarations: VecDeque::new(),
         slots: Vec::new(),
         errors: Vec::new(),
     };
-    for block in &document.blocks {
-        validator.declare(block);
+    let mut constants = Vec::new();
+    for declaration in &document.declarations {
+        match declaration {
+            TopLevel::Block(block) => validator.declare(block),
+            TopLevel::Constant(constant) => {
+                validator.symbols.declare(
+                    &constant.name,
+                    Some(Target::Constant(constants.len())),
+                    &mut validator.errors,
+                );
+                constants.push(&constant.inner);
+            }
+        }
     }
-    for block in &document.blocks {
+    validator.constants = Constants::resolve(&constants, &validator.symbols, &mut validator.errors);
+    for block in document.blocks() {
         if let Some(id) = validator.block(block) {
             validator.tree.roots.push(id);
         }
@@ -76,6 +90,7 @@ struct Validator<'doc, F, G> {
     check_instance: G,
     tree: ObjectTree<'doc>,
     symbols: Symbols<'doc>,
+    constants: Constants,
     // Both passes visit blocks in source order, including anonymous and unknown blocks.
     declarations: VecDeque<Option<(InstanceId, &'doc ResolvedClass)>>,
     // Reuse storage across siblings. Each active block has its own range.
@@ -95,7 +110,11 @@ where
             .get(&block.kind.inner)
             .map(|class| (self.tree.declare(class.id, block), class));
         if let Some(name) = &block.name {
-            self.symbols.declare(name, target, &mut self.errors);
+            self.symbols.declare(
+                name,
+                target.map(|(id, class)| Target::Object(id, class)),
+                &mut self.errors,
+            );
         }
         self.declarations.push_back(target);
         for item in &block.body {
@@ -197,6 +216,33 @@ where
         });
     }
 
+    fn numeric(&mut self, name: &str, kind: Type, input: &Spanned<Literal>) -> Option<Value> {
+        let number = match &input.inner {
+            Literal::Expression(expr) => {
+                self.constants
+                    .evaluate(name, expr, &self.symbols, &mut self.errors)?
+            }
+            Literal::Identifier(id) if self.symbols.contains(id) => {
+                let index = self
+                    .symbols
+                    .resolve_constant(id, input.span, &mut self.errors)?;
+                self.constants.get(index)?
+            }
+            _ if kind == Type::Float => {
+                return types::float(name, input, &mut self.errors).map(Value::Float);
+            }
+            _ => return types::integer(name, input, &mut self.errors).map(Value::Int),
+        };
+        match (kind, number) {
+            (Type::Float, _) => Some(Value::Float(number.float())),
+            (Type::Int, Number::Float(_)) => {
+                self.errors.push(types::expected_integer(name, input.span));
+                None
+            }
+            _ => Some(number.value()),
+        }
+    }
+
     fn convert(&mut self, name: &str, kind: Type, input: &'doc Spanned<Literal>) -> Option<Value> {
         match kind {
             Type::String => {
@@ -221,6 +267,10 @@ where
                         Err(_) => Type::Float,
                     },
                     Literal::Float(_) => Type::Float,
+                    Literal::Expression(_) => return self.numeric(name, kind, input),
+                    Literal::Identifier(id) if self.symbols.constant(id).is_some() => {
+                        return self.numeric(name, kind, input);
+                    }
                     Literal::String(_) => Type::String,
                     Literal::Color(_) => Type::Color,
                     Literal::Identifier(_) => Type::Ref(crate::classes::OBJECT.name),
@@ -229,8 +279,7 @@ where
                 self.convert(name, concrete, input)
             }
             Type::Bool => types::boolean(name, input, &mut self.errors).map(Value::Bool),
-            Type::Float => types::float(name, input, &mut self.errors).map(Value::Float),
-            Type::Int => types::integer(name, input, &mut self.errors).map(Value::Int),
+            Type::Float | Type::Int => self.numeric(name, kind, input),
             Type::Color => types::color(name, input, &mut self.errors).map(Value::Color),
             Type::Ref(target) => self
                 .symbols
