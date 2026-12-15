@@ -334,6 +334,22 @@ fn array_nesting_counts_toward_the_block_limit() {
 }
 
 #[test]
+fn unfinished_arrays_suggest_the_closing_bracket() {
+    for source in [
+        "Shape { data:[1",
+        "Shape { data:[1, 2}",
+        "Shape { data:[[1]",
+    ] {
+        let error = &parse(source).unwrap_err()[0];
+        assert_eq!(error.code, DiagnosticCode::InvalidSyntax, "{source}");
+        assert!(
+            error.help.as_deref().unwrap().contains("']'"),
+            "{source}: {error:?}"
+        );
+    }
+}
+
+#[test]
 fn commas_separate_elements_at_every_array_depth() {
     parse("Shape { data:[[],[1,-2], [1 // row\n, -2],\"a,b\"] }").unwrap();
     for (array, token) in [
@@ -343,21 +359,6 @@ fn commas_separate_elements_at_every_array_depth() {
         ("[1// comment\n2]", "2"),
         ("[[1,2][3,4]]", "["),
         ("[[1,2] [3,4]]", "["),
-    ] {
-        let source = format!("Shape {{ data:{array} }}");
-        let error = &parse(&source).unwrap_err()[0];
-        assert_eq!(error.code, DiagnosticCode::InvalidSyntax, "{array}");
-        assert_eq!(&source[error.span.into_range()], token, "{array}");
-        assert!(
-            error.help.as_deref().unwrap().contains("comma"),
-            "{error:?}"
-        );
-    }
-}
-
-#[test]
-fn commas_cannot_create_empty_elements() {
-    for (array, token) in [
         ("[,]", ","),
         ("[,1]", ","),
         ("[1,,2]", ","),
