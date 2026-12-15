@@ -2,6 +2,31 @@ use puppet_core::{TransformProperty, analyze_scene};
 use puppet_parser::{Diagnostic, DiagnosticCode, parse};
 
 #[test]
+fn coincident_axis_times_emit_one_key_and_preserve_negative_zero() {
+    let doc = parse(
+        r#"Sphere ball {radius:1}
+        Track x {target:ball parameter:"position_x" keys:[[0,1],[2,3]]}
+        Track y {target:ball parameter:"position_y" keys:[[1,4],[2,5]]}
+        Track z {target:ball parameter:"position_z" keys:[[-0.0,6]]}
+        Animation {tracks:[y,x,z]}"#,
+    )
+    .unwrap();
+    let scene = analyze_scene(&doc).unwrap().into_scene();
+    let keys = &scene.animations()[0].channels[0].keys;
+    let times: Vec<_> = keys.iter().map(|key| key.time.to_bits()).collect();
+    assert_eq!(
+        times,
+        [-0.0_f32, 1.0, 2.0].map(f32::to_bits),
+        "merged times"
+    );
+    assert_eq!(
+        keys[1].value.to_array(),
+        [2., 4., 6.],
+        "interpolation and hold"
+    );
+}
+
+#[test]
 fn forward_tracks_merge_independent_times_and_keep_local_defaults() {
     let doc = parse(
         r#"

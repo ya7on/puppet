@@ -1,5 +1,6 @@
 //! Local transform channels with a shared time grid for all three axes.
 use glam::{DVec3, FloatExt};
+use itertools::Itertools;
 
 use crate::NodeId;
 
@@ -112,24 +113,26 @@ pub(crate) fn combine(
     property: TransformProperty,
     mut emit: impl FnMut(Keyframe),
 ) -> Result<(), SamplingError> {
-    let mut times: Vec<_> = axes
-        .iter()
-        .flatten()
-        .flat_map(|axis| axis.iter().map(|k| k.time))
-        .collect();
-    times.sort_unstable_by(f32::total_cmp);
-    times.dedup();
-    let first = sample(axes, times[0]);
+    let mut times = channel_times(axes);
+    let first = sample(axes, times.next().expect("a channel has at least one key"));
     emit(first);
     let mut samples = Samples {
         last: first,
         steps: 0,
         emit,
     };
-    for &interval in times.array_windows() {
-        append_interval(&mut samples, axes, property, interval)?;
+    for end in times {
+        let start = samples.last.time;
+        append_interval(&mut samples, axes, property, [start, end])?;
     }
     Ok(())
+}
+
+fn channel_times(axes: [Option<&Axis>; 3]) -> impl Iterator<Item = f32> + '_ {
+    let [x, y, z] = axes.map(|axis| axis.into_iter().flatten().map(|key| key.time));
+    // Order -0.0 before +0.0, then collapse numerically equal times.
+    let by_time = |a: &f32, b: &f32| a.total_cmp(b).is_le();
+    x.merge_by(y, by_time).merge_by(z, by_time).dedup()
 }
 
 // Validation needs the preceding sample and step count even without an output buffer.
