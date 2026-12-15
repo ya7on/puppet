@@ -427,7 +427,9 @@ tests include collinear containment. The same robust orientation kernel
 checks adjacent edges and determines winding. The first
 intersecting pair in declaration order determines both diagnostic spans,
 regardless of the order in which the index returns candidates.
-The mesh normalizes winding while retaining the first point. Spade computes
+The mesh closes a `geo::LineString` and normalizes it to counterclockwise
+winding while retaining the first point. Walls follow the closed ring.
+Both caps omit the repeated endpoint. Spade computes
 a constrained Delaunay triangulation with each rim segment fixed, including
 collinear segments. Only interior faces are used. Both caps share this
 triangulation and every wall has a separate flat quad. The triangulator
