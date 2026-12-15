@@ -171,6 +171,8 @@ class keyword. Forward and shared references count as uses.
 The [registry](../../crates/puppet-core/src/registry.rs) resolves parents
 before their descendants, regardless of registration order. Each resolved class
 has a registry-local `ClassId` and stores its ancestry and ordered parameters.
+The registry keeps resolved classes in an append-only `IndexMap` keyed by
+name. Its parent-first positions are the class IDs used to index plans.
 The order assigns each property a numeric slot. `is_a` includes the class itself.
 Duplicate classes, unknown parents or reference targets, cycles, repeated or shadowed
 parameters, incompatible constraints, contradictory bounds and invalid
@@ -311,7 +313,8 @@ The parser and exporter remain independent of the class hierarchy.
 Use `analyze` and iterate over `analysis.resources()` to export a complete file.
 The iterator yields `Resource::Texture` followed by `Resource::Model`,
 preserving declaration order within each group. A texture stores a validated
-size and a root in a shared CPU graph. All nodes, including unused ones,
+size and a root in a shared CPU graph. An `IndexMap` of source plans keyed by
+instance ID assigns dense graph indices in source declaration order. All nodes, including unused ones,
 participate in cycle checking. A cycle reports P005 at the closing reference. Call `size()` for dimensions or `render()` for RGB8
 pixels. Checking never allocates a raster. Use `analysis.models()` to
 select just the GLBs.
@@ -371,8 +374,9 @@ all eased chords in a merged interval. An interval requiring over 4096 steps or 
 intermediate times fails with P005. This bounds subdivision and preserves
 turns when the exporter converts degrees to quaternions.
 
-`Scene::animations()` exposes each optional name and its channels in
-declaration order. A `Channel` identifies a target `NodeId` and a
+`Scene::animations()` exposes each optional name and its channels.
+An `IndexMap` groups axes by target and property in the order of their
+first reference in the animation's track list. A `Channel` identifies a target `NodeId` and a
 `TransformProperty`. Its `Keyframe` values contain seconds and a local
 `DVec3` in XYZ order. The sampled values use `f64` so intermediate angles remain distinct
 even with large starting rotations. Meshing preserves all channels. See [jump](../../examples/jump.puppet).

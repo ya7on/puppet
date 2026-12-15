@@ -6,6 +6,7 @@ edition.workspace = true
 [dependencies]
 glam.workspace = true
 puppet-texture.workspace = true
+indexmap.workspace = true
 robust.workspace = true
 rstar.workspace = true
 spade.workspace = true

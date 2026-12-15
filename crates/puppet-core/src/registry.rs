@@ -1,4 +1,5 @@
 //! Resolve single inheritance before processing any source blocks.
+use indexmap::IndexMap;
 use std::collections::{HashMap, HashSet};
 
 use crate::{constraints, ids::ClassId, parameter::Parameter, types::Type};
@@ -39,8 +40,8 @@ impl ResolvedClass {
 }
 
 pub(crate) struct ClassRegistry {
-    names: HashMap<&'static str, ClassId>,
-    classes: Vec<ResolvedClass>,
+    // Append only, in parent-first order. Each position is a ClassId.
+    classes: IndexMap<&'static str, ResolvedClass>,
 }
 
 impl ClassRegistry {
@@ -71,8 +72,7 @@ impl ClassRegistry {
         }
 
         let mut registry = Self {
-            names: HashMap::with_capacity(definitions.len()),
-            classes: Vec::with_capacity(definitions.len()),
+            classes: IndexMap::with_capacity(definitions.len()),
         };
         for class in definitions {
             registry.resolve(class.name, &mut pending)?;
@@ -85,7 +85,7 @@ impl ClassRegistry {
         name: &'static str,
         pending: &mut HashMap<&'static str, &Class>,
     ) -> Result<(), RegistryError> {
-        if self.names.contains_key(name) {
+        if self.classes.contains_key(name) {
             return Ok(());
         }
         // All references exist. A class in neither map is on the active parent chain.
@@ -97,7 +97,7 @@ impl ClassRegistry {
             ResolvedClass {
                 id: ClassId(self.classes.len()),
                 name,
-                ..self.classes[self.names[parent].0].clone()
+                ..self.classes[parent].clone()
             }
         } else {
             ResolvedClass {
@@ -122,17 +122,20 @@ impl ClassRegistry {
             }
             resolved.parameters.push(parameter);
         }
-        self.names.insert(name, resolved.id);
-        self.classes.push(resolved);
+        self.classes.insert(name, resolved);
         Ok(())
     }
 
-    pub fn classes(&self) -> &[ResolvedClass] {
-        &self.classes
+    pub fn classes(&self) -> impl Iterator<Item = &ResolvedClass> {
+        self.classes.values()
+    }
+
+    pub fn class(&self, id: ClassId) -> &ResolvedClass {
+        &self.classes[id.0]
     }
 
     pub fn get(&self, name: &str) -> Option<&ResolvedClass> {
-        Some(&self.classes[self.names.get(name)?.0])
+        self.classes.get(name)
     }
 }
 

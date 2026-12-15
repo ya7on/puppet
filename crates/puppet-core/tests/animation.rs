@@ -389,3 +389,39 @@ fn each_rotation_interval_gets_a_fresh_budget_in_both_paths() {
         "returns to the starting angle"
     );
 }
+
+#[test]
+fn interleaved_axes_keep_channels_in_order_of_first_reference() {
+    let doc = parse(
+        r#"
+        Sphere a {radius:1}
+        Sphere b {radius:1 position_z:5}
+        Track ax {target:a parameter:"position_x" keys:[[0,1]]}
+        Track bx {target:b parameter:"position_x" keys:[[0,2]]}
+        Track by {target:b parameter:"position_y" keys:[[0,3]]}
+        Track size {target:b parameter:"scale_y" keys:[[0,4]]}
+        Animation {tracks:[by, ax, size, bx]}
+    "#,
+    )
+    .unwrap();
+    let scene = analyze_scene(&doc).unwrap().into_scene();
+    let channels = &scene.animations()[0].channels;
+    let order: Vec<_> = channels
+        .iter()
+        .map(|c| (c.target.index(), c.property))
+        .collect();
+    assert_eq!(
+        order,
+        [
+            (1, TransformProperty::Position),
+            (0, TransformProperty::Position),
+            (1, TransformProperty::Scale)
+        ],
+        "first reference defines channel order"
+    );
+    assert_eq!(
+        channels[0].keys[0].value.to_array(),
+        [2., 3., 5.],
+        "both axes share the original channel and preserve z"
+    );
+}

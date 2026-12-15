@@ -82,7 +82,6 @@ pub(crate) fn invalid_block(kind: &Spanned<String>, registry: &ClassRegistry) ->
     .with_label("unknown block");
     let names = registry
         .classes()
-        .iter()
         .map(|class| class.name)
         .collect::<Vec<_>>();
     match names.as_slice() {

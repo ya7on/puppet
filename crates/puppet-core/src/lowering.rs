@@ -92,7 +92,6 @@ impl Lowering {
     ) -> Result<Self, BindingError> {
         let plans = registry
             .classes()
-            .iter()
             .map(bind_plan)
             .collect::<Result<_, _>>()?;
         Ok(Self { registry, plans })
@@ -124,7 +123,6 @@ impl Lowering {
             let names: Vec<_> = self
                 .registry
                 .classes()
-                .iter()
                 .filter(|class| self.plan(class.id).has_geometry())
                 .map(|class| class.name)
                 .collect();
