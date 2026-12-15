@@ -8,6 +8,7 @@ glam.workspace = true
 image.workspace = true
 palette.workspace = true
 puppet-core.workspace = true
+puppet-texture.workspace = true
 gltf = { workspace = true, features = ["names"] }
 rstar.workspace = true
 thiserror.workspace = true
