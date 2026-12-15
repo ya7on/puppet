@@ -1,6 +1,5 @@
 use std::{
     collections::BTreeSet,
-    fmt::Write,
     fs,
     path::{Path, PathBuf},
     process::Command,
@@ -20,11 +19,7 @@ struct Hashes<'a> {
 }
 
 fn sha256(bytes: &[u8]) -> String {
-    let mut hex = String::with_capacity(64);
-    for byte in Sha256::digest(bytes) {
-        write!(hex, "{byte:02x}").unwrap();
-    }
-    hex
+    hex::encode(Sha256::digest(bytes))
 }
 
 fn check_model(name: &str, expected: Hashes<'_>) {

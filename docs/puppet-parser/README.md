@@ -56,9 +56,11 @@ constant names `const`, `true` and `false`.
 Only `\"` and `\\` are valid escapes. The span includes both delimiters.
 Comment markers in strings are literal. Invalid escapes and line breaks give `P001`.
 
-`Value::Color([u8; 3])` holds the RGB bytes of a `#RRGGBB` literal. Color
-syntax is independent of property names. A malformed color produces one
-`P001` covering the candidate, including a glued identifier or extra digits.
+`Value::Color([u8; 3])` holds the RGB bytes of a `#RRGGBB` literal.
+The lexer uses `hex` to decode directly into three bytes and retains
+the original spelling for syntax diagnostics. Color syntax is independent
+of property names. A malformed color produces one `P001` covering the
+candidate, including a glued identifier or extra digits.
 The lexer leaves references as `Value::Identifier` for semantic analysis.
 
 The lexer reports `P001` on the entire malformed literal when a letter,

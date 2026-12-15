@@ -28,9 +28,7 @@ where
         .spanned();
 
     let scalar = select! {
-        Token::Color(text) => Value::Color([1, 3, 5].map(|i| {
-            u8::from_str_radix(&text[i..i + 2], 16).expect("lexer validated the color")
-        })),
+        Token::Color(_, rgb) => Value::Color(rgb),
         Token::String(text) => Value::String(text[1..text.len()-1].replace("\\\"", "\"").replace("\\\\", "\\")),
     }
     .or(expr.map_with(|expr, extra| expr.into_value(extra.span())))
