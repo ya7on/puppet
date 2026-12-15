@@ -5,6 +5,7 @@ pub use graph::{Graph, GraphError, Input, Node, Source};
 
 use std::io::Write;
 
+use glam::{U64Vec2, Vec3};
 use image::Rgb;
 pub use image::RgbImage;
 pub use png::EncodingError;
@@ -34,19 +35,21 @@ impl Size {
         (self.width, self.height)
     }
 
-    fn rasterize(self, mut sample: impl FnMut(Pixel) -> [f32; 3]) -> RgbImage {
+    fn rasterize(self, mut sample: impl FnMut(Pixel) -> Vec3) -> RgbImage {
+        let extent = U64Vec2::new(self.width.into(), self.height.into()) * 2;
         RgbImage::from_fn(self.width, self.height, |x, y| {
-            let rgb = sample(Pixel { x, y, size: self });
-            Rgb(rgb.map(|channel| (channel * 255.0).round() as u8))
+            let center = U64Vec2::new(x.into(), y.into()) * 2 + U64Vec2::ONE;
+            let rgb = sample(Pixel { center, extent });
+            Rgb((rgb * 255.).round().as_u8vec3().to_array())
         })
     }
 }
 
+/// Half-pixel units keep centers exact even at cell boundaries.
 #[derive(Clone, Copy)]
 struct Pixel {
-    x: u32,
-    y: u32,
-    size: Size,
+    center: U64Vec2,
+    extent: U64Vec2,
 }
 
 /// A seeded grid of independent gray values in normalized image coordinates.
@@ -69,15 +72,10 @@ impl WhiteNoise {
         size.rasterize(|pixel| self.sample(pixel))
     }
 
-    fn sample(self, pixel: Pixel) -> [f32; 3] {
-        // floor((index + 0.5) * scale / length), exact even at cell boundaries.
-        let cell = |index: u32, length: u32| {
-            u64::from(2 * index + 1) * u64::from(self.scale) / u64::from(2 * length)
-        };
-        let x = cell(pixel.x, pixel.size.width);
-        let y = cell(pixel.y, pixel.size.height);
-        let bits = scramble(self.key ^ (x << 32 | y)) >> 40;
-        [bits as f32 / 16_777_215.0; 3]
+    fn sample(self, pixel: Pixel) -> Vec3 {
+        let cell = pixel.center * u64::from(self.scale) / pixel.extent;
+        let bits = scramble(self.key ^ (cell.x << 32 | cell.y)) >> 40;
+        Vec3::splat(bits as f32 / 16_777_215.0)
     }
 }
 

@@ -47,6 +47,19 @@ fn cell_boundaries_use_pixel_centers_on_each_axis() {
 }
 
 #[test]
+fn maximum_scale_preserves_pixel_centers_on_a_rectangular_grid() {
+    let image = WhiteNoise::new(0, MAX_SCALE)
+        .unwrap()
+        .render(Size::new(3, 2).unwrap());
+    let values: Vec<_> = image.pixels().map(|pixel| pixel[0]).collect();
+    assert_eq!(
+        values,
+        [47, 143, 229, 99, 22, 217],
+        "full-width cell coordinates"
+    );
+}
+
+#[test]
 fn png_round_trip_preserves_dimensions_and_pixels() {
     let pixels = WhiteNoise::new(5, 1)
         .unwrap()

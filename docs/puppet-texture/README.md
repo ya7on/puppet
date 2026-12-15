@@ -24,7 +24,9 @@ assert_eq!(pixels.dimensions(), size.dimensions());
 - Scale counts cells along each axis. On a rectangular image the cells
   can be rectangular. The cell at a pixel center is
   `floor((index + 0.5) * scale / length)`. At high scales some cells
-  have no samples. The grid starts at the upper left.
+  have no samples. The grid starts at the upper left. The rasterizer stores
+  centers and dimensions in half-pixel units with `glam::U64Vec2` so the
+  multiplication and integer division stay exact at the maximum scale.
 - The SplitMix64 finalizer scrambles the seeded cell coordinates. The
   upper 24 bits give an intensity in [0, 1] shared by all three channels.
   Rendering rounds each channel to its nearest byte without gamma correction.
@@ -56,7 +58,8 @@ graph handle and a root index. An iterative traversal checks all nodes
 and orders inputs before consumers. Rendering selects the contributing
 subset once per output and reuses one floating point RGB slot per node
 across pixels. A zero-weight input is skipped unless another node needs it.
-A shared input runs once per pixel. Each channel uses
+A shared input runs once per pixel. `glam::Vec3::lerp` mixes all three channels
+before the rasterizer rounds the final RGB sample to bytes. Each channel uses
 `a * (1 - factor) + b * factor` with a finite factor from 0 through 1.
 
 ## Output
