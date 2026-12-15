@@ -1,10 +1,13 @@
 //! A simple contour in local XZ. Predicates use the rounded mesh coordinates.
+use std::collections::HashSet;
+
 use glam::Vec2;
 use puppet_parser::{
     Diagnostic, DiagnosticCode,
     span::{Span, Spanned},
 };
 use robust::{Coord, orient2d};
+use spade::{ConstrainedDelaunayTriangulation, Point2, RefinementParameters, Triangulation};
 
 use crate::{hir::ObjectTree, types::Value};
 
@@ -110,31 +113,31 @@ pub(crate) fn orient(points: &mut [Vec2]) {
     }
 }
 
-/// Clip convex corners whose closed triangle contains no other remaining vertex.
-/// Including the boundary keeps collinear points on the rim connected to both caps.
+/// Triangulate a validated, positively wound XZ contour. Every boundary edge
+/// must also be an edge of the cap, including collinear runs along the rim.
 pub(crate) fn triangulate(points: &[Vec2]) -> Vec<[u32; 3]> {
-    let mut ring: Vec<_> = (0..points.len()).collect();
-    let mut triangles = Vec::with_capacity(points.len() - 2);
-    while ring.len() >= 3 {
-        let n = ring.len();
-        let corner = |i| [ring[(i + n - 1) % n], ring[i], ring[(i + 1) % n]];
-        let ear = (0..n)
-            .find(|&i| is_ear(points, &ring, corner(i)))
-            .expect("a simple polygon has an ear");
-        triangles.push(corner(ear).map(|k| k as u32));
-        ring.remove(ear);
-    }
-    triangles
-}
+    let n = points.len();
+    // Map the smallest nonzero f32 (2^-149) to Spade's minimum (2^-142).
+    // Scaling by a power of two in f64 is exact. Only indices leave this function.
+    let vertices = points
+        .iter()
+        .map(|p| {
+            let p = p.as_dvec2() * 128.;
+            Point2::new(p.x, p.y)
+        })
+        .collect();
+    let edges = (0..n).map(|i| [i, (i + 1) % n]).collect();
+    let mut mesh = ConstrainedDelaunayTriangulation::<Point2<f64>>::bulk_load_cdt(vertices, edges)
+        .expect("scaled finite f32 coordinates are within Spade's range");
 
-fn is_ear(points: &[Vec2], ring: &[usize], corner: [usize; 3]) -> bool {
-    let [a, b, c] = corner.map(|k| points[k]);
-    if turn(a, b, c) <= 0. {
-        return false;
-    }
-    ring.iter().all(|&k| {
-        let p = points[k];
-        // A point outside the closed triangle lies to the right of at least one edge.
-        corner.contains(&k) || turn(a, b, p) < 0. || turn(b, c, p) < 0. || turn(c, a, p) < 0.
-    })
+    // Request the outside-face classification without adding Steiner vertices.
+    // We need only excluded_faces, which is independent of refinement completion.
+    let params = RefinementParameters::new()
+        .exclude_outer_faces(true)
+        .with_max_additional_vertices(0);
+    let outside: HashSet<_> = mesh.refine(params).excluded_faces.into_iter().collect();
+    mesh.inner_faces()
+        .filter(|face| !outside.contains(&face.fix()))
+        .map(|face| face.vertices().map(|v| v.index() as u32))
+        .collect()
 }

@@ -179,3 +179,33 @@ fn wide_contours_keep_finite_normals_and_uvs() {
         "wide contour UVs"
     );
 }
+
+#[test]
+fn caps_use_every_rim_segment_even_at_extreme_coordinate_scales() {
+    let tiny = f32::from_bits(1);
+    for (width, depth) in [(tiny, tiny), (1., f32::MAX), (f32::MAX, tiny)] {
+        let points = format!("[0, 0], [{width}, 0], [{width}, {depth}], [0, {depth}]");
+        let scene = meshes(&points);
+        let mesh = scene.nodes()[0].geometry().unwrap();
+        common::topology::assert_closed(mesh, &points);
+        assert_eq!(mesh.indices.len(), 36, "closed box for {points}");
+        assert!(mesh.normals.iter().all(|n| n.is_finite()), "{points}");
+    }
+}
+
+#[test]
+fn a_narrow_notch_keeps_both_caps_inside_the_outline() {
+    let scene = meshes("[0, 0], [4, 0], [4, 3], [3, 3], [3, 1], [2, 1], [1, 1], [1, 3], [0, 3]");
+    let mesh = scene.nodes()[0].geometry().unwrap();
+    assert_surface(mesh, 8.);
+    for triangle in mesh.indices.as_chunks::<3>().0 {
+        let [a, b, c] = triangle.map(|i| mesh.positions[i as usize]);
+        if a.y == b.y && b.y == c.y {
+            let center = (a + b + c) / 3.;
+            assert!(
+                center.z <= 1. || center.x <= 1. || center.x >= 3.,
+                "cap crosses notch at {center}"
+            );
+        }
+    }
+}

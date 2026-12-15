@@ -410,8 +410,12 @@ An [extruded polygon](../../examples/extruded_polygon.puppet) keeps its XZ
 coordinates and spans ±half the height. The polygon plan checks pair length,
 a minimum of three points and a simple closed perimeter after Float conversion.
 Adaptive orientation tests from `robust` distinguish turns near collinearity.
-The mesh normalizes winding while retaining the first point, clips ears for
-both caps and assigns a separate flat quad to each edge. The UV seam starts
+The mesh normalizes winding while retaining the first point. Spade computes
+a constrained Delaunay triangulation with each rim segment fixed, including
+collinear segments. Only interior faces are used. Both caps share this
+triangulation and every wall has a separate flat quad. The triangulator
+receives coordinates scaled by 128 in double precision to include the
+smallest nonzero Float. Only indices are taken from the result. The UV seam starts
 at the first point. The sides use the upper half in proportion to edge length,
 the bottom the lower left quarter and the top the lower right.
 
