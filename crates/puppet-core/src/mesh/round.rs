@@ -1,7 +1,7 @@
 use std::f64::consts::FRAC_PI_2;
 
 use super::{Mesh, face_normal};
-use crate::geometry::{Ring, ring_point, round::hemisphere, torus};
+use crate::geometry::{Ring, ring_direction, ring_point, round::hemisphere, torus};
 
 /// Fraction of the meridian per latitude band. Compute in f64 to keep
 /// arc lengths finite even at the largest radius. At the other extreme,
@@ -51,8 +51,9 @@ impl Mesh {
     pub(super) fn push_ring(&mut self, ring: Ring, segments: u32, v: f32) {
         for i in 0..=segments {
             // Close the ring at the exact starting point, with U = 1.
-            let [x, z] = ring_point(ring.radius, i % segments, segments);
-            let [nx, nz] = ring_point(ring.normal_radius, i % segments, segments);
+            let direction = ring_direction(i % segments, segments);
+            let [x, z] = ring_point(direction, ring.radius).to_array();
+            let [nx, nz] = ring_point(direction, ring.normal_radius).to_array();
             self.vertex(
                 [x, ring.y, z],
                 [nx, ring.normal_y, nz],

@@ -3,6 +3,7 @@ pub(crate) mod polygon;
 pub(crate) mod round;
 pub(crate) mod torus;
 
+use glam::{DVec2, Vec2};
 use puppet_parser::{
     Diagnostic, DiagnosticCode,
     span::{Span, Spanned},
@@ -185,18 +186,21 @@ pub(crate) struct Ring {
 
 /// Sweep from the back (−Z) toward the left (−X). Evaluate one quadrant
 /// at a time to preserve exact axis crossings even at very large radii.
-pub(crate) fn ring_point(radius: f32, i: u32, segments: u32) -> [f32; 2] {
+pub(crate) fn ring_direction(i: u32, segments: u32) -> DVec2 {
     let quarter = i * 4;
     let angle = std::f64::consts::FRAC_PI_2 * f64::from(quarter % segments) / f64::from(segments);
-    let (sin, cos) = angle.sin_cos();
-    let x = (-f64::from(radius) * sin) as f32;
-    let z = (-f64::from(radius) * cos) as f32;
+    let [cos, sin] = DVec2::from_angle(angle).to_array();
     match quarter / segments {
-        0 => [x, z],
-        1 => [z, -x],
-        2 => [-x, -z],
-        _ => [-z, x],
+        0 => DVec2::new(-sin, -cos),
+        1 => DVec2::new(-cos, sin),
+        2 => DVec2::new(sin, cos),
+        _ => DVec2::new(cos, -sin),
     }
+}
+
+/// Round once, after scaling, for both sector validation and the mesh.
+pub(crate) fn ring_point(direction: DVec2, radius: f32) -> Vec2 {
+    (direction * f64::from(radius)).as_vec2()
 }
 
 // Subnormal radii can lose an entire sector when converted to mesh coordinates.
@@ -204,11 +208,12 @@ fn ring_survives(radius: f32, segments: u32) -> bool {
     if radius >= f32::MIN_POSITIVE {
         return true;
     }
-    let mut previous = ring_point(radius, 0, segments).map(f64::from);
+    let point = |i| ring_point(ring_direction(i, segments), radius).as_dvec2();
+    let mut previous = point(0);
     for i in 1..=segments {
-        let next = ring_point(radius, i % segments, segments).map(f64::from);
-        // Each surviving sector has a strictly positive cross product along Y.
-        if previous[1] * next[0] <= previous[0] * next[1] {
+        let next = point(i % segments);
+        // The Y component of the 3D cross product is the reversed XZ determinant.
+        if next.perp_dot(previous) <= 0. {
             return false;
         }
         previous = next;
@@ -242,12 +247,12 @@ fn validate_dimension(name: &str, length: f32, span: Span) -> Option<Diagnostic>
 
 #[cfg(test)]
 mod tests {
-    use super::ring_point;
+    use super::{ring_direction, ring_point};
 
     #[test]
     fn quarter_turns_visit_back_left_front_right_exactly() {
         for r in [f32::from_bits(1), 1., f32::MAX] {
-            let corners = [0, 1, 2, 3].map(|i| ring_point(r, i, 4));
+            let corners = [0, 1, 2, 3].map(|i| ring_point(ring_direction(i, 4), r).to_array());
             assert_eq!(
                 corners,
                 [[0., -r], [-r, 0.], [0., r], [r, 0.]],

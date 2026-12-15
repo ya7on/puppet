@@ -1,6 +1,6 @@
 use puppet_parser::{Diagnostic, DiagnosticCode, span::Span};
 
-use super::{Ring, ring_point, ring_survives};
+use super::{Ring, ring_direction, ring_survives};
 
 /// Start on the inside, pass under the tube and return over the top.
 /// Include both copies of the inner ring for the UV seam.
@@ -13,7 +13,7 @@ pub(crate) fn profile(
     let sides = 4 * segments.div_ceil(8);
     let tube = (f64::from(outer) - f64::from(inner)) * 0.5;
     (0..sides + 1).map(move |i| {
-        let [normal_y, normal_radius] = ring_point(1., i % sides, sides);
+        let [normal_y, normal_radius] = ring_direction(i % sides, sides).as_vec2().to_array();
         // Offset from the inner wall to preserve small holes in large rings.
         Ring {
             radius: (f64::from(inner) + tube * (1. + f64::from(normal_radius))) as f32,

@@ -74,9 +74,10 @@ fn only_spatial_roots_enter_the_scene_and_each_child_is_linked_once() {
     assert_eq!(glb.materials().len(), 2, "paint and the floor default");
 }
 
-fn transform_point(node: &gltf::Node, [x, y, z]: [f32; 3]) -> [f32; 3] {
-    let m = node.transform().matrix();
-    [0, 1, 2].map(|i| x * m[0][i] + y * m[1][i] + z * m[2][i] + m[3][i])
+fn transform_point(node: &gltf::Node, point: [f32; 3]) -> [f32; 3] {
+    glam::Mat4::from_cols_array_2d(&node.transform().matrix())
+        .transform_point3(point.into())
+        .to_array()
 }
 
 #[test]

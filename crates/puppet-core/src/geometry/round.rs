@@ -1,6 +1,7 @@
 //! A sphere is a capsule whose two hemispheres share an equator.
 use std::f64::consts::FRAC_PI_2;
 
+use glam::DVec2;
 use puppet_parser::{Diagnostic, DiagnosticCode, span::Span};
 
 use super::{Ring, half_extent, ring_survives};
@@ -16,7 +17,7 @@ pub(crate) fn hemisphere(
     let offset = f64::from(half) - f64::from(radius);
     (0..bands).map(move |i| {
         let angle = FRAC_PI_2 * f64::from(i) / f64::from(bands);
-        let (sin, cos) = angle.sin_cos();
+        let [cos, sin] = DVec2::from_angle(angle).to_array();
         Ring {
             radius: (f64::from(radius) * cos) as f32,
             y: (offset + f64::from(radius) * sin) as f32,

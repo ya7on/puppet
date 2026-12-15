@@ -1,5 +1,7 @@
 mod common;
 
+use glam::Vec3;
+
 use puppet_core::{Mesh, Primitive, Scene, analyze_scene};
 use puppet_parser::{
     DiagnosticCode::{InvalidStructure, InvalidValue, MissingDeclaration},
@@ -226,7 +228,7 @@ fn torus_is_closed_with_smooth_normals_pointing_away_from_the_tube_center() {
             let scale = 2. / x.hypot(z);
             let radial = [x - scale * x, y, z - scale * z];
             assert!(
-                (dot(radial, radial) - 1.).abs() < 1e-5,
+                (Vec3::from_array(radial).length_squared() - 1.).abs() < 1e-5,
                 "{source}: {radial:?}"
             );
             for axis in 0..3 {
@@ -335,7 +337,7 @@ fn assert_smooth_surface(mesh: &Mesh, offset: f32, source: &str) {
     for (&[x, y, z], normal) in mesh.positions.iter().zip(&mesh.normals) {
         let radial = [x, y - y.clamp(-offset, offset), z];
         assert!(
-            (dot(radial, radial) - 0.25).abs() < 1e-6,
+            (Vec3::from_array(radial).length_squared() - 0.25).abs() < 1e-6,
             "{source}: {radial:?}"
         );
         for axis in 0..3 {
@@ -347,21 +349,15 @@ fn assert_smooth_surface(mesh: &Mesh, offset: f32, source: &str) {
     }
 }
 
-fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-}
-
 fn assert_closed_and_outward(mesh: &Mesh, expected_triangles: usize, source: &str) {
     common::topology::assert_closed(mesh, source);
     let triangles = mesh.indices.as_chunks::<3>().0;
     assert_eq!(triangles.len(), expected_triangles, "{source}");
     for &[a, b, c] in triangles {
-        let [p, q, r] = [a, b, c].map(|i| mesh.positions[i as usize]);
-        let [x, y, z] = [0, 1, 2].map(|i| q[i] - p[i]);
-        let [u, v, w] = [0, 1, 2].map(|i| r[i] - p[i]);
-        let cross = [y * w - z * v, z * u - x * w, x * v - y * u];
+        let [p, q, r] = [a, b, c].map(|i| Vec3::from_array(mesh.positions[i as usize]));
+        let cross = (q - p).cross(r - p);
         assert!(
-            dot(cross, mesh.normals[a as usize]) > 0.,
+            cross.dot(Vec3::from_array(mesh.normals[a as usize])) > 0.,
             "{source}: inward or degenerate face {a} {b} {c}"
         );
     }

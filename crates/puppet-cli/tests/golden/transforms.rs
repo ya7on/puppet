@@ -8,6 +8,11 @@ const ROTATION: Hashes<'static> = Hashes {
 
 golden_tests! {
     "transforms";
+    rotation_cancellation => Hashes {
+        glb: "df1f1001a090979a1d45b580be9b3da38ef12446e852994eb48cb81fb0e9425b",
+        json: "c116686327331631fe4f0009a5bed71b772de6ebd2b2adc2b6e7dfadb40eec54",
+        bin: "c277de180043d35dc6854ac8b30cb865f997baccd635e4997d018ffc96f51438",
+    },
     position_large => Hashes {
         glb: "7f18cae7b72628913129cbc94656be6c2189fe2c3abefd9d7e4e5ce30206e72b",
         json: "867a82462bb24928190e3b969a86d2f2a8385de9570c4022720bb2d60c02ae20",

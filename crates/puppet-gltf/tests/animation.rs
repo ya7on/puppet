@@ -306,14 +306,8 @@ fn check_compound_turn(times: &[f32], samples: &[[f32; 4]]) {
 
 fn midpoint_error_degrees(a: &[f32; 4], b: &[f32; 4], expected: [f32; 4]) -> f32 {
     // For continuous unit quaternions the normalized sum is the arc midpoint.
-    let sum: [f32; 4] = std::array::from_fn(|i| a[i] + b[i]);
-    let length = sum.iter().map(|v| v * v).sum::<f32>().sqrt();
-    let chord = sum
-        .iter()
-        .zip(expected)
-        .map(|(v, target)| (v / length - target).powi(2))
-        .sum::<f32>()
-        .sqrt();
+    let sum = glam::Vec4::from_array(*a) + glam::Vec4::from_array(*b);
+    let chord = sum.normalize().distance(expected.into());
     // The rotation angle is twice the angle between the quaternions.
     4. * (chord * 0.5).asin().to_degrees()
 }
