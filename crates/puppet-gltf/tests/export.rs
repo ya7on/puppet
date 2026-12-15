@@ -124,6 +124,27 @@ fn multiple_meshes_round_trip_through_the_binary_container() {
 }
 
 #[test]
+fn offset_polygon_bounds_keep_local_extrema_and_the_sign_of_zero() {
+    let ast = parse(
+        "ExtrudedPolygon { points:[[-0, -7], [6, -7], [6, -2], [0, -2]] height:3 position_x:10 }",
+    )
+    .unwrap();
+    let scene = analyze_scene(&ast).unwrap().into_scene().into_meshes();
+    let mut bytes = Vec::new();
+    write_glb(&scene, &mut bytes).unwrap();
+
+    let glb = Gltf::from_slice(&bytes).unwrap();
+    let mesh = glb.meshes().next().unwrap();
+    let bounds = mesh.primitives().next().unwrap().bounding_box();
+    assert_eq!(bounds.min, [0., -1.5, -7.], "local minimum");
+    assert!(
+        bounds.min[0].is_sign_negative(),
+        "negative zero at the closing wall"
+    );
+    assert_eq!(bounds.max, [6., 1.5, -2.], "local maximum");
+}
+
+#[test]
 fn each_stream_has_its_own_tightly_packed_aligned_view() {
     let ast = parse(include_str!("../../../examples/box.puppet")).unwrap();
     let scene = analyze_scene(&ast).unwrap().into_scene().into_meshes();
